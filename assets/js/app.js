@@ -20,6 +20,7 @@
   var me = null;
   var list = [];
   var activeCat = 'all';
+  var searchCat = 'all';   // the chip picked on the search page
   var activeCard = null;
   var observer = null;
   var progressTimer = null;
@@ -432,18 +433,32 @@
     var rail = document.createElement('div');
     rail.className = 'rail';
 
+    // the author sits at the top of the rail; a red plus sits on the avatar
+    // until you follow them, and then there is no badge at all
+    var owner = document.createElement('button');
+    owner.type = 'button';
+    owner.className = 'rail__owner';
+    owner.dataset.act = 'follow';
+    owner.setAttribute('aria-label', 'متابعة ' + (item.displayName || item.channel));
+    var ownerAv = document.createElement('span');
+    fillAvatar(ownerAv, item.authorPhoto || '', item.displayName || item.channel);
+    owner.appendChild(ownerAv);
+    var ownerPlus = document.createElement('span');
+    ownerPlus.className = 'rail__plus';
+    ownerPlus.innerHTML = '<svg class="icon"><use href="#i-plus"></use></svg>';
+    owner.appendChild(ownerPlus);
+    rail.appendChild(owner);
+
     rail.appendChild(railBtn('like', 'i-heart', 'أعجبني', item));
     rail.appendChild(railBtn('comments', 'i-comment', 'تعليقات', item));
-    rail.appendChild(railBtn('repost', 'i-repost', 'ريبوست', item));
     rail.appendChild(railBtn('save', 'i-bookmark', 'حفظ', item));
     rail.appendChild(railBtn('share', 'i-share', 'مشاركة', item));
-    if (item.type === 'youtube') rail.appendChild(railBtn('open', 'i-link', 'يوتيوب', item));
     el.appendChild(rail);
 
     el._rail = {
+      owner: owner,
       like: rail.querySelector('[data-act="like"]'),
       comments: rail.querySelector('[data-act="comments"]'),
-      repost: rail.querySelector('[data-act="repost"]'),
       save: rail.querySelector('[data-act="save"]')
     };
     syncRail(el);
@@ -477,6 +492,10 @@
     var n = (sheetComments && sheetItem === item) ? sheetComments.length : commentsFor(item).length;
     card._rail.comments.querySelector('.act__count').textContent = n ? fmt(n) : 'تعليقات';
     card._rail.save.querySelector('.act__count').textContent = saved ? 'محفوظ' : 'حفظ';
+
+    if (card._rail.owner) {
+      card._rail.owner.classList.toggle('is-following', store.has('follows', item.channel));
+    }
 
     if (card._rail.repost) {
       card._rail.repost.classList.toggle('is-liked', !!st.reposted);
@@ -985,13 +1004,15 @@
     return Object.keys(map).map(function (k) { return map[k]; });
   }
 
+  // the chips live on the search page now; the feed carries only لك and متابَعين
   function renderCats() {
-    var box = $('#cats');
+    var box = $('#search-cats');
+    if (!box) return;
     box.innerHTML = '';
     FEED.categories.forEach(function (c) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cat' + (c.id === activeCat ? ' is-active' : '');
+      b.className = 'cat' + (c.id === searchCat ? ' is-active' : '');
       b.dataset.cat = c.id;
       b.textContent = c.label;
       box.appendChild(b);
@@ -1121,11 +1142,11 @@
   }
 
   function setCategory(cat) {
-    if (cat === activeCat) return;
-    activeCat = cat;
-    $$('#cats .cat').forEach(function (b) { b.classList.toggle('is-active', b.dataset.cat === cat); });
-    renderFeed();
-    var active = $('#cats .cat.is-active');
+    if (cat === searchCat) return;
+    searchCat = cat;
+    $$('#search-cats .cat').forEach(function (b) { b.classList.toggle('is-active', b.dataset.cat === cat); });
+    renderSearch();
+    var active = $('#search-cats .cat.is-active');
     if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   }
 
@@ -2380,15 +2401,20 @@
 
     box.innerHTML = '';
 
+    var hits;
     if (!q) {
-      hint.hidden = false;
-      empty.hidden = true;
-      return;
+      if (searchCat === 'all') {
+        hint.hidden = false;
+        empty.hidden = true;
+        return;
+      }
+      hits = itemsFor(searchCat);
+    } else {
+      hits = allItems().filter(function (item) {
+        if (searchCat !== 'all' && item.category !== searchCat) return false;
+        return haystack(item).indexOf(q) !== -1;
+      });
     }
-
-    var hits = allItems().filter(function (item) {
-      return haystack(item).indexOf(q) !== -1;
-    });
 
     hint.hidden = true;
 
@@ -3745,7 +3771,8 @@
     renderApkCard();
 
     // category tabs
-    $('#cats').addEventListener('click', function (e) {
+    var searchCats = $('#search-cats');
+    if (searchCats) searchCats.addEventListener('click', function (e) {
       var b = e.target.closest('.cat');
       if (!b) return;
       setCategory(b.dataset.cat);
@@ -3754,6 +3781,20 @@
     // feed interactions
     var feedEl = $('#feed');
     feedEl.addEventListener('click', function (e) {
+      var followTap = e.target.closest('[data-act="follow"]');
+      if (followTap) {
+        e.preventDefault();
+        e.stopPropagation();
+        var card = followTap.closest('.card');
+        var it = card && card._item;
+        if (!it) return;
+        followTap.classList.add('is-pop');
+        setTimeout(function () { followTap.classList.remove('is-pop'); }, 320);
+        toggleFollow(it.channel).then(function (on) {
+          followTap.classList.toggle('is-following', !!on);
+        });
+        return;
+      }
       var endBtn = e.target.closest('[data-end]');
       if (endBtn) {
         var act2 = endBtn.dataset.end;
@@ -3823,7 +3864,22 @@
     }, { passive: true });
 
     // sound button
-    $('#btn-sound').addEventListener('click', function () { setMuted(!store.data.muted); });
+    var soundBtn = $('#btn-sound');
+    if (soundBtn) soundBtn.addEventListener('click', function () { setMuted(!store.data.muted); });
+
+    // the feed header: لك and متابَعين only
+    var feedTabs = $('#feed-tabs');
+    if (feedTabs) {
+      feedTabs.addEventListener('click', function (e) {
+        var t = e.target.closest('.ftab');
+        if (!t) return;
+        var cat = t.dataset.cat;
+        if (cat === activeCat) return;
+        activeCat = cat;
+        $$('#feed-tabs .ftab').forEach(function (b) { b.classList.toggle('is-active', b.dataset.cat === cat); });
+        renderFeed();
+      });
+    }
 
     // tabbar
     $('#tabbar').addEventListener('click', function (e) {

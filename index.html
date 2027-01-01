@@ -53,23 +53,13 @@
   <!-- ============ FEED ============ -->
   <section class="view view--feed is-active" id="view-feed" aria-label="الفيد">
     <header class="topbar">
-      <div class="topbar__row">
-        <a class="brand" href="#feed" aria-label="ينفع">
-          <span class="brand__mark">
-            <img class="brand__logo" src="assets/logo-mark.png" alt="" width="24" height="28">
-          </span>
-          <span class="brand__name">ينفع</span>
-        </a>
-        <div class="topbar__actions">
-          <button class="topbar__btn" id="btn-search" type="button" aria-label="بحث">
-            <svg class="icon"><use href="#i-search"></use></svg>
-          </button>
-          <button class="topbar__btn" id="btn-sound" type="button" aria-label="الصوت">
-            <svg class="icon"><use href="#i-mute" id="sound-use"></use></svg>
-          </button>
-        </div>
+      <div class="topbar__tabs" id="feed-tabs">
+        <button class="ftab" data-cat="following" type="button">متابَعين</button>
+        <button class="ftab is-active" data-cat="all" type="button">لك</button>
+        <button class="topbar__btn topbar__search" id="btn-search" type="button" aria-label="بحث">
+          <svg class="icon"><use href="#i-search"></use></svg>
+        </button>
       </div>
-      <nav class="cats" id="cats" aria-label="الأقسام"></nav>
     </header>
 
     <div class="feed" id="feed" tabindex="-1"></div>
@@ -95,6 +85,7 @@
         </button>
       </div>
     </header>
+    <nav class="cats cats--search" id="search-cats" aria-label="الأقسام"></nav>
     <div class="page-body page-body--flush">
       <p class="search-hint" id="search-hint">اكتب كلمة: قرآن، علم، مهارات، أو اسم قناة.</p>
       <div class="results" id="search-results"></div>
