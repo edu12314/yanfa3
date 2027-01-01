@@ -3391,3 +3391,23 @@ html.is-hidden body::after { animation-play-state: paused; }
 }
 .cleanup__head { font-size: 13.5px; font-weight: 700; }
 .cleanup__btn { flex: 0 0 auto; }
+
+/* ---- verified badge: follows the verified flag on the account document ---- */
+.vbadge {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  display: inline-block;
+  vertical-align: -2px;
+  margin-inline-start: 4px;
+}
+.vbadge__disc { fill: #1d9bf0; }
+.vbadge__tick {
+  fill: none;
+  stroke: #08111a;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vbadge-wrap { display: inline-flex; align-items: center; }
+.profile__actions .btn.is-on { border-color: #1d9bf0; color: #1d9bf0; }

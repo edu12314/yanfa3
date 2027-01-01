@@ -219,6 +219,13 @@ async function getFollowState(uid, target) {
   } catch (e) { return false; }
 }
 
+// the badge is a flag on the account's own document, so it is not tied to any name
+async function setVerified(uid, on) {
+  if (!db || !uid) throw new Error('no-db');
+  await setDoc(doc(db, 'users', uid), { verified: !!on }, { merge: true });
+  return true;
+}
+
 async function deleteStory(storyId) {
   if (!db || !storyId) throw new Error('no-db');
   await deleteDoc(doc(db, 'stories', storyId));
@@ -536,6 +543,7 @@ window.FB = {
   getFollowState,
   listFollowing,
   deleteStory,
+  setVerified,
   deleteReport,
   listFollowerRows,
   countFollowers,

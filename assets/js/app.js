@@ -453,6 +453,7 @@
     var cname = document.createElement('span');
     cname.setAttribute('dir', 'auto');
     cname.textContent = item.displayName ? item.displayName : ('@' + item.channel);
+    addVerify(cname, item.authorId || '');
     chan.appendChild(av);
     chan.appendChild(cname);
 
@@ -1416,6 +1417,7 @@
       // a rename should show on old comments too, so ask who this person is now
       var live = c.uid ? personOf(c.uid) : null;
       name.textContent = (live && live.name && live.name !== 'مستخدم') ? live.name : c.name;
+      if (c.uid) addVerify(name, c.uid);
       var text = document.createElement('span');
       text.className = 'cmt__text';
       text.textContent = c.text;
@@ -2081,7 +2083,7 @@
     renderProfileActions();
 
     var nm = $('#profile-name');
-    if (nm) { nm.textContent = name; nm.setAttribute('dir', 'auto'); }
+    if (nm) { nm.textContent = name; nm.setAttribute('dir', 'auto'); addVerify(nm, me ? me.uid : ''); }
 
     var hd = $('#profile-handle');
     if (hd) {
@@ -2538,6 +2540,16 @@
       var who = own ? '' : (personOf(profileOwner).name || '');
       avaBtn.setAttribute('aria-label', own ? 'غيّر صورتك' : ('حساب ' + who));
     }
+    var verifyBtn = $('#profile-verify');
+    if (verifyBtn) {
+      var canVerify = isOwner() && !own && !!profileOwner;
+      verifyBtn.hidden = !canVerify;
+      if (canVerify) {
+        var vOn = isVerified(profileOwner);
+        verifyBtn.textContent = T(vOn ? 'شيل التوثيق' : 'توثيق الحساب');
+        verifyBtn.classList.toggle('is-on', vOn);
+      }
+    }
     if (!followBtn) return;
     if (own) {
       followBtn.hidden = true;
@@ -2591,7 +2603,7 @@
   function renderVisitorId() {
     var p = personOf(profileOwner);
     var nm = $('#profile-name');
-    if (nm) { nm.textContent = p.name; nm.setAttribute('dir', 'auto'); }
+    if (nm) { nm.textContent = p.name; nm.setAttribute('dir', 'auto'); addVerify(nm, profileOwner); }
     var hd = $('#profile-handle');
     if (hd) { hd.textContent = p.handle ? '@' + p.handle : ''; hd.hidden = !p.handle; }
     var av = $('#profile-avatar');
@@ -3617,17 +3629,52 @@
   }
 
   function personOf(uid) {
-    if (!uid) return { name: 'مستخدم', photo: '', handle: '' };
+    if (!uid) return { name: 'مستخدم', photo: '', handle: '', verified: false };
     if (me && uid === me.uid) {
-      return { name: myName() || meHandle() || 'مستخدم', photo: myPhoto() || '', handle: myUsername || '' };
+      return {
+        name: myName() || meHandle() || 'مستخدم',
+        photo: myPhoto() || '',
+        handle: myUsername || '',
+        verified: !!(myProfile && myProfile.verified)
+      };
     }
     var u = (usersBook && usersBook[uid]) || null;
     var p = profileCache[uid] || null;
     return {
       name: (u && u.name) || (p && p.name) || 'مستخدم',
       photo: (u && u.photo) || (p && p.photo) || '',
-      handle: (u && (u.username || u.usernameLower)) || ''
+      handle: (u && (u.username || u.usernameLower)) || '',
+      verified: !!(p && p.verified) || !!(u && u.verified)
     };
+  }
+
+  // the badge follows a verified flag on the account's own users document, not a name,
+  // so any account can be marked later and the badge appears everywhere it is drawn
+  function isVerified(uid) {
+    if (!uid) return false;
+    if (me && uid === me.uid) return !!(myProfile && myProfile.verified);
+    var p = profileCache[uid];
+    if (p && p.verified) return true;
+    var u = usersBook && usersBook[uid];
+    return !!(u && u.verified);
+  }
+
+  function verifySvg() {
+    return '<svg class="vbadge" viewBox="0 0 24 24" role="img" aria-label="موثّق">' +
+      '<path class="vbadge__disc" d="M12 2.4l2.4 1.8 2.9-.3 1.2 2.7 2.5 1.6-.6 2.8.6 2.8-2.5 1.6-1.2 2.7-2.9-.3L12 21.6l-2.4-1.8-2.9.3-1.2-2.7-2.5-1.6.6-2.8-.6-2.8 2.5-1.6 1.2-2.7 2.9.3z"/>' +
+      '<path class="vbadge__tick" d="m8.3 12.2 2.5 2.5 4.9-5.4"/></svg>';
+  }
+
+  function addVerify(el, uid) {
+    if (!el) return el;
+    var old = el.querySelector('.vbadge-wrap');
+    if (old) old.parentNode.removeChild(old);
+    if (!isVerified(uid)) return el;
+    var holder = document.createElement('span');
+    holder.className = 'vbadge-wrap';
+    holder.innerHTML = verifySvg();
+    el.appendChild(holder);
+    return el;
   }
 
   function convPeer(conv) {
@@ -3680,6 +3727,7 @@
     name.className = 'crow__name';
     name.setAttribute('dir', 'auto');
     name.textContent = p.name;
+    if (conv.kind !== 'group') addVerify(name, convPeer(conv));
     var time = document.createElement('span');
     time.className = 'crow__time';
     time.textContent = convWhen(conv);
@@ -3946,7 +3994,11 @@
       : { name: 'محادثة', photo: '', handle: '' };
     fillAvatar($('#thread-avatar'), p.photo, p.name);
     var nameEl = $('#thread-name');
-    if (nameEl) { nameEl.textContent = p.name; nameEl.setAttribute('dir', 'auto'); }
+    if (nameEl) {
+      nameEl.textContent = p.name;
+      nameEl.setAttribute('dir', 'auto');
+      addVerify(nameEl, isGroup ? '' : convPeer(threadConv));
+    }
     var handleEl = $('#thread-handle');
     if (handleEl) {
       if (isGroup) {
@@ -6650,6 +6702,20 @@
     });
     var shareBtn = $('#profile-share');
     if (shareBtn) shareBtn.addEventListener('click', openProfileLink);
+    var verifyBtn = $('#profile-verify');
+    if (verifyBtn) verifyBtn.addEventListener('click', async function () {
+      if (!isOwner() || !profileOwner) return;
+      var want = !isVerified(profileOwner);
+      try {
+        await fb.setVerified(profileOwner, want);
+        profileCache[profileOwner] = Object.assign({}, profileCache[profileOwner] || {}, { verified: want });
+        toast(want ? 'الحساب بقى موثّق' : 'شيلنا التوثيق');
+      } catch (e) {
+        try { console.warn('[yanfa3] verify write failed', e && (e.code || e.message)); } catch (x) { }
+        toast('التوثيق مش راضي يتسجّل — ' + ((e && (e.code || e.message)) || 'القواعد منعته'));
+      }
+      renderProfile();
+    });
     var followBtn = $('#profile-follow');
     if (followBtn) followBtn.addEventListener('click', async function () {
       var ch = followBtn.dataset.channel;
