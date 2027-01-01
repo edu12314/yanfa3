@@ -3,7 +3,7 @@
    runs the newest build; the cache is only the offline fallback. A new worker
    takes over at once and the page reloads once so the fresh code is what runs. */
 
-const CACHE = 'yanfa3-v14';
+const CACHE = 'yanfa3-v15';
 const SHELL = [
   './',
   'index.html',
@@ -13,7 +13,6 @@ const SHELL = [
   'assets/js/firebase.js',
   'data/feed.json',
   'manifest.webmanifest',
-  'assets/icon.svg'
 ];
 
 self.addEventListener('install', (event) => {

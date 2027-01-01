@@ -1309,7 +1309,7 @@
       var img = document.createElement('img');
       img.alt = item.title;
       img.loading = 'lazy';
-      img.src = item.poster || 'assets/icon.svg';
+      img.src = item.poster || 'assets/icon-192.png';
       var shade = document.createElement('span');
       shade.className = 'tile__shade';
       shade.textContent = item.title;
@@ -1384,7 +1384,7 @@
         '<span class="tile__badge"></span>' +
         '<span class="tile__play"><svg class="icon"><use href="#i-play"></use></svg></span>' +
         '<span class="tile__shade"></span>';
-      tile.querySelector('img').src = item.poster || 'assets/icon.svg';
+      tile.querySelector('img').src = item.poster || 'assets/icon-192.png';
       tile.querySelector('.tile__badge').textContent = catLabel(item.category);
       tile.querySelector('.tile__shade').textContent = item.title;
       grid.appendChild(tile);
@@ -1799,7 +1799,7 @@
       img.className = 'res__thumb';
       img.loading = 'lazy';
       img.alt = '';
-      img.src = item.poster || 'assets/icon.svg';
+      img.src = item.poster || 'assets/icon-192.png';
 
       var body = document.createElement('div');
       body.className = 'res__body';
