@@ -622,7 +622,7 @@ h1, h2, h3, p { margin: 0; }
   height: calc(var(--tabbar-h) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr;
+  grid-template-columns: repeat(5, 1fr);
   align-items: center;
   background: linear-gradient(to top, rgba(6, 8, 11, .97), rgba(6, 8, 11, .80));
   backdrop-filter: blur(18px);
