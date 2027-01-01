@@ -117,6 +117,7 @@ h1, h2, h3, p { margin: 0; }
   color: var(--gold);
 }
 .brand__mark svg { width: 28px; height: 28px; display: block; }
+.brand__logo { display: block; height: 28px; width: auto; }
 .brand__name {
   font-family: 'Noto Kufi Arabic', 'Cairo', sans-serif;
   font-size: 19px;
