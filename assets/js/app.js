@@ -4811,7 +4811,18 @@
     window.Yanfa3Lang = en ? 'en' : 'ar';
     document.documentElement.setAttribute('lang', en ? 'en' : 'ar');
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
-    if (window.Yanfa3I18n && window.Yanfa3I18n.watch) window.Yanfa3I18n.watch();
+    if (window.Yanfa3I18n) {
+      if (window.Yanfa3I18n.setLang) window.Yanfa3I18n.setLang(window.Yanfa3Lang);
+      else if (window.Yanfa3I18n.watch) window.Yanfa3I18n.watch();
+    }
+    // anything the script wrote itself comes back through a re-render
+    try {
+      renderSettings();
+      if (currentView === 'profile') renderProfile();
+      if (currentView === 'notifications') renderNotifications();
+      if (currentView === 'messages') renderMessages();
+      if (currentView === 'feed') renderFeed();
+    } catch (e) { /* the switch itself must still land */ }
   }
 
   /* --------------------------------------------------------- notifications */
@@ -5000,7 +5011,7 @@
   function toggleLang() {
     store.data.lang = store.data.lang === 'en' ? 'ar' : 'en';
     store.save();
-    location.reload();
+    applyLang();          // the whole interface changes on the spot, no reload
   }
 
   function toggleTheme() {

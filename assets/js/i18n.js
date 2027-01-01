@@ -390,64 +390,94 @@
   function isRTL() { return window.Yanfa3Lang !== 'en'; }
 
   var walking = false;
+  var textState = new WeakMap();   // text node -> { orig, applied }
+  var attrState = new WeakMap();   // element -> { attr: { orig, applied } }
 
-  function walk(root) {
-    if (!root || isRTL() || walking) return;
-    walking = true;
-    try { walkNode(root); } finally { walking = false; }
+  // every node keeps the text it was written with, so a switch can go both ways:
+  // Arabic -> English translates it, English -> Arabic puts the original back
+  function applyTextNode(node) {
+    var en = !isRTL();
+    var cur = node.nodeValue;
+    var st = textState.get(node);
+    if (!st || cur !== st.applied) st = { orig: cur, applied: cur };
+    var next = en ? tr(st.orig) : st.orig;
+    if (next !== cur) node.nodeValue = next;
+    st.applied = next;
+    textState.set(node, st);
+  }
+
+  function applyAttr(node, name) {
+    var en = !isRTL();
+    var cur = node.getAttribute(name);
+    if (cur === null) return;
+    var store = attrState.get(node) || {};
+    var st = store[name];
+    if (!st || cur !== st.applied) st = { orig: cur, applied: cur };
+    var next = en ? tr(st.orig) : st.orig;
+    if (next !== cur) node.setAttribute(name, next);
+    st.applied = next;
+    store[name] = st;
+    attrState.set(node, store);
+  }
+
+  function applyAttrs(node) {
+    ['placeholder', 'aria-label', 'title', 'alt'].forEach(function (a) { applyAttr(node, a); });
+    if (node.tagName === 'INPUT' && (node.type === 'button' || node.type === 'submit')) {
+      var en = !isRTL();
+      var v = node.value;
+      var store = attrState.get(node) || {};
+      var st = store.value;
+      if (!st || v !== st.applied) st = { orig: v, applied: v };
+      var next = en ? tr(st.orig) : st.orig;
+      if (next !== v) node.value = next;
+      st.applied = next;
+      store.value = st;
+      attrState.set(node, store);
+    }
   }
 
   function walkNode(root) {
     if (!root) return;
-    var node = root;
-    if (node.nodeType === 3) {
-      var next = tr(node.nodeValue);
-      if (next !== node.nodeValue) node.nodeValue = next;
-      return;
-    }
-    if (node.nodeType !== 1) return;
-    if (SKIP[node.tagName]) return;
-    if (node.hasAttribute && node.hasAttribute('data-no-i18n')) return;
-    if (node.hasAttribute) {
-      ['placeholder', 'aria-label', 'title', 'alt'].forEach(function (attr) {
-        var v = node.getAttribute(attr);
-        if (v) {
-          var nv = tr(v);
-          if (nv !== v) node.setAttribute(attr, nv);
-        }
-      });
-      if (node.tagName === 'INPUT' && (node.type === 'button' || node.type === 'submit')) {
-        var iv = node.value;
-        if (iv) { var nv2 = tr(iv); if (nv2 !== iv) node.value = nv2; }
-      }
-    }
-    for (var c = node.firstChild; c; c = c.nextSibling) walkNode(c);
+    if (root.nodeType === 3) { applyTextNode(root); return; }
+    if (root.nodeType !== 1) return;
+    if (SKIP[root.tagName]) return;
+    if (root.hasAttribute && root.hasAttribute('data-no-i18n')) return;
+    applyAttrs(root);
+    for (var c = root.firstChild; c; c = c.nextSibling) walkNode(c);
+  }
+
+  function walk(root) {
+    if (!root || walking) return;
+    walking = true;
+    try { walkNode(root); } finally { walking = false; }
   }
 
   var pending = false;
   function schedule() {
-    if (isRTL() || pending) return;
+    if (pending) return;
     pending = true;
-    setTimeout(function () {
-      pending = false;
-      walk(document.body);
-    }, 120);
+    setTimeout(function () { pending = false; walk(document.body); }, 60);
   }
 
   window.Yanfa3I18n = {
     dict: DICT,
     tr: tr,
     apply: function () { walk(document.body); },
-    watch: function () {
-      if (isRTL()) return;
+    setLang: function (lang) {
+      window.Yanfa3Lang = (lang === 'en') ? 'en' : 'ar';
       walk(document.body);
+    },
+    watch: function () {
+      walk(document.body);
+      if (window.__yanfa3I18nWatch) return;
+      window.__yanfa3I18nWatch = true;
       var obs = new MutationObserver(function (records) {
-        if (isRTL()) return;
         for (var i = 0; i < records.length; i++) {
-          if (records[i].addedNodes && records[i].addedNodes.length) { schedule(); return; }
+          var r = records[i];
+          if ((r.addedNodes && r.addedNodes.length) || r.type === 'characterData') { schedule(); return; }
         }
       });
-      obs.observe(document.body, { childList: true, subtree: true });
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     }
   };
 })();
