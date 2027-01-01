@@ -1056,7 +1056,7 @@
   async function handleFile(file) {
     if (!file) return;
     if (file.type && file.type.indexOf('video/') !== 0) { toast('اختار ملف فيديو'); return; }
-    if (file.size > 400 * 1024 * 1024) { toast('الفيديو كبير أوي (أكبر من ٤٠٠ ميجا)'); return; }
+    if (file.size > 95 * 1024 * 1024) { toast('الفيديو أكبر من ٩٥ ميجا'); return; }
 
     var url = URL.createObjectURL(file);
     var preview = $('#preview');
@@ -1092,8 +1092,7 @@
   async function publish() {
     if (!pending) { toast('اختار فيديو الأول'); return; }
 
-    // a publishing token is itself the authorisation; without one the account is
-    if (fb && fb.ready && !me && !ghToken()) {
+    if (fb && fb.ready && !me) {
       toast('سجّل دخولك الأول عشان ننشر باسمك');
       var r = await fb.signIn();
       if (!r || !r.ok) { if (r && r.redirect) toast('بنكمل تسجيل الدخول…'); return; }
@@ -1123,28 +1122,21 @@
     btn.disabled = true;
 
     var src = '';
-    var tok = ghToken();
+    var upErr = '';
 
-    if (tok) {
-      try {
-        src = await ghUpload(tok, pending.file, id, function (p) {
-          btn.textContent = 'برفع على جيتهاب ' + p + '%';
-        });
-      } catch (e) {
-        var msg = e && e.message;
-        btn.textContent = originalLabel;
-        btn.disabled = false;
-        if (msg === 'token') { toast('التوكن مرفوض أو منتهي — امسحه وحط واحد جديد'); return; }
-        if (msg === 'forbidden') { toast('التوكن مفيهوش صلاحية الكتابة على الريبو'); return; }
-        toast('الرفع على جيتهاب فشل — الفيديو هيتحفظ على جهازك');
-      }
+    try {
+      var res = await upUpload(pending.file, { title: title, category: cat, poster: rec.poster }, function (p) {
+        btn.textContent = 'برفع الفيديو ' + p + '%';
+      });
+      src = res.url || '';
+      if (res.poster_url) rec.poster = res.poster_url;
+      else if (String(rec.poster || '').indexOf('data:') === 0) rec.poster = '';
+    } catch (e) {
+      upErr = (e && e.message) || 'الرفع فشل — جرب تاني';
+      src = '';
     }
     btn.textContent = originalLabel;
-
-    // no token, or the repo refused: fall back to the account's own storage
-    if (!src && fb && fb.ready && me && fb.hasStorage) {
-      try { src = await fb.uploadVideo(pending.file, me.uid, id); } catch (e) { src = ''; }
-    }
+    btn.disabled = false;
 
     var shared = false;
     if (src) {
@@ -1198,7 +1190,7 @@
     showView('feed');
     renderFeed(id);
     if (shared) { loadRemote(); toast('الفيديو اتنشر وظهر في الفيد'); }
-    else toast('الفيديو محفوظ على جهازك');
+    else toast(upErr ? (upErr + ' — الفيديو محفوظ على جهازك') : 'الفيديو محفوظ على جهازك');
   }
 
   async function hydrateUploads() {
@@ -1517,128 +1509,72 @@
     }
   }
 
-  /* ------------------------------------------------------- publishing key */
+  /* ------------------------------------------------------------ publishing */
 
-  var GH_KEY = 'yanfa3.gh';
-  var GH_REPO = 'edu12314/public-videos';
+  // uploads go through our own proxy; the repo key lives on the server, never here
+  var UP_URL = 'https://yanfa3-upload.elembe9945.workers.dev/upload';
+  var UP_MAX = 95 * 1024 * 1024;
 
-  function ghToken() {
-    try {
-      var raw = localStorage.getItem(GH_KEY);
-      if (!raw) return '';
-      var o = JSON.parse(raw);
-      return (o && o.token) ? o.token : '';
-    } catch (e) { return ''; }
+  function posterPayload(dataUrl) {
+    var s = String(dataUrl || '');
+    var i = s.indexOf(',');
+    if (i < 0) return '';
+    if (s.slice(0, i).indexOf('base64') < 0) return '';
+    var b64 = s.slice(i + 1);
+    return b64.length > 60000 ? '' : b64;   // the header cap is 60KB encoded
   }
 
-  function ghSetToken(t) {
-    try { localStorage.setItem(GH_KEY, JSON.stringify({ token: t, at: Date.now() })); } catch (e) { }
+  function upMessage(status, code) {
+    if (!status) return 'مش قادر أوصل للسيرفر — اتأكد من النت وجرب تاني';
+    if (status === 413) return 'الفيديو أكبر من ٩٥ ميجا';
+    if (status === 415) return 'الملف ده مش فيديو';
+    if (status === 411) return 'المتصفح مش بعت حجم الملف — جرب تاني';
+    if (status === 400) return 'اكتب عنوان للفيديو واختار قسم';
+    if (status === 403) return 'الرفع مش مسموح من المكان ده';
+    if (status === 503) return 'الرفع لسه مش متظبط على السيرفر';
+    if (status === 502) return 'جيتهاب رفض الرفع — جرب تاني';
+    if (code === 'too_large') return 'الفيديو أكبر من ٩٥ ميجا';
+    if (code === 'not_a_video') return 'الملف ده مش فيديو';
+    return 'الرفع فشل — جرب تاني';
   }
 
-  function ghClearToken() {
-    try { localStorage.removeItem(GH_KEY); } catch (e) { }
-  }
-
-  function ghMask(t) {
-    if (!t) return '';
-    return '••••••••••' + t.slice(-4);
-  }
-
-  function renderGh() {
-    var box = $('#gh');
-    if (!box) return;
-    var tok = ghToken();
-    box.innerHTML = '';
-
-    var head = document.createElement('div');
-    head.className = 'gh__head';
-    head.innerHTML = '<span>النشر على جيتهاب</span><span class="gh__state' + (tok ? ' is-on' : '') + '"></span>';
-    var st = head.querySelector('.gh__state');
-    st.setAttribute('dir', 'ltr');
-    st.textContent = tok ? 'متسجل  ' + ghMask(tok) : 'مش متسجل';
-    box.appendChild(head);
-
-    if (tok) {
-      var row = document.createElement('div');
-      row.className = 'gh__row';
-      row.innerHTML = '<button class="gh__btn is-quiet" id="gh-change" type="button">تغيير</button>' +
-        '<button class="gh__btn is-quiet" id="gh-clear" type="button">امسح</button>';
-      row.querySelector('#gh-clear').addEventListener('click', function () {
-        ghClearToken();
-        renderGh();
-        toast('التوكن اتشال من الجهاز');
-      });
-      row.querySelector('#gh-change').addEventListener('click', function () {
-        ghClearToken();
-        renderGh();
-      });
-      box.appendChild(row);
-      var note = document.createElement('p');
-      note.className = 'gh__note';
-      note.textContent = 'التوكن على الجهاز ده بس. الرفع بيتم باسم حسابك، ومفيش أي حاجة بتتمسح من التطبيق.';
-      box.appendChild(note);
-      return;
-    }
-
-    var form = document.createElement('div');
-    form.className = 'gh__row';
-    form.innerHTML = '<input id="gh-input" type="password" placeholder="ghp_…" autocomplete="off" spellcheck="false">' +
-      '<button class="gh__btn" id="gh-save" type="button">حفظ</button>';
-    form.querySelector('#gh-save').addEventListener('click', function () {
-      var v = (form.querySelector('#gh-input').value || '').trim();
-      if (v.length < 20) { toast('التوكن قصير — انسخه كامل'); return; }
-      ghSetToken(v);
-      renderGh();
-      toast('اتحفظ على الجهاز');
-    });
-    box.appendChild(form);
-
-    var n2 = document.createElement('p');
-    n2.className = 'gh__note';
-    n2.textContent = 'اختياري. لو حطيت توكن جيتهاب، الفيديوهات اللي تنشرها تترفع على ريبو public-videos وتظهر لكل الناس. من غير توكن، الفيديو يفضل على جهازك.';
-    box.appendChild(n2);
-  }
-
-  function fileToBase64(file, onProgress) {
+  function upUpload(file, meta, onProgress) {
     return new Promise(function (resolve, reject) {
-      var reader = new FileReader();
-      reader.onprogress = function (e) {
-        if (onProgress && e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
-      };
-      reader.onload = function () {
-        var s = String(reader.result || '');
-        var i = s.indexOf(',');
-        resolve(i >= 0 ? s.slice(i + 1) : s);
-      };
-      reader.onerror = function () { reject(new Error('read')); };
-      reader.readAsDataURL(file);
-    });
-  }
+      var url = UP_URL +
+        '?title=' + encodeURIComponent(meta.title) +
+        '&category=' + encodeURIComponent(meta.category);
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', url, true);
+      xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
+      var pb = posterPayload(meta.poster);
+      if (pb) xhr.setRequestHeader('X-Poster', pb);
 
-  async function ghUpload(token, file, id, onProgress) {
-    var b64 = await fileToBase64(file, onProgress);
-    if (onProgress) onProgress(100);
-    var path = 'videos/' + id + '.mp4';
-    var res = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + path, {
-      method: 'PUT',
-      headers: {
-        'Authorization': 'Bearer ' + token,
-        'Accept': 'application/vnd.github+json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        message: 'yanfa3: publish ' + id,
-        content: b64,
-        branch: 'main'
-      })
+      function fail(status, code) {
+        var e = new Error(upMessage(status, code));
+        e.status = status;
+        e.code = code || '';
+        reject(e);
+      }
+
+      xhr.upload.onprogress = function (e) {
+        if (onProgress && e.lengthComputable && e.total) {
+          onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+        }
+      };
+      xhr.onload = function () {
+        var data = null;
+        try { data = JSON.parse(xhr.responseText || '{}'); } catch (e) { }
+        if (xhr.status === 200 && data && data.ok && data.url) {
+          if (onProgress) onProgress(100);
+          resolve(data);
+          return;
+        }
+        fail(xhr.status, data && data.error);
+      };
+      xhr.onerror = function () { fail(0, ''); };
+      xhr.ontimeout = function () { fail(0, ''); };
+      xhr.send(file);
     });
-    if (res.status === 401) throw new Error('token');
-    if (res.status === 403) throw new Error('forbidden');
-    if (res.status === 422) throw new Error('exists');
-    if (!res.ok) throw new Error('http' + res.status);
-    var data = await res.json();
-    return (data && data.content && data.content.download_url) ||
-      ('https://raw.githubusercontent.com/' + GH_REPO + '/main/' + path);
   }
 
   /* ---------------------------------------------------------------- accounts */
@@ -1694,7 +1630,6 @@
   function renderAccount() {
     var box = $('#account');
     if (!box) return;
-    renderGh();
     box.innerHTML = '';
 
     if (me) {
