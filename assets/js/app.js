@@ -1817,6 +1817,73 @@
 
   var profileTab = 'uploads';
 
+  function renderVisitorProfile() {
+    var apk = $('#apk-card');
+    if (apk) apk.hidden = true;
+    renderVisitorId();
+    var likes = 0;
+    allItems().forEach(function (i) { if (i.authorId === profileOwner) likes += Number(i.likesCount || 0); });
+    setStat('stat-likes', likes);
+    setStat('stat-followers', 0);
+    var fol = $('#stat-following');
+    if (fol) fol.textContent = '';
+    if (fb && fb.ready && fb.countFollowers) {
+      fb.countFollowers(profileOwner).then(function (n) {
+        if (profileOwner) setStat('stat-followers', n);
+      }).catch(function () { });
+    }
+    // a visitor sees what is public: their videos and their reposts
+    var tabs = $$('#profile-tabs .seg');
+    tabs.forEach(function (b) {
+      var t = b.dataset.tab;
+      b.hidden = (t === 'saves' || t === 'likes');
+      b.classList.toggle('is-active', t === profileTab);
+    });
+    if (profileTab === 'saves' || profileTab === 'likes') profileTab = 'uploads';
+
+    var items;
+    if (profileTab === 'reposts') {
+      items = ownerReposts.map(function (r) { return itemById(r.videoId || r.id) || null; }).filter(Boolean);
+    } else {
+      items = allItems().filter(function (i) { return i.authorId === profileOwner; });
+    }
+
+    var grid = $('#profile-grid');
+    var empty = $('#profile-empty');
+    grid.innerHTML = '';
+    if (!items.length) {
+      grid.hidden = true;
+      empty.hidden = false;
+      $('#empty-title').textContent = profileTab === 'reposts' ? 'مفيش ريبوستات لسه' : 'مفيش فيديوهات هنا لسه';
+      $('#empty-text').textContent = profileTab === 'reposts'
+        ? 'لما يعمل ريبوست لفيديو، هيتجمع هنا.'
+        : 'الحساب ده مرفعش فيديوهات لسه.';
+      $('#empty-cta').textContent = 'روح للفيد';
+      return;
+    }
+    grid.hidden = false;
+    empty.hidden = true;
+    items.forEach(function (item) { grid.appendChild(profileTile(item)); });
+  }
+
+  function profileTile(item) {
+    var tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'tile';
+    tile.dataset.id = item.id;
+    var img = document.createElement('img');
+    img.alt = item.title || '';
+    img.loading = 'lazy';
+    img.src = item.poster || 'assets/icon-192.png';
+    var shade = document.createElement('span');
+    shade.className = 'tile__shade';
+    shade.textContent = item.title || '';
+    tile.appendChild(img);
+    tile.appendChild(shade);
+    tile.addEventListener('click', function () { openVideoById(item.id); });
+    return tile;
+  }
+
   function renderProfileId() {
     var signedIn = !!me;
     var name = signedIn ? (myName() || 'حسابك') : 'زائر';
@@ -2110,7 +2177,80 @@
     } catch (e) { myReposts = []; }
   }
 
+  var profileOwner = '';      // '' means his own profile
+  var ownerProfile = null;    // the other person's users document
+  var ownerReposts = [];
+
+  function viewingOther() {
+    return !!(profileOwner && me && profileOwner !== me.uid) || !!(profileOwner && !me);
+  }
+
+  async function openProfileOf(uid) {
+    if (!uid) return;
+    if (me && uid === me.uid) { profileOwner = ''; ownerProfile = null; showView('profile'); return; }
+    profileOwner = uid;
+    ownerProfile = null;
+    ownerReposts = [];
+    profileTab = 'uploads';
+    showView('profile');
+    renderProfile();
+    try { ownerProfile = await fb.getProfile(uid); } catch (e) { ownerProfile = null; }
+    try { ownerReposts = await fb.listReposts(uid); } catch (e) { ownerReposts = []; }
+    if (profileOwner === uid) renderProfile();
+  }
+
+  function renderVisitorId() {
+    var p = personOf(profileOwner);
+    var nm = $('#profile-name');
+    if (nm) { nm.textContent = p.name; nm.setAttribute('dir', 'auto'); }
+    var hd = $('#profile-handle');
+    if (hd) { hd.textContent = p.handle ? '@' + p.handle : ''; hd.hidden = !p.handle; }
+    var av = $('#profile-avatar');
+    if (av) { av.className = 'avatar avatar--xl'; fillAvatar(av, p.photo, p.name); }
+    var bio = $('#profile-bio');
+    var bioText = String((ownerProfile && ownerProfile.bio) || '').trim();
+    if (bio) { bio.textContent = bioText; bio.hidden = !bioText; }
+    var det = $('#profile-details');
+    var detText = String((ownerProfile && ownerProfile.details) || '').trim();
+    if (det) { det.textContent = detText; det.hidden = !detText; }
+    var lnk = $('#profile-link');
+    var raw = String((ownerProfile && ownerProfile.link) || '').trim();
+    var href = raw && !/^https?:\/\//i.test(raw) ? 'https://' + raw : raw;
+    if (lnk) { lnk.textContent = raw.replace(/^https?:\/\//i, ''); lnk.href = href || '#'; lnk.hidden = !raw; }
+
+    var edit = $('#profile-edit');
+    if (edit) edit.hidden = true;
+    var followBtn = $('#profile-follow');
+    if (followBtn) {
+      followBtn.hidden = false;
+      var ch = channelOfUid(profileOwner);
+      var on = !!(ch && store.has('follows', ch));
+      followBtn.textContent = on ? 'إلغاء المتابعة' : 'متابعة';
+      followBtn.dataset.channel = ch || '';
+      followBtn.classList.toggle('is-on', on);
+    }
+    var shareBtn = $('#profile-share');
+    if (shareBtn) shareBtn.hidden = true;
+  }
+
+  function channelOfUid(uid) {
+    if (!uid) return '';
+    var hit = allItems().filter(function (i) { return i.authorId === uid; })[0];
+    if (hit) return hit.channel;
+    var p = personOf(uid);
+    return p.handle || '';
+  }
+
   function renderProfile() {
+    if (viewingOther()) {
+      renderVisitorProfile();
+      return;
+    }
+    profileOwner = '';
+    var followBtn = $('#profile-follow');
+    if (followBtn) followBtn.hidden = true;
+    var shareBtnOwn = $('#profile-share');
+    if (shareBtnOwn) shareBtnOwn.hidden = !me;
     renderApkCard();
     var fol = $('#stat-following');
     if (fol) fol.textContent = store.count('follows');
@@ -4617,7 +4757,7 @@
           });
           return;
         }
-        openChannel(it.channel);
+        if (it.authorId) openProfileOf(it.authorId); else openChannel(it.channel);
         return;
       }
       var endBtn = e.target.closest('[data-end]');
@@ -4739,6 +4879,7 @@
     $('#tabbar').addEventListener('click', function (e) {
       var t = e.target.closest('.tab');
       if (!t) return;
+      if (t.dataset.view === 'profile') profileOwner = '';
       showView(t.dataset.view);
       if (t.dataset.view === 'messages') loadStories();
       if (t.dataset.view === 'upload') { /* keep editor state */ }
@@ -4857,6 +4998,15 @@
     if (avaBtn) avaBtn.addEventListener('click', function () { if (me) openEditSheet(); else promptSignIn('سجّل دخولك عشان تعدّل حسابك'); });
     var shareBtn = $('#profile-share');
     if (shareBtn) shareBtn.addEventListener('click', openProfileLink);
+    var followBtn = $('#profile-follow');
+    if (followBtn) followBtn.addEventListener('click', async function () {
+      var ch = followBtn.dataset.channel;
+      if (!ch) { toast('مش لاقي القناة دي'); return; }
+      var on = await toggleFollow(ch);
+      if (on === false) return;
+      followBtn.textContent = on ? 'إلغاء المتابعة' : 'متابعة';
+      followBtn.classList.toggle('is-on', !!on);
+    });
     var linkClose = $('#link-close');
     if (linkClose) linkClose.addEventListener('click', closeProfileLink);
     var linkScrim = $('#link-scrim');
