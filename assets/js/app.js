@@ -2708,6 +2708,12 @@
     return usersBook || {};
   }
 
+  function knownUser(uid) {
+    var u = usersBook && usersBook[uid];
+    if (!u) return false;
+    return !!(u.name || u.username || u.usernameLower);
+  }
+
   function personOf(uid) {
     if (!uid) return { name: 'مستخدم', photo: '', handle: '' };
     if (me && uid === me.uid) {
@@ -2888,6 +2894,7 @@
     var book = usersBook || {};
     Object.keys(book).forEach(function (uid) {
       if (me && uid === me.uid) return;
+      if (!knownUser(uid)) return;
       var p = personOf(uid);
       var handle = norm(p.handle);
       var name = norm(p.name);
@@ -3417,6 +3424,10 @@
 
   function renderGroupSheet() {
     if (!me) return;
+    var titleEl = $('#group-title');
+    if (titleEl) {
+      titleEl.textContent = groupMode === 'new' ? 'مجموعة جديدة' : (groupMode === 'info' ? 'المجموعة' : 'إضافة أعضاء');
+    }
     var peopleEl = $('#group-people');
     var actionsEl = $('#group-actions');
     var countEl = $('#group-count');
@@ -3432,6 +3443,7 @@
 
     Object.keys(book).forEach(function (uid) {
       if (uid === me.uid) return;
+      if (!knownUser(uid)) return;
       var isMember = members.indexOf(uid) !== -1;
       if (groupMode === 'info' && !isMember) return;
       if (groupMode === 'add' && isMember) return;
