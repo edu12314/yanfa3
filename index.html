@@ -1,39 +1,192 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="theme-color" content="#0A0F0D">
-<title>ينفع — فيديوهات تنفعك</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080c">
+<meta name="description" content="ينفع — منصة فيديوهات قصيرة لمحتوى يفيدك: علم، دين، مهارات، لغات، صحة، وطبخ.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ينفع">
+<title>ينفع — فيديوهات تفيدك</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body>
 
-<header class="top">
-  <div class="brand"><span class="mark">ينفع</span></div>
-  <nav class="tabs">
-    <button class="tab is-on" data-cat="all">لك</button>
-    <button class="tab" data-cat="دين">دين</button>
-    <button class="tab" data-cat="علم">علم</button>
-    <button class="tab" data-cat="مهارات">مهارات</button>
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.3C7.4 17.5 3.8 14.4 3.8 10.6A4.6 4.6 0 0 1 12 7.5a4.6 4.6 0 0 1 8.2 3.1c0 3.8-3.6 6.9-8.2 9.7z"/></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path d="M20 12.2c0 3.7-3.6 6.7-8 6.7-1 0-2-.2-2.9-.5L5 20l.9-3.4a6.3 6.3 0 0 1-1.9-4.4c0-3.7 3.6-6.7 8-6.7s8 3 8 6.7z"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.8h10a1 1 0 0 1 1 1V20l-6-3.6L6 20V5.8a1 1 0 0 1 1-1z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M20.5 3.5 9.8 14.2M20.5 3.5l-6.7 17-3.9-6.6-6.7-3.7z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.6 10.4 12 3.4l8.4 7v9.4a1 1 0 0 1-1 1h-4.9v-6H9.5v6H4.6a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 20c.7-3.4 3.6-5.5 7.2-5.5s6.5 2.1 7.2 5.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.5 5.6 18 12l-9.5 6.4z"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4.5 9.5h3l4-3.4v11.8l-4-3.4h-3z"/><path d="m16 9.6 4.4 4.8M20.4 9.6 16 14.4"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4.5 9.5h3l4-3.4v11.8l-4-3.4h-3z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M17.9 6.6a7.6 7.6 0 0 1 0 10.8"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.8 4.6 4.4L19 7.6"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.2" y="5.2" width="17.6" height="13.6" rx="2.4"/><path d="M8 5.2v13.6M16 5.2v13.6M3.2 12h17.6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a3.9 3.9 0 0 0 5.5 0l2.6-2.6a3.9 3.9 0 0 0-5.5-5.5l-1 1"/><path d="M13.5 10.5a3.9 3.9 0 0 0-5.5 0l-2.6 2.6a3.9 3.9 0 0 0 5.5 5.5l1-1"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.2V6.4l9-1.9v10.6"/><circle cx="6.8" cy="17.4" r="2.3"/><circle cx="15.8" cy="15.4" r="2.3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.2h5V7M7 7l.8 12.2h8.4L17 7"/></symbol>
+</svg>
+
+<div class="app">
+
+  <!-- ============ FEED ============ -->
+  <section class="view view--feed is-active" id="view-feed" aria-label="الفيد">
+    <header class="topbar">
+      <div class="topbar__row">
+        <a class="brand" href="#feed" aria-label="ينفع">
+          <span class="brand__mark">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                <rect x="7.6" y="7.6" width="16.8" height="16.8" rx="1.6"/>
+                <rect x="7.6" y="7.6" width="16.8" height="16.8" rx="1.6" transform="rotate(45 16 16)"/>
+              </g>
+              <circle cx="16" cy="16" r="1.9" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand__name">ينفع</span>
+        </a>
+        <button class="topbar__btn" id="btn-sound" type="button" aria-label="الصوت">
+          <svg class="icon"><use href="#i-mute" id="sound-use"></use></svg>
+        </button>
+      </div>
+      <nav class="cats" id="cats" aria-label="الأقسام"></nav>
+    </header>
+
+    <div class="feed" id="feed" tabindex="-1"></div>
+
+    <div class="swipe-hint" id="swipe-hint">
+      <svg class="icon"><use href="#i-up"></use></svg>
+      <span>اسحب لفوق للفيديو اللي بعده</span>
+    </div>
+  </section>
+
+  <!-- ============ UPLOAD ============ -->
+  <section class="view view--page" id="view-upload" aria-label="رفع فيديو">
+    <header class="pagehead">
+      <h1>ارفع فيديو</h1>
+      <p>من جهازك، ويظهر في الفيد على طول. الفيديو بيفضل على تليفونك، مفيش سيرفر.</p>
+    </header>
+
+    <div class="page-body" id="upload-body">
+      <input type="file" id="file-input" accept="video/*" hidden>
+
+      <button class="dropzone" id="dropzone" type="button">
+        <span class="dropzone__icon"><svg class="icon"><use href="#i-film"></use></svg></span>
+        <span class="dropzone__title">اختار فيديو من الجهاز</span>
+        <span class="dropzone__hint">MP4 أو MOV — رأسي أفضل، لحد ٣ دقايق</span>
+      </button>
+
+      <div class="editor" id="editor" hidden>
+        <div class="editor__preview">
+          <video id="preview" playsinline muted loop controls></video>
+          <span class="editor__dur" id="preview-dur"></span>
+        </div>
+
+        <label class="field">
+          <span class="field__label">العنوان</span>
+          <input id="up-title" type="text" maxlength="90" placeholder="اكتب عنوان قصير وواضح" autocomplete="off">
+        </label>
+
+        <label class="field">
+          <span class="field__label">اسم القناة</span>
+          <input id="up-channel" type="text" maxlength="40" value="Mohammed-Saad" autocomplete="off">
+        </label>
+
+        <div class="field">
+          <span class="field__label">القسم</span>
+          <div class="chips" id="up-cats" role="radiogroup" aria-label="القسم"></div>
+        </div>
+
+        <div class="editor__actions">
+          <button class="btn btn--primary" id="btn-publish" type="button">انشر في الفيد</button>
+          <button class="btn btn--ghost" id="btn-cancel" type="button">إلغاء</button>
+        </div>
+      </div>
+
+      <div class="page-note">
+        <svg class="icon"><use href="#i-check"></use></svg>
+        <span>الحفظ والتعليقات والرفع كلهم على جهازك — من غير حساب ولا تسجيل.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section class="view view--page" id="view-profile" aria-label="حسابي">
+    <header class="profile">
+      <div class="profile__top">
+        <div class="avatar" aria-hidden="true">م</div>
+        <div class="profile__id">
+          <h1>محمد سعد</h1>
+          <span class="profile__handle" id="profile-handle" dir="auto">@Mohammed-Saad</span>
+        </div>
+      </div>
+      <p class="profile__note">كل حاجة هنا محفوظة على جهازك بس — الحساب لسه محلي.</p>
+      <div class="stats">
+        <div class="stat"><b id="stat-uploads">0</b><span>مرفوع</span></div>
+        <div class="stat"><b id="stat-saves">0</b><span>محفوظ</span></div>
+        <div class="stat"><b id="stat-likes">0</b><span>إعجاب</span></div>
+      </div>
+    </header>
+
+    <div class="segmented" id="profile-tabs" role="tablist">
+      <button class="seg is-active" data-tab="saves" role="tab" type="button">المحفوظات</button>
+      <button class="seg" data-tab="uploads" role="tab" type="button">المرفوعات</button>
+    </div>
+
+    <div class="page-body page-body--flush">
+      <div class="grid" id="profile-grid"></div>
+      <div class="empty" id="profile-empty" hidden>
+        <svg class="icon"><use href="#i-bookmark"></use></svg>
+        <b id="empty-title">مفيش محفوظات لسه</b>
+        <span id="empty-text">دوس على أيقونة الحفظ في أي فيديو، وهتلاقيه هنا.</span>
+        <button class="btn btn--primary" id="empty-cta" type="button">روح للفيد</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TABBAR ============ -->
+  <nav class="tabbar" id="tabbar" aria-label="التنقل">
+    <button class="tab is-active" data-view="feed" type="button">
+      <svg class="icon"><use href="#i-home"></use></svg><span>الرئيسية</span>
+    </button>
+    <button class="tab tab--raise" data-view="upload" type="button" aria-label="رفع فيديو">
+      <span class="tab__fab"><svg class="icon"><use href="#i-plus"></use></svg></span>
+    </button>
+    <button class="tab" data-view="profile" type="button">
+      <svg class="icon"><use href="#i-user"></use></svg><span>حسابي</span>
+    </button>
   </nav>
-</header>
 
-<main id="feed" class="feed"></main>
+  <!-- ============ COMMENTS SHEET ============ -->
+  <div class="scrim" id="sheet-scrim" hidden></div>
+  <section class="sheet" id="sheet" hidden aria-label="التعليقات" role="dialog" aria-modal="true">
+    <div class="sheet__grip"></div>
+    <header class="sheet__head">
+      <h2>التعليقات <span id="sheet-count"></span></h2>
+      <button class="iconbtn" id="sheet-close" type="button" aria-label="إغلاق">
+        <svg class="icon"><use href="#i-more"></use></svg>
+      </button>
+    </header>
+    <div class="sheet__list" id="sheet-list"></div>
+    <form class="sheet__form" id="comment-form">
+      <input id="comment-input" type="text" maxlength="200" placeholder="اكتب تعليق مفيد..." autocomplete="off">
+      <button class="btn btn--primary btn--sm" type="submit">إرسال</button>
+    </form>
+  </section>
 
-<div class="hint" id="unmute">اضغط للصوت</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
 
-<section class="sheet" id="sheet" aria-hidden="true">
-  <div class="sheet-in">
-    <div class="sheet-head"><span id="cCount">التعليقات</span><button id="cClose">×</button></div>
-    <div class="sheet-body" id="cBody"></div>
-    <form class="sheet-form" id="cForm"><input id="cInput" placeholder="اكتب تعليق…" autocomplete="off"><button>نشر</button></form>
-  </div>
-</section>
-
-<script src="app.js"></script>
+<script src="assets/js/app.js"></script>
 </body>
 </html>
