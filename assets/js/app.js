@@ -5698,8 +5698,6 @@
     if (thm) thm.textContent = T(themeById(store.data.theme).name);
     var admin = $('#set-admin');
     if (admin) admin.hidden = !isOwner();
-    var verState = $('#set-verified-state');
-    if (verState) verState.textContent = (myProfile && myProfile.verified) ? 'موثّق' : 'مش موثّق';
     var repCount = $('#set-reports-count');
     if (repCount) repCount.textContent = reportRows.length ? fmt(reportRows.length) : '';
   }
@@ -6323,24 +6321,6 @@
     if (rep) rep.addEventListener('click', openReports);
     var clean = $('#set-cleanup');
     if (clean) clean.addEventListener('click', openCleanup);
-    var ver = $('#set-verified');
-    if (ver) ver.addEventListener('click', async function () {
-      if (!isOwner() || !me || !fb || !fb.ready) return;
-      var want = !(myProfile && myProfile.verified);
-      try {
-        await fb.setVerified(me.uid, want);
-        myProfile = Object.assign({}, myProfile || {}, { verified: want });
-        profileCache[me.uid] = myProfile;
-        cacheProfile(me.uid, myProfile);
-        toast(want ? 'حسابك بقى موثّق — العلامة هتظهر على اسمك' : 'شيلنا التوثيق من حسابك');
-        renderSettings();
-        renderFeed();
-        if (currentView === 'profile') renderProfile();
-      } catch (e) {
-        try { console.warn('[yanfa3] verify write failed', e && (e.code || e.message)); } catch (x) { }
-        toast('التوثيق مش راضي يتسجّل — ' + ((e && (e.code || e.message)) || 'القواعد منعته'));
-      }
-    });
     var cleanBack = $('#cleanup-back');
     if (cleanBack) cleanBack.addEventListener('click', function () { showView('settings'); });
     var rback = $('#reports-back');
