@@ -988,9 +988,25 @@
   }
 
   function allItems() {
-    return publicUploads().concat(FEED.items, remoteItems).filter(function (i) {
-      return !store.has('hidden', vkey(i));
+    var seen = {};
+    var out = [];
+    publicUploads().concat(FEED.items, remoteItems).forEach(function (i) {
+      var k = vkey(i);
+      if (!k || store.has('hidden', k)) return;
+      var first = seen[k];
+      if (first) {
+        // the same video can reach us twice: the built-in list and its Firestore copy.
+        // keep the copy that carries a document id, because that one can be shared.
+        if (i.docId && !first.docId) {
+          out[out.indexOf(first)] = i;
+          seen[k] = i;
+        }
+        return;
+      }
+      seen[k] = i;
+      out.push(i);
     });
+    return out;
   }
 
   function itemsFor(cat) {
