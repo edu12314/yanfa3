@@ -125,6 +125,21 @@ async function getProfiles(uids) {
   return out;
 }
 
+/* ---- the document behind a video ---- */
+async function getVideoDoc(id) {
+  if (!db || !id) return null;
+  try {
+    const snap = await getDoc(doc(db, 'videos', id));
+    return snap.exists() ? snap.data() : null;
+  } catch (e) { return null; }
+}
+
+async function createVideoDoc(id, data) {
+  if (!db || !id) throw new Error('no-db');
+  await setDoc(doc(db, 'videos', id), Object.assign({ createdAt: serverTimestamp() }, data), { merge: true });
+  return true;
+}
+
 /* ---- likes: one document per user per video, so the number is the same for everyone ---- */
 async function getLikeState(videoId, uid) {
   if (!db || !videoId) return { count: 0, mine: false };
@@ -243,6 +258,8 @@ window.FB = {
   getProfile,
   saveProfile,
   getProfiles,
+  getVideoDoc,
+  createVideoDoc,
   getLikeState,
   setLike,
   listComments,
