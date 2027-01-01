@@ -2981,8 +2981,9 @@
 
   // the download card is for people who do not have the app yet
   function renderApkCard() {
+    // the download lives in settings only; the profile is the profile
     var card = $('#apk-card');
-    if (card) card.hidden = isStandalone();
+    if (card) card.hidden = true;
   }
 
   /* ----------------------------------------------------------------- views */

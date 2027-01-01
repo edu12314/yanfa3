@@ -2694,3 +2694,4 @@ html[data-theme="light"] body { background: var(--ink); color: var(--ivory); }
 
 /* the account state card lives in settings now, never on a profile page */
 #view-profile .account { display: none !important; }
+#view-profile .installcard { display: none !important; }
