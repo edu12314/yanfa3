@@ -273,6 +273,52 @@ async function receivedCounts(uid) {
    one of its two participants with ownerUid set to them, and after that only
    lastText / lastAt / lastUid / unread may change. Messages are create-only. */
 
+/* ---- notifications: what happened on my account and my videos ---- */
+function stampOf(v) {
+  if (!v) return 0;
+  if (typeof v === 'number') return v;
+  if (v.toMillis) return v.toMillis();
+  if (v.seconds) return v.seconds * 1000;
+  const t = Date.parse(v);
+  return isNaN(t) ? 0 : t;
+}
+
+async function collectNotifications(uid, max) {
+  if (!db || !uid) return [];
+  const rows = [];
+  try {
+    const fs = await getDocs(query(collection(db, 'follows'), where('followee', '==', uid), limit(80)));
+    fs.docs.forEach((d) => {
+      const x = d.data() || {};
+      rows.push({ kind: 'follow', uid: x.follower || '', at: stampOf(x.at), key: 'f-' + d.id });
+    });
+  } catch (e) { /* rules or offline */ }
+  let mine = [];
+  try {
+    const snap = await getDocs(query(collection(db, 'videos'), where('authorId', '==', uid), limit(40)));
+    mine = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+  } catch (e) { mine = []; }
+  for (let i = 0; i < mine.length; i++) {
+    const v = mine[i];
+    try {
+      const ls = await getDocs(collection(db, 'videos', v.id, 'likes'));
+      ls.docs.forEach((d) => {
+        const x = d.data() || {};
+        rows.push({ kind: 'like', uid: x.uid || d.id, at: stampOf(x.at), videoId: v.id, title: v.title || '', poster: v.poster || '', key: 'l-' + v.id + '-' + d.id });
+      });
+    } catch (e) { /* ignore */ }
+    try {
+      const cs = await getDocs(query(collection(db, 'videos', v.id, 'comments'), orderBy('at', 'desc'), limit(40)));
+      cs.docs.forEach((d) => {
+        const x = d.data() || {};
+        rows.push({ kind: 'comment', uid: x.uid || '', name: x.name || '', text: String(x.text || '').slice(0, 120), at: stampOf(x.at), videoId: v.id, title: v.title || '', poster: v.poster || '', key: 'c-' + v.id + '-' + d.id });
+      });
+    } catch (e) { /* ignore */ }
+  }
+  rows.sort((a, b) => b.at - a.at);
+  return rows.slice(0, max || 60);
+}
+
 async function listUsers(max) {
   if (!db) return [];
   try {
@@ -437,6 +483,7 @@ window.FB = {
   countVideoViews,
   receivedCounts,
   listUsers,
+  collectNotifications,
   listConversations,
   watchConversations,
   getConversation,

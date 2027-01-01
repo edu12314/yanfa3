@@ -32,7 +32,7 @@
     data: {
       likes: {}, saves: {}, comments: {}, follows: {}, hidden: {}, uploads: [],
       muted: true, hintSeen: false, introSeen: false, lang: 'en', theme: 'dark',
-      channel: ''
+      channel: '', notifSeen: 0
     },
     load: function () {
       try {
@@ -2753,6 +2753,7 @@
         sheetComments = null;
         renderAccount();
         messagesOnAuth(u);
+        if (u) loadNotifications(true); else { notifRows = []; renderNotifDot(); }
         if (!!was !== !!u) {
           hydrateUploads().then(function () {
             if (currentView === 'profile') renderProfile();
@@ -3060,6 +3061,7 @@
     }
     if (name === 'profile') renderProfile();
     if (name === 'settings') renderSettings();
+    if (name === 'notifications') { renderNotifications(); markNotificationsSeen(); }
     if (name === 'upload') {
       var chIn = $('#up-channel');
       if (chIn && !chIn.value.trim() && me) chIn.value = meHandle();
@@ -3087,7 +3089,7 @@
   function route() {
     var parts = (location.hash || '#feed').replace('#', '').split('/');
     var h = parts[0];
-    if (['feed', 'upload', 'profile', 'search', 'channel', 'messages', 'thread'].indexOf(h) === -1) h = 'feed';
+    if (['feed', 'upload', 'profile', 'search', 'channel', 'messages', 'thread', 'notifications'].indexOf(h) === -1) h = 'feed';
     if (h === 'thread') {
       var cid = '';
       try { cid = decodeURIComponent(parts[1] || ''); } catch (e) { cid = parts[1] || ''; }
@@ -4624,6 +4626,162 @@
     if (window.Yanfa3I18n && window.Yanfa3I18n.watch) window.Yanfa3I18n.watch();
   }
 
+  /* --------------------------------------------------------- notifications */
+
+  var notifRows = [];
+  var notifBusy = false;
+  var notifAudio = null;
+
+  function notifSeen() { return Number(store.data.notifSeen || 0); }
+
+  function notifUnread() {
+    var seen = notifSeen();
+    var n = 0;
+    notifRows.forEach(function (r) { if ((r.at || 0) > seen) n++; });
+    return n;
+  }
+
+  function renderNotifDot() {
+    var dot = $('#notif-dot');
+    if (!dot) return;
+    dot.hidden = !(me && notifUnread() > 0);
+  }
+
+  function timeAgo(ms) {
+    if (!ms) return '';
+    var d = Date.now() - ms;
+    if (d < 60000) return T('الآن');
+    if (d < 3600000) return fmt(Math.floor(d / 60000)) + ' ' + T('د');
+    if (d < 86400000) return fmt(Math.floor(d / 3600000)) + ' ' + T('س');
+    var dt = new Date(ms);
+    return fmt(dt.getDate()) + '/' + fmt(dt.getMonth() + 1);
+  }
+
+  function notifLine(r) {
+    if (r.kind === 'follow') return T('بدأ يتابعك');
+    if (r.kind === 'like') return T('عمل إعجاب على فيديو');
+    return T('كتب تعليق على فيديو') + (r.text ? ': ' + r.text : '');
+  }
+
+  function renderNotifications() {
+    var list = $('#notif-list');
+    var empty = $('#notif-empty');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!notifRows.length) {
+      list.hidden = true;
+      if (empty) empty.hidden = false;
+      renderNotifDot();
+      return;
+    }
+    list.hidden = false;
+    if (empty) empty.hidden = true;
+    var seen = notifSeen();
+    notifRows.forEach(function (r) {
+      var who = (r.kind === 'comment' && r.name) ? r.name : personOf(r.uid).name;
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'notifrow' + ((r.at || 0) > seen ? ' is-new' : '');
+      var av = document.createElement('span');
+      av.className = 'avatar avatar--sm notifrow__av';
+      fillAvatar(av, r.kind === 'comment' ? '' : personOf(r.uid).photo, who);
+      var txt = document.createElement('span');
+      txt.className = 'notifrow__txt';
+      var b = document.createElement('b');
+      b.setAttribute('dir', 'auto');
+      b.textContent = who;
+      var line = document.createElement('span');
+      line.className = 'notifrow__line';
+      line.textContent = notifLine(r);
+      txt.appendChild(b);
+      txt.appendChild(line);
+      var when = document.createElement('span');
+      when.className = 'notifrow__time';
+      when.textContent = timeAgo(r.at);
+      row.appendChild(av);
+      row.appendChild(txt);
+      row.appendChild(when);
+      row.addEventListener('click', function () {
+        if (r.kind === 'follow') { if (r.uid) openProfileOf(r.uid); return; }
+        if (r.videoId) {
+          var hit = itemById('fb-' + r.videoId) || itemById(r.videoId);
+          if (hit) openItem(hit.id);
+          else toast('الفيديو مش موجود دلوقتي');
+        }
+      });
+      list.appendChild(row);
+    });
+    renderNotifDot();
+  }
+
+  // a soft two-note chime, only when the tab is in front and something new landed
+  function chime() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!notifAudio) notifAudio = new AC();
+      var ctx = notifAudio;
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { } }
+      var t0 = ctx.currentTime;
+      [880, 1174.7].forEach(function (f, i) {
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = f;
+        var start = t0 + i * 0.13;
+        g.gain.setValueAtTime(0, start);
+        g.gain.linearRampToValueAtTime(0.05, start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(start);
+        o.stop(start + 0.32);
+      });
+    } catch (e) { /* no audio here */ }
+  }
+
+  async function loadNotifications(silent) {
+    if (!me || !fb || !fb.ready || !fb.collectNotifications) {
+      notifRows = [];
+      renderNotifications();
+      return;
+    }
+    if (notifBusy) return;
+    notifBusy = true;
+    var before = notifUnread();
+    try {
+      var rows = await fb.collectNotifications(me.uid, 60);
+      notifRows = rows || [];
+      if (fb.getProfiles) {
+        try {
+          var profs = (await fb.getProfiles(notifRows.map(function (r) { return r.uid; }))) || {};
+          Object.keys(profs).forEach(function (u) {
+            var p = profs[u] || {};
+            if (!profileCache[u]) profileCache[u] = { name: p.name || '', photo: p.photo || '' };
+          });
+        } catch (e) { /* names fall back to the id */ }
+      }
+    } catch (e) {
+      notifRows = [];
+    }
+    notifBusy = false;
+    renderNotifications();
+    var after = notifUnread();
+    if (!silent && after > before && document.visibilityState === 'visible') chime();
+  }
+
+  function openNotifications() {
+    showView('notifications');
+    loadNotifications(true);
+  }
+
+  function markNotificationsSeen() {
+    store.data.notifSeen = Date.now();
+    store.save();
+    $$('#notif-list .notifrow.is-new').forEach(function (n) { n.classList.remove('is-new'); });
+    renderNotifDot();
+  }
+
   function renderSettings() {
     var signedIn = !!me;
     var name = signedIn ? (myName() || 'حسابك') : 'زائر';
@@ -4737,6 +4895,17 @@
 
     // search
     $('#btn-search').addEventListener('click', function () { showView('search'); });
+    var bell = $('#btn-notif');
+    if (bell) bell.addEventListener('click', openNotifications);
+    var nback = $('#notif-back');
+    if (nback) nback.addEventListener('click', function () { showView('feed'); });
+    // look for new activity while the app is open, and chime once when it lands
+    setInterval(function () {
+      if (!me || !fb || !fb.ready) return;
+      if (currentView === 'notifications') return;
+      if (document.visibilityState !== 'visible') return;
+      loadNotifications(false);
+    }, 90000);
     $('#search-back').addEventListener('click', function () { showView('feed'); });
     $('#search-input').addEventListener('input', renderSearch);
     $('#search-clear').addEventListener('click', function () {

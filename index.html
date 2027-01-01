@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/fonts.css?v=64">
-<link rel="stylesheet" href="assets/css/app.css?v=64">
+<link rel="stylesheet" href="assets/css/fonts.css?v=65">
+<link rel="stylesheet" href="assets/css/app.css?v=65">
 </head>
 <body>
 
@@ -48,6 +48,7 @@
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.9v4.4l2.7 1.7"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-hide" viewBox="0 0 24 24"><path d="M4 12s3-5.6 8-5.6S20 12 20 12s-3 5.6-8 5.6S4 12 4 12z"/><path d="m5.5 18.5 13-13"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M7.4 10.2a4.6 4.6 0 0 1 9.2 0c0 3.2.7 4.6 1.6 5.6H5.8c.9-1 1.6-2.4 1.6-5.6z"/><path d="M10.3 18.6a1.9 1.9 0 0 0 3.4 0"/></symbol>
   <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9.2" cy="8.6" r="3.1"/><path d="M3.6 19.6c.6-3 3-4.9 5.6-4.9s5 1.9 5.6 4.9"/><circle cx="17.2" cy="9.6" r="2.3"/><path d="M15.9 15c2 .3 3.6 1.8 4 4.1"/></symbol>
 </svg>
 
@@ -59,6 +60,10 @@
       <div class="topbar__tabs" id="feed-tabs">
         <button class="ftab" data-cat="following" type="button">متابَعين</button>
         <button class="ftab is-active" data-cat="all" type="button">لك</button>
+        <button class="topbar__btn topbar__bell" id="btn-notif" type="button" aria-label="الإشعارات">
+          <svg class="icon"><use href="#i-bell"></use></svg>
+          <span class="topbar__dot" id="notif-dot" hidden></span>
+        </button>
         <button class="topbar__btn topbar__search" id="btn-search" type="button" aria-label="بحث">
           <svg class="icon"><use href="#i-search"></use></svg>
         </button>
@@ -443,6 +448,20 @@
     </button>
   </nav>
 
+  <!-- ============ NOTIFICATIONS ============ -->
+  <section class="view view--page view--settings" id="view-notifications" aria-label="الإشعارات">
+    <header class="sethead">
+      <button class="sethead__back" id="notif-back" type="button" aria-label="رجوع">
+        <svg class="icon"><use href="#i-back"></use></svg>
+      </button>
+      <h1>الإشعارات</h1>
+    </header>
+    <div class="page-body">
+      <div class="notiflist" id="notif-list"></div>
+      <p class="notifempty" id="notif-empty" hidden>لسه مفيش إشعارات. أول ما حد يتابعك أو يعمل إعجاب أو تعليق على فيديو من فيديوهاتك، هيظهر هنا.</p>
+    </div>
+  </section>
+
   <!-- ============ PUBLISHED ============ -->
   <div class="scrim" id="pub-scrim" hidden></div>
   <section class="sheet" id="pub-sheet" hidden aria-label="الفيديو اتنشر" role="dialog" aria-modal="true">
@@ -620,10 +639,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="assets/js/profanity.global.js?v=64"></script>
-<script src="assets/js/profanity.js?v=64"></script>
-<script type="module" src="assets/js/firebase.js?v=64"></script>
-<script src="assets/js/i18n.js?v=64"></script>
-<script src="assets/js/app.js?v=64"></script>
+<script src="assets/js/profanity.global.js?v=65"></script>
+<script src="assets/js/profanity.js?v=65"></script>
+<script type="module" src="assets/js/firebase.js?v=65"></script>
+<script src="assets/js/i18n.js?v=65"></script>
+<script src="assets/js/app.js?v=65"></script>
 </body>
 </html>

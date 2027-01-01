@@ -2724,3 +2724,37 @@ html[data-theme="light"] body { background: var(--ink); color: var(--ivory); }
 }
 .tile__views > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile__views .icon { width: 10.5px; height: 10.5px; stroke-width: 1.7; opacity: .82; flex: 0 0 auto; }
+
+/* ---- notifications: a bell in the feed header and the list behind it ---- */
+.topbar__bell { position: relative; }
+.topbar__dot {
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e0574a;
+  box-shadow: 0 0 0 2px rgba(6, 8, 11, .85);
+}
+.notiflist { display: flex; flex-direction: column; gap: 2px; }
+.notifrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: start;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ivory);
+}
+.notifrow.is-new { background: rgba(217, 178, 95, .07); }
+.notifrow:active { background: rgba(245, 241, 232, .06); }
+.notifrow__av { flex: 0 0 auto; }
+.notifrow__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.notifrow__txt b { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notifrow__line { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notifrow__time { flex: 0 0 auto; font-size: 11px; color: var(--dim-2); }
+.notifempty { margin: 40px 12px; text-align: center; font-size: 13px; line-height: 1.8; color: var(--dim); }
