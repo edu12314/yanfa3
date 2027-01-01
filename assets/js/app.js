@@ -2287,7 +2287,9 @@
   // text set by script goes through the same lookup the page text does
   function T(s) {
     try {
-      if (window.Yanfa3I18n && window.Yanfa3I18n.tr) return window.Yanfa3I18n.tr(s);
+      if (window.Yanfa3Lang === 'en' && window.Yanfa3I18n && window.Yanfa3I18n.tr) {
+        return window.Yanfa3I18n.tr(s);
+      }
     } catch (e) { /* no language layer */ }
     return s;
   }
