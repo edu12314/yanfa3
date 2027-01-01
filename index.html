@@ -45,6 +45,7 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.4 3.6 3.9 10.4l6.5 2.9 2.9 6.5z"/><path d="M10.4 13.3 20.4 3.6"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6.2 20.4V4.2h10.2l-1.7 4 1.7 4H6.2"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.9v4.4l2.7 1.7"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 24 24"><path d="M4 12s3-5.6 8-5.6S20 12 20 12s-3 5.6-8 5.6S4 12 4 12z"/><path d="m5.5 18.5 13-13"/></symbol>
   <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9.2" cy="8.6" r="3.1"/><path d="M3.6 19.6c.6-3 3-4.9 5.6-4.9s5 1.9 5.6 4.9"/><circle cx="17.2" cy="9.6" r="2.3"/><path d="M15.9 15c2 .3 3.6 1.8 4 4.1"/></symbol>
 </svg>
 
@@ -402,23 +403,37 @@
 
   <!-- ============ SHARE SHEET ============ -->
   <div class="scrim" id="share-scrim" hidden></div>
-  <section class="sheet sheet--short" id="share-sheet" hidden aria-label="مشاركة الفيديو" role="dialog" aria-modal="true">
+  <section class="sheet sheet--share" id="share-sheet" hidden aria-label="مشاركة الفيديو" role="dialog" aria-modal="true">
     <div class="sheet__grip"></div>
     <header class="sheet__head">
-      <h2>مشاركة الفيديو</h2>
+      <h2>إرسال إلى</h2>
+      <button class="iconbtn" id="share-close" type="button" aria-label="إغلاق">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
     </header>
+    <div class="sharepeople" id="share-people"></div>
     <div class="shareacts">
-      <button class="shareact" id="share-now" type="button">
-        <span class="shareact__ico"><svg class="icon"><use href="#i-share"></use></svg></span>
-        <span class="shareact__label">مشاركة</span>
+      <button class="shareact" id="share-repost" type="button">
+        <span class="shareact__ico"><svg class="icon"><use href="#i-repost"></use></svg></span>
+        <span class="shareact__label">ريبوست</span>
       </button>
       <button class="shareact" id="share-copy" type="button">
         <span class="shareact__ico"><svg class="icon"><use href="#i-link"></use></svg></span>
         <span class="shareact__label">انسخ اللينك</span>
       </button>
-      <button class="shareact" id="share-repost" type="button">
-        <span class="shareact__ico"><svg class="icon"><use href="#i-repost"></use></svg></span>
-        <span class="shareact__label">ريبوست</span>
+      <button class="shareact" id="share-now" type="button">
+        <span class="shareact__ico"><svg class="icon"><use href="#i-share"></use></svg></span>
+        <span class="shareact__label">مشاركة</span>
+      </button>
+    </div>
+    <div class="sharequiet">
+      <button class="quietact" id="share-report" type="button">
+        <span class="quietact__ico"><svg class="icon"><use href="#i-flag"></use></svg></span>
+        <span class="quietact__label">إبلاغ</span>
+      </button>
+      <button class="quietact" id="share-hide" type="button">
+        <span class="quietact__ico"><svg class="icon"><use href="#i-hide"></use></svg></span>
+        <span class="quietact__label">مش مهتم</span>
       </button>
     </div>
     <p class="sharehint" id="share-hint"></p>
