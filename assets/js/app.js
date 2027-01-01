@@ -1477,9 +1477,11 @@
       try {
         file = await fetchVideoFile(item);
       } catch (e) {
-        toast(e && e.message === 'too-big'
-          ? 'الفيديو كبير أوي ينزل كملف — بنشارك اللينك'
-          : 'مش قادر أجهز الفيديو كملف — بنشارك اللينك');
+        var why = e && e.message === 'too-big'
+          ? 'الفيديو كبير أوي ينزل كملف على التليفون. ده لينك الفيديو، ولو بعته من التطبيقات هيفتح هنا.'
+          : 'مش قادر أجهز الفيديو كملف دلوقتي. ده لينك الفيديو، ابعته زي ما تحب.';
+        openPublished(link, 'share', why);
+        return;
       }
       if (file) {
         try {
@@ -1822,10 +1824,19 @@
 
   var lastPublished = '';
 
-  function openPublished(link) {
+  function openPublished(link, mode, why) {
     lastPublished = link || '';
     var sheet = $('#pub-sheet'), scrim = $('#pub-scrim');
     if (!sheet) return;
+    var head = sheet.querySelector('.sheet__head h2');
+    var line = sheet.querySelector('.pubsheet__line');
+    var shareMode = mode === 'share';
+    if (head) head.textContent = shareMode ? 'مشاركة الفيديو' : 'الفيديو اتنشر';
+    if (line) {
+      line.textContent = shareMode
+        ? (why || 'مش قادر أجهز الفيديو كملف على التليفون ده — ده لينك الفيديو، ابعته زي ما تحب.')
+        : 'لينك الفيديو جاهز — ابعته لحد على طول.';
+    }
     $('#pub-link').textContent = lastPublished;
     scrim.hidden = false;
     sheet.hidden = false;
