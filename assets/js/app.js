@@ -4592,26 +4592,214 @@
 
   /* --------------------------------------------------------------- settings */
 
+  // the three plain pages: real documents, laid out as headings and paragraphs so they
+  // read properly on a phone instead of one long block
   var PAGES = {
     about: {
-      titleEn: 'About Yanfa3',
-      bodyEn: 'Yanfa3 is a short-video app for content that benefits you: faith, knowledge, skills, things you learn in a minute.\n\nVideos go out to everyone in the feed, and your activity lives on your account. You can save, repost, follow whoever you like, and send a video to someone as a message.\n\nThe app is young, and it improves all the time.',
       title: 'عن ينفع',
-      body: 'ينفع تطبيق فيديوهات قصيرة للcontent اللي بيفيد: دين، علم، مهارات، وحاجات تتعلمها في دقيقة.\n\nالفيديو بيطلع لكل الناس في الفيد، والتفاعل بيبقى على حسابك. تقدر تحفظ، تعمل ريبوست، تتابع اللي بتحبه، وتبعت فيديو لحد في رسالة.\n\nالتطبيق لسه في أول طريقه، وكل حاجة بتتحسن على طول.'
+      titleEn: 'About Yanfa3',
+      blocks: [
+        { h: 'ينفع إيه', p: [
+          'ينفع تطبيق فيديوهات قصيرة للمحتوى اللي بيفيد: دين، علم، مهارات، وحاجات تتعلمها في دقيقة.',
+          'الفيديو بيطلع لكل الناس في الفيد، والتفاعل بيبقى على حسابك. تقدر تحفظ، تعمل ريبوست، تتابع اللي بتحبه، وتبعت فيديو لحد في رسالة.'
+        ] },
+        { h: 'اللي شغال دلوقتي', p: [
+          'فيد للفيديوهات، ورفع من التليفون بغلاف وعنوان وقسم، وخاصية الفيديو الخاص اللي بيقعد على جهازك.',
+          'حساب باسم وصورة ونبذة، ومتابعة، وإعجاب، وتعليقات، وريبوست، ومحفوظات.',
+          'رسائل بين شخصين، ومجموعات، وستوريز بتختفي بعد يوم.',
+          'إشعارات لما حد يتابعك أو يعمل إعجاب أو تعليق، وعدّاد مشاهدات على كل فيديو.',
+          'عربي وإنجليزي، وثيمات، ووضع ليلي.'
+        ] },
+        { h: 'اللي لسه بنشتغل عليه', p: [
+          'تحسينات في السرعة، وتجربة أول فتحة للحساب، وتنظيم أفضل للإشعارات، وحاجات تانية جاية.',
+          'التطبيق لسه في أول طريقه، وكل حاجة بتتحسن على طول.'
+        ] },
+        { h: 'مين بيعمله', p: [
+          'ينفع بيتم تطويره بواسطة د. محمد سعد عثمان، من Eto Group، Eto.education.'
+        ] }
+      ],
+      blocksEn: [
+        { h: 'What Yanfa3 is for', p: [
+          'Yanfa3 is a short-video app for content that benefits you: faith, knowledge, skills, things you learn in a minute.',
+          'Videos go out to everyone in the feed, and your activity lives on your account. You can save, repost, follow whoever you like, and send a video to someone as a message.'
+        ] },
+        { h: 'What works today', p: [
+          'A video feed, uploading from your phone with a cover, a title and a category, and private videos that stay on your device.',
+          'An account with a name, a photo and a bio, following, likes, comments, reposts and saves.',
+          'Messages between two people, groups, and stories that disappear after a day.',
+          'Notifications when someone follows you, likes or comments, and a view count on every video.',
+          'Arabic and English, themes, and a dark mode.'
+        ] },
+        { h: 'What is still being built', p: [
+          'Speed work, a better first-run experience, tidier notifications, and more after that.',
+          'The app is young, and it improves all the time.'
+        ] },
+        { h: 'Who makes it', p: [
+          'Yanfa3 is being developed by Dr. Mohammed Saad Osman, by Eto Group, Eto.education.'
+        ] }
+      ]
     },
+
     privacy: {
-      titleEn: 'Privacy',
-      bodyEn: 'The name and photo you write show on your account and on your videos. Your bio, details and link show on your page only.\n\nSaves, likes and reposts live on your phone and sync to your account while you are signed in.\n\nMessages are readable by you and the person you are talking to. We do not sell your data or share it with a third party.\n\nYou can sign out at any time, and if you want your account deleted, contact us.',
       title: 'الخصوصية',
-      body: 'الاسم والصورة اللي بتكتبهم بيظهروا على حسابك وفيديوهاتك. النبذة والتفاصيل واللينك بيظهروا على صفحتك بس.\n\nالمحفوظات والإعجابات والريبوستات على جهازك، وبتتزامن مع حسابك لما تكون داخل.\n\nالرسائل بتتقرا من طرفك ومن اللي بتحادثه بس. مش بنبيع بياناتك ولا بنشاركها مع حد تالت.\n\nتقدر تخرج من الحساب في أي وقت، ولو عايز حسابك يتمسح كلمنا.'
+      titleEn: 'Privacy',
+      blocks: [
+        { h: 'إيه اللي بنجمعه', p: [
+          'بيانات الحساب: الاسم اللي بتكتبه، اسم المستخدم، الصورة، والنيذة والتفاصيل واللينك لو كتبتهم.',
+          'المحتوى بتاعك: الفيديوهات اللي بترفعها، والتعليقات، والإعجابات، والمتابعات، والريبوستات، والرسائل اللي بتبعتها.',
+          'بيانات الجهاز والاستخدام: نوع الجهاز والمتصفح، وأوقات الاستخدام، وأي مشاكل بتظهر، عشان نقدر نصلّح.'
+        ] },
+        { h: 'ليه بنجمعها', p: [
+          'عشان التطبيق يشتغل: حسابك يظهر، وفيديوهاتك توصل، والتفاعل يتسجّل، والرسائل توصل لصاحبها.',
+          'وعشان نعرف نصلّح المشاكل ونحسّن التطبيق.'
+        ] },
+        { h: 'فين بتتخزن', p: [
+          'البيانات بتتخزن على Firebase من Google Cloud، في مراكز بيانات في أوروبا.',
+          'مفيش بيع للبيانات ولا مشاركة مع أطراف تالتة غير مزوّد الاستضافة اللي بيشغّل الخدمة.'
+        ] },
+        { h: 'مين بيشوف إيه', p: [
+          'بياناتك العامة — الاسم، اسم المستخدم، الصورة، النبذة، والفيديوهات — أي حد في التطبيق يقدر يشوفها.',
+          'الرسائل بينك وبين اللي بتحادثه بس.',
+          'المحفوظات والإعجابات بتفضل على جهازك، وبتتزامن مع حسابك وانت داخل.',
+          'الإبلاغات بيقراها صاحب التطبيق عشان يراجعها.'
+        ] },
+        { h: 'مدة الاحتفاظ', p: [
+          'البيانات بتفضل موجودة طول ما حسابك مفتوح. الستوريز بتختفي بعد يوم.',
+          'لو طلبت حذف حسابك، بنشيل بياناتك وحسابك.'
+        ] },
+        { h: 'الحذف والتحكم', p: [
+          'تقدر تمسح أي فيديو من حسابك في أي وقت، وتقدر تخرج من الحساب.',
+          'لو عايز حسابك يتمسح بالكامل، ابعت طلب من صفحة الإعدادات وهننفذه.'
+        ] },
+        { h: 'تغييرات', p: [
+          'لو الصفحة دي اتغيرت، هنوضح التغيير في التطبيق.'
+        ] }
+      ],
+      blocksEn: [
+        { h: 'What we collect', p: [
+          'Account details: the name you write, your username, your photo, and your bio, details and link if you add them.',
+          'Your content: the videos you upload, comments, likes, follows, reposts and the messages you send.',
+          'Device and usage data: device and browser type, when you use the app, and errors that show up, so we can fix them.'
+        ] },
+        { h: 'Why we collect it', p: [
+          'So the app works: your account shows, your videos reach people, activity is recorded, and messages arrive where they should.',
+          'And so we can find problems and improve the app.'
+        ] },
+        { h: 'Where it is stored', p: [
+          'Data is stored on Firebase from Google Cloud, in data centres in Europe.',
+          'We do not sell data and we do not share it with third parties beyond the hosting provider that runs the service.'
+        ] },
+        { h: 'Who can see what', p: [
+          'Your public details — name, username, photo, bio and your videos — can be seen by anyone in the app.',
+          'Messages are between you and the person you are talking to.',
+          'Saves and likes stay on your device, and sync to your account while you are signed in.',
+          'Reports are read by the owner of the app so they can be reviewed.'
+        ] },
+        { h: 'How long we keep it', p: [
+          'Data stays while your account is open. Stories disappear after a day.',
+          'If you ask for your account to be deleted, we remove your data and your account.'
+        ] },
+        { h: 'Deleting and control', p: [
+          'You can delete any of your videos at any time, and you can sign out.',
+          'If you want your account deleted completely, send a request from the settings page and we will do it.'
+        ] },
+        { h: 'Changes', p: [
+          'If this page changes, we will say so in the app.'
+        ] }
+      ]
     },
+
     terms: {
-      titleEn: 'Terms of use',
-      bodyEn: 'Post what is good and what benefits people. Harassment, abuse, content that harms someone, and anything against the law are not allowed.\n\nWhat you post is your responsibility, and we may remove any video or account that breaks this.\n\nA filter blocks foul language in the app, and if you see something wrong, use the report button.',
       title: 'شروط الاستخدام',
-      body: 'اكتب وانشر اللي يرضي ربنا ويفيد الناس. ممنوع التحرش، الإساءة، المحتوى اللي يضر حد، أو أي حاجة مخالفة للقانون.\n\nاللي تنشره مسؤوليتك، ولينا الحق نشيل أي فيديو أو حساب يخالف الكلام ده.\n\nفيه فلتر بيمنع الكلام الخارج على التطبيق، ولو شفت حاجة مخالفة استخدم زر الإبلاغ.'
+      titleEn: 'Terms of use',
+      blocks: [
+        { h: 'ينفع إيه', p: [
+          'ينفع تطبيق فيديوهات قصيرة بيعرض محتوى بيفيد الناس. استخدامك للتطبيق معناه إنك موافق على الشروط دي.'
+        ] },
+        { h: 'مين يقدر يستخدمه', p: [
+          'أي حد عنده ١٣ سنة أو أكتر. لو سنك تحت ١٨، لازم تكون واخد إذن من والدك أو والدتك.',
+          'لازم يكون عندك حساب واحد حقيقي، وممنوع تعمل حساب لحد تاني من غير إذنه.'
+        ] },
+        { h: 'اللي ممنوع تنشره', p: [
+          'ممنوع: التحرش، الإساءة، التهديد، التنمّر، خطاب الكراهية، المحتوى اللي يضر حد، المحتوى الجنسي، انتحال شخصية حد، وانتهاك حقوق حد تانية.',
+          'وممنوع أي حاجة مخالفة للقانون، أو سبام، أو محاولة تخريب التطبيق.'
+        ] },
+        { h: 'الفلتر والإبلاغ', p: [
+          'فيه فلتر بيمنع الكلام الخارج على التطبيق، والكلام بيتخزن زي ما هو عشان المراجعة، وبيتم إخفاءه في العرض.',
+          'لو شفت حاجة مخالفة، استخدم زر الإبلاغ. الإبلاغات بيقراها صاحب التطبيق.'
+        ] },
+        { h: 'المحتوى بتاعك والترخيص', p: [
+          'اللي بترفعه بيفضل ملكك. إنت المسؤول عنه، وبتأكد إنك صاحب الحق فيه.',
+          'لما ترفع فيديو، إنت بتدّي التطبيق حق يعرضه جوه التطبيق للناس، وده بس. الحق ده بيقف لما تمسح الفيديو.'
+        ] },
+        { h: 'حذف الفيديوهات والحساب', p: [
+          'تقدر تمسح أي فيديو من حسابك في أي وقت.',
+          'لو عايز حسابك يتمسح، ابعت طلب من الإعدادات.'
+        ] },
+        { h: 'إيقاف الحسابات', p: [
+          'لينا الحق نشيل أي فيديو أو نوقف أي حساب يخالف الشروط دي، وإحنا بنحاول نوضح السبب.'
+        ] },
+        { h: 'تغيير الخدمة', p: [
+          'التطبيق بيتطور، وممكن نضيف أو نغيّر أو نوقف أي جزء منه في أي وقت.'
+        ] },
+        { h: 'الخدمة كما هي', p: [
+          'التطبيق بيتم تقديمه كما هو، من غير أي ضمانات. إحنا بنحاول نخليه شغال ومفيد، بس مش بنضمن إنه هيبقى من غير أخطاء أو إنه هيشتغل على طول.'
+        ] }
+      ],
+      blocksEn: [
+        { h: 'What Yanfa3 is', p: [
+          'Yanfa3 is a short-video app that shows content which benefits people. Using the app means you agree to these terms.'
+        ] },
+        { h: 'Who can use it', p: [
+          'Anyone aged 13 or older. If you are under 18, you need a parent or guardian\'s permission.',
+          'You need one real account, and you may not create an account for someone else without their permission.'
+        ] },
+        { h: 'What you may not post', p: [
+          'Not allowed: harassment, abuse, threats, bullying, hate speech, content that harms someone, sexual content, impersonating another person, and infringing someone else\'s rights.',
+          'Also not allowed: anything against the law, spam, or attempts to break the app.'
+        ] },
+        { h: 'The filter and reports', p: [
+          'A filter blocks foul language in the app. The words are stored as written so they can be reviewed, and hidden when shown.',
+          'If you see something wrong, use the report button. Reports are read by the owner of the app.'
+        ] },
+        { h: 'Your content and the licence', p: [
+          'What you upload stays yours. You are responsible for it, and you confirm you have the right to post it.',
+          'When you upload a video, you give the app permission to show it inside the app to other people, and nothing more. That permission ends when you delete the video.'
+        ] },
+        { h: 'Deleting videos and your account', p: [
+          'You can delete any of your videos at any time.',
+          'If you want your account deleted, send a request from settings.'
+        ] },
+        { h: 'Suspending accounts', p: [
+          'We may remove any video or suspend any account that breaks these terms, and we try to explain why.'
+        ] },
+        { h: 'The service can change', p: [
+          'The app is being built, and we may add, change or stop any part of it at any time.'
+        ] },
+        { h: 'Provided as is', p: [
+          'The app is provided as is, without warranties. We try to keep it working and useful, but we cannot promise it will be free of errors or available at all times.'
+        ] }
+      ]
     }
   };
+
+  function renderPageBlocks(host, blocks) {
+    host.innerHTML = '';
+    (blocks || []).forEach(function (b) {
+      if (b.h) {
+        var h = document.createElement('h2');
+        h.className = 'plainpage__h';
+        h.textContent = b.h;
+        host.appendChild(h);
+      }
+      (b.p || []).forEach(function (t) {
+        var el = document.createElement('p');
+        el.className = 'plainpage__p';
+        el.textContent = t;
+        host.appendChild(el);
+      });
+    });
+  }
 
   function applyTheme() {
     var t = store.data.theme === 'light' ? 'light' : 'dark';
@@ -4829,7 +5017,10 @@
     var t = $('#page-title');
     if (t) t.textContent = (en && page.titleEn) ? page.titleEn : page.title;
     var b = $('#page-body');
-    if (b) { b.textContent = (en && page.bodyEn) ? page.bodyEn : page.body; b.setAttribute('data-no-i18n', '1'); }
+    if (b) {
+      renderPageBlocks(b, (en && page.blocksEn) ? page.blocksEn : page.blocks);
+      b.setAttribute('data-no-i18n', '1');
+    }
     showView('page');
   }
 
