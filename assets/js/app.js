@@ -5738,9 +5738,9 @@
   /* ------------------------------------------------------------------ boot */
 
   async function boot() {
+    store.load();          // saved theme and language have to be in place before they are applied
     applyTheme();
     applyLang();
-    store.load();
     setMuted(store.data.muted);
     if (store.data.hintSeen) {
       var hint = $('#swipe-hint');
