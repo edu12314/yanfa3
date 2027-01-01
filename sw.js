@@ -1,8 +1,9 @@
 /* Yanfa3 service worker.
-   Shell and static assets are cached; pages and the feed JSON stay network-first
-   so a new build shows up on the next load instead of being served from cache. */
+   Every same-origin file comes from the network first, so opening the app always
+   runs the newest build; the cache is only the offline fallback. A new worker
+   takes over at once and the page reloads once so the fresh code is what runs. */
 
-const CACHE = 'yanfa3-v11';
+const CACHE = 'yanfa3-v12';
 const SHELL = [
   './',
   'index.html',
@@ -31,6 +32,11 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function putInCache(request, response) {
+  const copy = response.clone();
+  caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -40,30 +46,16 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('.mp4')) return;   // never cache video
 
-  const networkFirst = request.mode === 'navigate' ||
-    url.pathname.endsWith('.json') || url.pathname.endsWith('.html');
-
-  if (networkFirst) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-          return response;
-        })
-        .catch(() => caches.match(request).then((hit) => hit || caches.match('index.html')))
-    );
-    return;
-  }
-
   event.respondWith(
-    caches.match(request).then((hit) => {
-      if (hit) return hit;
-      return fetch(request).then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+    fetch(request, { cache: 'no-store' })
+      .then((response) => {
+        if (response && response.ok) putInCache(request, response);
         return response;
-      });
-    })
+      })
+      .catch(() =>
+        caches.match(request).then((hit) =>
+          hit || (request.mode === 'navigate' ? caches.match('index.html') : undefined)
+        ).then((hit) => hit || Response.error())
+      )
   );
 });

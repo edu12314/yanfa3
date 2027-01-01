@@ -2199,9 +2199,27 @@
     if (!store.data.introSeen) showIntro();
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () { });
+      var hadWorker = !!navigator.serviceWorker.controller;
+      var reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        // a newer worker took over: run the fresh code instead of the one already in memory
+        if (!hadWorker || reloading) return;
+        reloading = true;
+        location.reload();
       });
+      // the load event can fire while boot is still awaiting, so start now if it already did
+      function startSW() {
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+          .then(function (reg) {
+            reg.update().catch(function () { });
+            document.addEventListener('visibilitychange', function () {
+              if (document.visibilityState === 'visible') reg.update().catch(function () { });
+            });
+          })
+          .catch(function () { });
+      }
+      if (document.readyState === 'complete') startSW();
+      else window.addEventListener('load', startSW, { once: true });
     }
   }
 
