@@ -448,13 +448,11 @@
     var chan = document.createElement('button');
     chan.type = 'button';
     chan.className = 'card__channel';
-    var av = document.createElement('span');
-    fillAvatar(av, item.authorPhoto || '', item.displayName || item.channel);
+    // the caption carries the name and the check only: the avatar belongs to the left rail
     var cname = document.createElement('span');
     cname.setAttribute('dir', 'auto');
     cname.textContent = item.displayName ? item.displayName : ('@' + item.channel);
     addVerify(cname, item.authorId || '');
-    chan.appendChild(av);
     chan.appendChild(cname);
 
     var title = document.createElement('p');
