@@ -1510,6 +1510,16 @@
     }
     var hint = $('#share-hint');
     if (hint) hint.textContent = st.reposts ? (fmt(st.reposts) + ' ريبوست') : '';
+    // a code for this video, so it can be opened by pointing a phone at the screen
+    var qrWrap = $('#share-qr-wrap');
+    var qrImg = $('#share-qr');
+    var link = shareLink(item);
+    if (qrWrap && qrImg && link) {
+      qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=170x170&margin=6&data=' + encodeURIComponent(link);
+      qrWrap.hidden = false;
+    } else if (qrWrap) {
+      qrWrap.hidden = true;
+    }
     var sheet = $('#share-sheet');
     var scrim = $('#share-scrim');
     if (!sheet || !scrim) return;
