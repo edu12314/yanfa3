@@ -3650,9 +3650,9 @@
   }
 
   function verifySvg() {
-    return '<svg class="vbadge" viewBox="0 0 24 24" role="img" aria-label="موثّق">' +
-      '<path class="vbadge__disc" d="M12 2.4l2.4 1.8 2.9-.3 1.2 2.7 2.5 1.6-.6 2.8.6 2.8-2.5 1.6-1.2 2.7-2.9-.3L12 21.6l-2.4-1.8-2.9.3-1.2-2.7-2.5-1.6.6-2.8-.6-2.8 2.5-1.6 1.2-2.7 2.9.3z"/>' +
-      '<path class="vbadge__tick" d="m8.3 12.2 2.5 2.5 4.9-5.4"/></svg>';
+    return '<svg class="vbadge" viewBox="0 0 24 24" role="img" aria-label="موثّق" focusable="false">' +
+      '<path class="vbadge__seal" d="M12 1.7l2.35 1.9 3.02-.33 1.04 2.87 2.78 1.25-.55 2.99.55 2.99-2.78 1.25-1.04 2.87-3.02-.33L12 22.3l-2.35-1.9-3.02.33-1.04-2.87-2.78-1.25.55-2.99-.55-2.99 2.78-1.25 1.04-2.87 3.02.33z"/>' +
+      '<path class="vbadge__tick" d="M7.4 12.25l3.05 3.05 6.15-6.35"/></svg>';
   }
 
   function addVerify(el, uid) {
@@ -5717,10 +5717,16 @@
 
   /* ---------------------------------------------------------- reports inbox */
 
-  var OWNER_UID = 'dcGtOHH4XkWvPzwf0rYoSseIh3w2';
+  // the admin account. The uid is a fallback: the account document itself can carry
+  // admin: true, so a new sign-in (a new uid) does not need a code change to stay admin.
+  var OWNER_UID = 'f9yTz2s2EiXMsOYeltcjnjCSe9v2';
   var reportRows = [];
 
-  function isOwner() { return !!(me && me.uid === OWNER_UID); }
+  function isOwner() {
+    if (!me) return false;
+    if (me.uid === OWNER_UID) return true;
+    return !!(myProfile && myProfile.admin === true);
+  }
 
   function reportKindLabel(r) {
     if (r.kind === 'message') return T('رسالة');
