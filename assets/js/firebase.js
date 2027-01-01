@@ -219,6 +219,15 @@ async function getFollowState(uid, target) {
   } catch (e) { return false; }
 }
 
+// every account this uid follows, read from that uid's own follow documents
+async function listFollowing(uid) {
+  if (!db || !uid) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'follows'), where('follower', '==', uid), limit(300)));
+    return snap.docs.map((d) => (d.data() || {}).followee).filter(Boolean);
+  } catch (e) { return []; }
+}
+
 async function countFollowers(uid) {
   if (!db || !uid) return 0;
   try {
@@ -503,6 +512,7 @@ window.FB = {
   listReposts,
   setFollow,
   getFollowState,
+  listFollowing,
   countFollowers,
   countFollowing,
   addVideoView,

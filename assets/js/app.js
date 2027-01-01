@@ -29,9 +29,15 @@
 
   /* ------------------------------------------------------------------ store */
 
+  /* An account's follows, likes, saves, comments and uploads live in their own slice of
+     the local store. Signing out, or signing in as someone else on the same device,
+     swaps the slice, so nothing of the last account can show up under the next one. */
+  var ACCT_KEYS = ['follows', 'followUids', 'likes', 'saves', 'comments', 'hidden', 'uploads', 'channel', 'notifSeen'];
+  var acctUid = '';
+
   var store = {
     data: {
-      likes: {}, saves: {}, comments: {}, follows: {}, hidden: {}, uploads: [],
+      likes: {}, saves: {}, comments: {}, follows: {}, followUids: {}, hidden: {}, uploads: [],
       muted: true, hintSeen: false, introSeen: false, lang: 'en', theme: 'dark',
       channel: '', notifSeen: 0
     },
@@ -58,6 +64,52 @@
     },
     userComments: function (id) { return this.data.comments[id] || []; }
   };
+
+  function emptyAcctSlice() {
+    return { follows: {}, followUids: {}, likes: {}, saves: {}, comments: {}, hidden: {}, uploads: [], channel: '', notifSeen: 0 };
+  }
+
+  function saveAcctSlice() {
+    if (!acctUid) return;
+    var all = store.data.accounts || (store.data.accounts = {});
+    var slice = {};
+    ACCT_KEYS.forEach(function (k) { slice[k] = store.data[k]; });
+    all[acctUid] = slice;
+    store.save();
+  }
+
+  function loadAcctSlice(uid) {
+    var all = store.data.accounts;
+    if (!all) {
+      // first run after this change: the old device-wide buckets belong to whoever signs in now
+      all = store.data.accounts = {};
+      if (uid) {
+        var seed = {};
+        ACCT_KEYS.forEach(function (k) { seed[k] = store.data[k]; });
+        all[uid] = seed;
+      }
+    } else {
+      saveAcctSlice();
+    }
+    acctUid = uid || '';
+    var slice = (uid && all[uid]) || emptyAcctSlice();
+    ACCT_KEYS.forEach(function (k) {
+      var v = slice[k];
+      store.data[k] = (v === undefined || v === null) ? emptyAcctSlice()[k] : v;
+    });
+    store.save();
+  }
+
+  function resetAccountMemory() {
+    uploadItems = [];
+    storyGroups = [];
+    storySeen = {};
+    usernameTried = {};
+    myUsername = '';
+    notifRows = [];
+    social = {};
+    sheetComments = null;
+  }
 
   /* -------------------------------------------------------------------- idb */
 
@@ -568,7 +620,7 @@
     card._rail.save.querySelector('.act__count').textContent = saved ? 'محفوظ' : 'حفظ';
 
     if (card._rail.owner) {
-      card._rail.owner.classList.toggle('is-following', store.has('follows', item.channel));
+      card._rail.owner.classList.toggle('is-following', isFollowing({ name: item.channel, uid: item.authorId }));
     }
 
     if (card._rail.repost) {
@@ -1116,7 +1168,7 @@
   function itemsFor(cat) {
     var all = allItems();
     if (cat === 'all') return all;
-    if (cat === 'following') return all.filter(function (i) { return store.has('follows', i.channel); });
+    if (cat === 'following') return all.filter(function (i) { return isFollowing({ name: i.channel, uid: i.authorId }); });
     return all.filter(function (i) { return i.category === cat; });
   }
 
@@ -1222,10 +1274,10 @@
         row.querySelector('.suggest__name').textContent = ch.display || ch.name;
         row.querySelector('.suggest__count').textContent = ch.items.length + ' فيديو';
         var btn = row.querySelector('.suggest__btn');
-        if (store.has('follows', ch.name)) { btn.classList.add('is-on'); btn.textContent = 'متابَع'; }
+        if (isFollowing({ name: ch.name, uid: channelUid(ch.name) })) { btn.classList.add('is-on'); btn.textContent = 'متابَع'; }
         btn.addEventListener('click', function () {
-          toggleFollow(ch.name);
-          var on = store.has('follows', ch.name);
+          toggleFollow(ch.name, channelUid(ch.name));
+          var on = isFollowing({ name: ch.name, uid: channelUid(ch.name) });
           btn.classList.toggle('is-on', on);
           btn.textContent = on ? 'متابَع' : 'متابعة';
         });
@@ -1403,7 +1455,7 @@
       add(convPeer(c));
     });
     allItems().forEach(function (i) {
-      if (i.authorId && store.has('follows', i.channel)) add(i.authorId);
+      if (i.authorId && isFollowing({ name: i.channel, uid: i.authorId })) add(i.authorId);
     });
     return out.slice(0, 14);
   }
@@ -2495,9 +2547,10 @@
       return;
     }
     var ch = channelOfUid(profileOwner);
-    var on = !!(ch && store.has('follows', ch));
+    var on = isFollowing({ uid: profileOwner, name: ch });
     followBtn.hidden = false;
     followBtn.dataset.channel = ch || '';
+    followBtn.dataset.uid = profileOwner || '';
     followBtn.classList.toggle('is-on', on);
     followBtn.textContent = T(on ? 'إلغاء المتابعة' : 'متابعة');
   }
@@ -2655,22 +2708,53 @@
     return hit ? hit.authorId : '';
   }
 
-  async function toggleFollow(name) {
+  // one truth for "do I follow this account": keyed by uid, with the channel name kept
+  // alongside so the متابعين feed still works from the local copy when offline
+  function followUids() {
+    if (!store.data.followUids) store.data.followUids = {};
+    return store.data.followUids;
+  }
+
+  function isFollowing(o) {
+    var x = o || {};
+    if (x.uid && followUids()[x.uid]) return true;
+    if (x.name && store.data.follows[x.name]) return true;
+    return false;
+  }
+
+  function setFollowLocal(uid, name, on) {
+    var uids = followUids();
+    if (uid) { if (on) uids[uid] = true; else delete uids[uid]; }
+    if (name) { if (on) store.data.follows[name] = true; else delete store.data.follows[name]; }
+    store.save();
+  }
+
+  async function toggleFollow(name, uid) {
     if (!me) { promptSignIn('عشان تتابع حد، سجّل دخولك الأول'); return false; }
-    var target = channelUid(name);
+    // the profile you are looking at is the person, even when they have no videos yet
+    var target = uid || channelUid(name) ||
+      (currentView === 'profile' && profileOwner && name === channelOfUid(profileOwner) ? profileOwner : '');
     if (target && target === me.uid) { toast('مش هتقدر تتابع نفسك'); return false; }
-    var on = !store.has('follows', name);
-    store.toggle('follows', name);          // the local copy keeps the متابعين feed working offline
+    var on = !isFollowing({ uid: target, name: name });
+    if (fb && fb.ready && fb.getFollowState && target) {
+      // the server's own record for this account decides, so a stale local copy cannot
+      // make the button say one thing and the write do another
+      try {
+        var serverOn = await fb.getFollowState(me.uid, target);
+        if (serverOn !== on) { setFollowLocal(target, name, serverOn); on = !serverOn; }
+      } catch (e) { /* offline: the local copy decides */ }
+    }
+    setFollowLocal(target, name, on);
     syncFollowButtons(name);
     if (activeCat === 'following') renderFeed();
     if (fb && fb.ready && fb.setFollow && target) {
       try { await fb.setFollow(me.uid, target, on); }
       catch (e) {
-        store.toggle('follows', name);
+        setFollowLocal(target, name, !on);
         syncFollowButtons(name);
         try { console.warn('[yanfa3] follow write failed', e && (e.code || e.message)); } catch (x) { }
         toast('المتابعة مش راضية تتسجّل — ' + ((e && (e.code || e.message)) || 'جرب تاني'));
-        return false;
+        return !on;
       }
     }
     toast(on ? 'بقيت متابع ' + name : 'شيلت المتابعة');
@@ -2678,8 +2762,35 @@
     return on;
   }
 
+  // the signed-in account's follows, read back from its own follow documents
+  async function hydrateFollows() {
+    if (!me || !fb || !fb.ready || !fb.listFollowing) return;
+    var uid = me.uid;
+    var rows = [];
+    try { rows = await fb.listFollowing(uid) || []; } catch (e) { return; }
+    if (!me || me.uid !== uid) return;   // the account changed while this was in flight
+    var names = {};
+    allItems().forEach(function (i) {
+      if (!i.authorId) return;
+      names[i.authorId] = names[i.authorId] || [];
+      if (i.channel) names[i.authorId].push(i.channel);
+    });
+    store.data.follows = {};
+    var uids = {};
+    rows.forEach(function (f) {
+      if (!f) return;
+      uids[f] = true;
+      (names[f] || []).forEach(function (n) { store.data.follows[n] = true; });
+    });
+    store.data.followUids = uids;
+    store.save();
+    if (currentView === 'feed') renderFeed();
+    else if (currentView === 'profile') renderProfileActions();
+    else if (currentView === 'channel') renderChannel();
+  }
+
   function syncFollowButtons(name) {
-    var on = store.has('follows', name);
+    var on = isFollowing({ name: name, uid: channelUid(name) });
     var btn = $('#chan-follow');
     if (btn && channelName === name) {
       btn.classList.toggle('is-on', on);
@@ -2701,10 +2812,10 @@
 
     fillAvatar($('#chan-avatar'), ch.photo, ch.display || ch.name);
     $('#chan-name').textContent = ch.display || ch.name;
-    $('#chan-meta').textContent = ch.items.length + ' فيديو' + (store.has('follows', ch.name) ? ' · متابَع' : '');
+    $('#chan-meta').textContent = ch.items.length + ' فيديو' + (isFollowing({ name: ch.name, uid: channelUid(ch.name) }) ? ' · متابَع' : '');
     var btn = $('#chan-follow');
-    btn.classList.toggle('is-on', store.has('follows', ch.name));
-    btn.textContent = store.has('follows', ch.name) ? 'متابَع' : 'متابعة';
+    btn.classList.toggle('is-on', isFollowing({ name: ch.name, uid: channelUid(ch.name) }));
+    btn.textContent = isFollowing({ name: ch.name, uid: channelUid(ch.name) }) ? 'متابَع' : 'متابعة';
 
     ch.items.forEach(function (item) {
       var tile = document.createElement('button');
@@ -2968,7 +3079,15 @@
         var was = me;
         // an anonymous session exists only so a view can be counted; it is not an account
         if (u && u.isAnonymous) { anonUid = u.uid || ''; return; }
+        var prevUid = (was && was.uid) || '';
+        var nextUid = (u && u.uid) || '';
+        var switched = prevUid !== nextUid;   // a different account, or signed out
         me = u;
+        if (switched) {
+          // nothing of the last account carries over: its follows, likes, uploads and caches
+          loadAcctSlice(nextUid);
+          resetAccountMemory();
+        }
         if (u) loadMyProfile(); else myProfile = null;
         // a different account sees different likes, comments and reposts
         social = {};
@@ -2976,14 +3095,16 @@
         renderAccount();
         messagesOnAuth(u);
         if (u) { loadNotifications(true); maybeOnboard(); loadReports(); } else { notifRows = []; renderNotifDot(); }
-        if (!!was !== !!u) {
+        if (switched) {
           hydrateUploads().then(function () {
             if (currentView === 'profile') renderProfile();
             else if (currentView === 'feed') renderFeed();
             else if (currentView === 'channel') renderChannel();
           });
-          loadRemote();
+          loadRemote().then(function () { hydrateFollows(); });
           loadStories();
+          if (currentView === 'feed') renderFeed();
+          else if (currentView === 'profile') renderProfile();
         }
       });
       loadRemote();
@@ -4548,7 +4669,7 @@
   function followedUids() {
     var out = {};
     allItems().forEach(function (i) {
-      if (i.authorId && store.has('follows', i.channel)) out[i.authorId] = true;
+      if (i.authorId && isFollowing({ name: i.channel, uid: i.authorId })) out[i.authorId] = true;
     });
     return out;
   }
@@ -4647,6 +4768,13 @@
     var plus = document.createElement('span');
     plus.className = 'scell__plus';
     plus.innerHTML = '<svg class="icon"><use href="#i-plus"></use></svg>';
+    plus.setAttribute('role', 'button');
+    plus.setAttribute('aria-label', 'ستوري جديد');
+    // the plus posts a new story even when there is already one of his own
+    plus.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openStoryMenu();
+    });
     ring.appendChild(plus);
     b.appendChild(ring);
     var n = document.createElement('span');
@@ -5981,6 +6109,11 @@
   function askSignOut() {
     askConfirm('خروج من الحساب', 'متأكد إنك عايز تخرج من الحساب؟ هترجع تاني في أي وقت لما تسجّل دخول.', 'خروج', async function () {
       try { await fb.signOutUser(); } catch (e) { }
+      // the device forgets this account's slice the moment he signs out
+      loadAcctSlice('');
+      resetAccountMemory();
+      renderAccount();
+      renderFeed();
       toast('خرجت من الحساب');
       showView('feed');
     });
@@ -6050,7 +6183,7 @@
     $('#chan-follow').addEventListener('click', function () {
       if (!channelName) return;
       toggleFollow(channelName);
-      $('#chan-meta').textContent = (channels().filter(function (c) { return c.name === channelName; })[0] || { items: [] }).items.length + ' فيديو' + (store.has('follows', channelName) ? ' · متابَع' : '');
+      $('#chan-meta').textContent = (channels().filter(function (c) { return c.name === channelName; })[0] || { items: [] }).items.length + ' فيديو' + (isFollowing({ name: channelName, uid: channelUid(channelName) }) ? ' · متابَع' : '');
     });
     $('#chan-grid').addEventListener('click', function (e) {
       var tile = e.target.closest('.tile');
@@ -6129,7 +6262,7 @@
           if (me && it.authorId && it.authorId === me.uid) { toast('مش هتقدر تتابع نفسك'); return; }
           ownerTap.classList.add('is-pop');
           setTimeout(function () { ownerTap.classList.remove('is-pop'); }, 320);
-          toggleFollow(it.channel).then(function (on) {
+          toggleFollow(it.channel, it.authorId).then(function (on) {
             ownerTap.classList.toggle('is-following', !!on);
           });
           return;
@@ -6402,8 +6535,9 @@
     var followBtn = $('#profile-follow');
     if (followBtn) followBtn.addEventListener('click', async function () {
       var ch = followBtn.dataset.channel;
-      if (!ch) { toast('مش لاقي القناة دي'); return; }
-      var on = await toggleFollow(ch);
+      var puid = followBtn.dataset.uid || profileOwner || '';
+      if (!ch && !puid) { toast('مش لاقي القناة دي'); return; }
+      var on = await toggleFollow(ch, puid);
       if (on === false) return;
       followBtn.textContent = T(on ? 'إلغاء المتابعة' : 'متابعة');
       followBtn.classList.toggle('is-on', !!on);
