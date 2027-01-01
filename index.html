@@ -202,22 +202,31 @@
     <header class="profile">
       <div class="account" id="account"></div>
       <div class="profile__top">
-        <div class="avatar" id="profile-avatar" aria-hidden="true"></div>
+        <button class="profile__ava" id="profile-avatar-btn" type="button" aria-label="غيّر صورتك">
+          <span class="avatar avatar--xl" id="profile-avatar" aria-hidden="true"></span>
+          <span class="profile__ava-edit" aria-hidden="true">
+            <svg class="icon"><use href="#i-edit"></use></svg>
+          </span>
+        </button>
         <div class="profile__id">
           <h1 id="profile-name" dir="auto"></h1>
           <span class="profile__handle" id="profile-handle" dir="auto" hidden></span>
         </div>
-        <button class="profile__edit" id="profile-edit" type="button" aria-label="تعديل الاسم والصورة" hidden>
-          <svg class="icon"><use href="#i-edit"></use></svg>
-        </button>
       </div>
-      <p class="profile__note"></p>
-      <div class="stats stats--five">
-        <div class="stat"><b id="stat-uploads">0</b><span>مرفوع</span></div>
-        <div class="stat"><b id="stat-saves">0</b><span>محفوظ</span></div>
-        <div class="stat"><b id="stat-likes">0</b><span>إعجاب</span></div>
-        <div class="stat"><b id="stat-reposts">0</b><span>ريبوست</span></div>
+
+      <div class="stats stats--three">
         <div class="stat"><b id="stat-followers">0</b><span>متابع</span></div>
+        <div class="stat"><b id="stat-following">0</b><span>متابَع</span></div>
+        <div class="stat"><b id="stat-likes">0</b><span>إعجاب</span></div>
+      </div>
+
+      <p class="profile__bio" id="profile-bio" dir="auto" hidden></p>
+      <p class="profile__meta" id="profile-details" dir="auto" hidden></p>
+      <a class="profile__link" id="profile-link" target="_blank" rel="noopener" hidden></a>
+
+      <div class="profile__actions">
+        <button class="btn btn--primary profile__btn" id="profile-edit" type="button" hidden>تعديل الحساب</button>
+        <button class="btn btn--ghost profile__btn" id="profile-share" type="button">لينك الحساب</button>
       </div>
     </header>
 
@@ -230,10 +239,11 @@
       <a class="installcard__btn" id="apk-download" href="#" data-apk="https://github.com/edu12314/yanfa3/releases/download/android-v1/yanfa3.apk" download="yanfa3.apk" rel="noopener">تحميل</a>
     </div>
 
-    <div class="segmented" id="profile-tabs" role="tablist">
-      <button class="seg is-active" data-tab="saves" role="tab" type="button">المحفوظات</button>
-      <button class="seg" data-tab="uploads" role="tab" type="button">المرفوعات</button>
-      <button class="seg" data-tab="reposts" role="tab" type="button">الريبوستات</button>
+    <div class="segmented segmented--four" id="profile-tabs" role="tablist">
+      <button class="seg is-active" data-tab="uploads" role="tab" type="button">الفيديوهات</button>
+      <button class="seg" data-tab="reposts" role="tab" type="button">ريبوستات</button>
+      <button class="seg" data-tab="saves" role="tab" type="button">محفوظات</button>
+      <button class="seg" data-tab="likes" role="tab" type="button">إعجابات</button>
     </div>
 
     <div class="page-body page-body--flush">
@@ -301,6 +311,25 @@
   </section>
 
   <!-- ============ TABBAR ============ -->
+  <!-- ============ PROFILE LINK ============ -->
+  <div class="scrim" id="link-scrim" hidden></div>
+  <section class="sheet sheet--short" id="link-sheet" hidden aria-label="لينك الحساب" role="dialog" aria-modal="true">
+    <div class="sheet__grip"></div>
+    <header class="sheet__head">
+      <h2>لينك حسابك</h2>
+    </header>
+    <div class="editprofile">
+      <p class="pubsheet__line">أي حد يفتح اللينك ده يلاقي حسابك على ينفع.</p>
+      <p class="pubsheet__link" id="profile-link-text" dir="ltr"></p>
+      <div class="linkqr"><img id="profile-qr" alt="QR حسابك" width="200" height="200"></div>
+      <div class="editprofile__actions">
+        <button class="btn btn--primary" id="link-copy" type="button">انسخ اللينك</button>
+        <button class="btn btn--ghost" id="link-share" type="button">شارك</button>
+      </div>
+      <button class="btn btn--ghost pubsheet__close" id="link-close" type="button">تمام</button>
+    </div>
+  </section>
+
   <!-- ============ STORY VIEWER ============ -->
   <div class="sv" id="story-view" hidden role="dialog" aria-modal="true" aria-label="ستوري">
     <div class="sv__bars" id="sv-bars"></div>
@@ -358,7 +387,7 @@
   <section class="sheet" id="edit-sheet" hidden aria-label="تعديل الاسم والصورة" role="dialog" aria-modal="true">
     <div class="sheet__grip"></div>
     <header class="sheet__head">
-      <h2>اسمك وصورتك</h2>
+      <h2>تعديل الحساب</h2>
     </header>
     <div class="editprofile">
       <div class="editprofile__photo">
@@ -370,7 +399,19 @@
         <span class="field__label">الاسم</span>
         <input id="edit-name" type="text" maxlength="24" placeholder="اسمك" autocomplete="off">
       </label>
-      <p class="editprofile__note">الاسم والصورة بيظهروا على كل فيديو تنشره، ولو غيّرتهم بيتغيّروا على فيديوهاتك القديمة كمان.</p>
+      <label class="field">
+        <span class="field__label">نبذة</span>
+        <textarea id="edit-bio" rows="3" maxlength="140" placeholder="اكتب حاجة عنك في سطرين"></textarea>
+      </label>
+      <label class="field">
+        <span class="field__label">تفاصيل (اختياري)</span>
+        <input id="edit-details" type="text" maxlength="40" placeholder="مثال: طالب، القاهرة" autocomplete="off">
+      </label>
+      <label class="field">
+        <span class="field__label">لينك (اختياري)</span>
+        <input id="edit-link" type="url" maxlength="120" placeholder="https://" autocomplete="off" dir="ltr">
+      </label>
+      <p class="editprofile__note">الاسم والصورة والنبذة بيظهروا على حسابك، ولو غيّرت الاسم أو الصورة بيتغيّروا على فيديوهاتك القديمة كمان.</p>
       <div class="editprofile__actions">
         <button class="btn btn--primary" id="edit-save" type="button">حفظ</button>
         <button class="btn btn--ghost" id="edit-cancel" type="button">إلغاء</button>

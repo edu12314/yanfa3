@@ -1797,7 +1797,7 @@
 
   /* ---------------------------------------------------------------- profile */
 
-  var profileTab = 'saves';
+  var profileTab = 'uploads';
 
   function renderProfileId() {
     var signedIn = !!me;
@@ -1818,11 +1818,39 @@
 
     var av = $('#profile-avatar');
     if (!av) return;
+    av.className = 'avatar avatar--xl' + (signedIn ? '' : ' avatar--guest');
     fillAvatar(av, signedIn ? myPhoto() : '', name);
-    if (!signedIn) av.classList.add('avatar--guest');
+
+    var bio = $('#profile-bio');
+    if (bio) {
+      var bioText = signedIn ? String((myProfile && myProfile.bio) || '').trim() : '';
+      bio.textContent = bioText;
+      bio.hidden = !bioText;
+    }
+    var det = $('#profile-details');
+    if (det) {
+      var detText = signedIn ? String((myProfile && myProfile.details) || '').trim() : '';
+      det.textContent = detText;
+      det.hidden = !detText;
+    }
+    var lnk = $('#profile-link');
+    if (lnk) {
+      var raw = signedIn ? String((myProfile && myProfile.link) || '').trim() : '';
+      var href = raw && !/^https?:\/\//i.test(raw) ? 'https://' + raw : raw;
+      lnk.textContent = raw.replace(/^https?:\/\//i, '');
+      lnk.href = href || '#';
+      lnk.hidden = !raw;
+    }
+  }
+
+  function profileUrl() {
+    var handle = me ? (meHandle() || '') : '';
+    var base = 'https://edu12314.github.io/yanfa3/';
+    return handle ? (base + '?u=' + encodeURIComponent(handle)) : base;
   }
 
   var lastPublished = '';
+  var lastProfileLink = '';
 
   function openPublished(link, mode, why) {
     lastPublished = link || '';
@@ -1846,6 +1874,34 @@
     });
   }
 
+  function openProfileLink() {
+    if (!me) { promptSignIn('سجّل دخولك الأول عشان يبقى لحسابك لينك'); return; }
+    var url = profileUrl();
+    var sheet = $('#link-sheet');
+    var scrim = $('#link-scrim');
+    if (!sheet || !scrim) return;
+    var txt = $('#profile-link-text');
+    if (txt) txt.textContent = url;
+    var qr = $('#profile-qr');
+    if (qr) qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=' + encodeURIComponent(url);
+    lastProfileLink = url;
+    scrim.hidden = false;
+    sheet.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
+  }
+
+  function closeProfileLink() {
+    var sheet = $('#link-sheet');
+    var scrim = $('#link-scrim');
+    if (!sheet || !scrim) return;
+    sheet.classList.remove('is-on');
+    scrim.classList.remove('is-on');
+    setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 240);
+  }
+
   function closePublished() {
     var sheet = $('#pub-sheet'), scrim = $('#pub-scrim');
     if (!sheet || sheet.hidden) return;
@@ -1861,6 +1917,12 @@
     editPhoto = myPhoto() || '';
     fillAvatar($('#edit-avatar'), editPhoto, myName());
     $('#edit-name').value = myName() || '';
+    var bioEl = $('#edit-bio');
+    if (bioEl) bioEl.value = String((myProfile && myProfile.bio) || '');
+    var detEl = $('#edit-details');
+    if (detEl) detEl.value = String((myProfile && myProfile.details) || '');
+    var lnkEl = $('#edit-link');
+    if (lnkEl) lnkEl.value = String((myProfile && myProfile.link) || '');
     var sheet = $('#edit-sheet');
     var scrim = $('#edit-scrim');
     scrim.hidden = false;
@@ -1936,7 +1998,14 @@
     if (!name) { toast('اكتب اسمك الأول'); $('#edit-name').focus(); return; }
     var btn = $('#edit-save');
     btn.disabled = true;
-    var saved = await saveMyProfile(name, editPhoto || '');
+    var bioEl = $('#edit-bio');
+    var detEl = $('#edit-details');
+    var lnkEl = $('#edit-link');
+    var saved = await saveMyProfile(name, editPhoto || '', {
+      bio: bioEl ? bioEl.value.trim().slice(0, 140) : '',
+      details: detEl ? detEl.value.trim().slice(0, 40) : '',
+      link: lnkEl ? lnkEl.value.trim().slice(0, 120) : ''
+    });
     btn.disabled = false;
     closeEditSheet();
     renderProfileId();
@@ -2003,14 +2072,17 @@
 
   function renderProfile() {
     renderApkCard();
-    $('#stat-uploads').textContent = store.data.uploads.length;
-    $('#stat-saves').textContent = store.count('saves');
-    setStat('stat-likes', 0); setStat('stat-reposts', 0); setStat('stat-followers', 0);
+    var fol = $('#stat-following');
+    if (fol) fol.textContent = store.count('follows');
+    setStat('stat-likes', 0);
+    setStat('stat-followers', 0);
     renderProfileId();
     loadProfileCounts();
 
     var items;
-    if (profileTab === 'saves') {
+    if (profileTab === 'likes') {
+      items = allItems().filter(function (i) { return store.has('likes', i.id); });
+    } else if (profileTab === 'saves') {
       items = allItems().filter(function (i) { return store.has('saves', i.id); });
     } else if (profileTab === 'reposts') {
       items = myReposts.slice();
@@ -2031,6 +2103,10 @@
       if (profileTab === 'saves') {
         $('#empty-title').textContent = 'مفيش محفوظات لسه';
         $('#empty-text').textContent = 'دوس على أيقونة الحفظ في أي فيديو، وهتلاقيه هنا.';
+        $('#empty-cta').textContent = 'روح للفيد';
+      } else if (profileTab === 'likes') {
+        $('#empty-title').textContent = 'مفيش إعجابات لسه';
+        $('#empty-text').textContent = 'الفيديوهات اللي بتعجبك بتتجمع هنا.';
         $('#empty-cta').textContent = 'روح للفيد';
       } else if (profileTab === 'reposts') {
         $('#empty-title').textContent = 'مفيش ريبوستات لسه';
@@ -2496,14 +2572,20 @@
     ensureVideoDocs();
   }
 
-  async function saveMyProfile(name, photo) {
+  async function saveMyProfile(name, photo, extra) {
     if (!me) return false;
-    myProfile = { name: name, photo: photo };
+    var patch = { name: name, photo: photo };
+    if (extra) {
+      if (extra.bio !== undefined) patch.bio = extra.bio;
+      if (extra.details !== undefined) patch.details = extra.details;
+      if (extra.link !== undefined) patch.link = extra.link;
+    }
+    myProfile = Object.assign({}, myProfile || {}, patch);
     profileCache[me.uid] = myProfile;
     cacheProfile(me.uid, myProfile);
     var saved = false;
     if (fb && fb.ready && fb.saveProfile) {
-      try { await fb.saveProfile(me.uid, { name: name, photo: photo }); saved = true; } catch (e) { saved = false; }
+      try { await fb.saveProfile(me.uid, patch); saved = true; } catch (e) { saved = false; }
     }
     return saved;
   }
@@ -2797,6 +2879,25 @@
       h = 'messages';
     }
     showView(h);
+  }
+
+  // a profile link opens the app with that handle already searched for
+  function deepLinkHandle() {
+    var q = new URLSearchParams(location.search || '');
+    return (q.get('u') || '').trim();
+  }
+
+  function openDeepLinkProfile() {
+    var h = deepLinkHandle();
+    if (!h) return false;
+    showView('search');
+    var input = $('#search-input');
+    if (input) {
+      input.value = h;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    }
+    return true;
   }
 
   function deepLinkId() {
@@ -4547,6 +4648,28 @@
       catch (e) { toast(lastPublished); }
     });
     $('#profile-edit').addEventListener('click', openEditSheet);
+    var avaBtn = $('#profile-avatar-btn');
+    if (avaBtn) avaBtn.addEventListener('click', function () { if (me) openEditSheet(); else promptSignIn('سجّل دخولك عشان تعدّل حسابك'); });
+    var shareBtn = $('#profile-share');
+    if (shareBtn) shareBtn.addEventListener('click', openProfileLink);
+    var linkClose = $('#link-close');
+    if (linkClose) linkClose.addEventListener('click', closeProfileLink);
+    var linkScrim = $('#link-scrim');
+    if (linkScrim) linkScrim.addEventListener('click', closeProfileLink);
+    var linkCopy = $('#link-copy');
+    if (linkCopy) linkCopy.addEventListener('click', function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastProfileLink).then(function () { toast('اللينك اتنسخ'); }, function () { toast(lastProfileLink); });
+      } else { toast(lastProfileLink); }
+    });
+    var linkShare = $('#link-share');
+    if (linkShare) linkShare.addEventListener('click', async function () {
+      if (navigator.share) {
+        try { await navigator.share({ title: 'حسابي على ينفع', url: lastProfileLink }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      toast(lastProfileLink);
+    });
     $('#edit-cancel').addEventListener('click', closeEditSheet);
     $('#edit-scrim').addEventListener('click', closeEditSheet);
     $('#edit-save').addEventListener('click', saveProfileEdit);
@@ -4726,6 +4849,7 @@
     renderFeed();
     wire();
     route();
+    if (deepLinkHandle()) { setTimeout(function () { openDeepLinkProfile(); }, 400); }
     if (deepLinkId()) { setTimeout(function () { openDeepLink(0); }, 400); }
 
     // preload the YouTube API only when a YouTube card first needs it

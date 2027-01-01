@@ -2475,3 +2475,80 @@ h1, h2, h3, p { margin: 0; }
 .sv__tap { position: absolute; top: 70px; bottom: 0; width: 34%; }
 .sv__tap--prev { inset-inline-start: 0; }
 .sv__tap--next { inset-inline-end: 0; }
+
+/* ---------------------------------------------------------------- profile */
+
+.avatar--xl { width: 84px; height: 84px; font-size: 30px; }
+.profile__top { display: flex; align-items: center; gap: 14px; }
+.profile__ava {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+}
+.profile__ava-edit {
+  position: absolute;
+  inset-inline-end: -2px;
+  bottom: -2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: #14181c;
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.profile__ava-edit .icon { width: 13px; height: 13px; }
+.profile__id { min-width: 0; flex: 1 1 auto; }
+.profile__bio {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ivory);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.profile__meta { margin: 6px 0 0; font-size: 12px; color: var(--dim); }
+.profile__link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--jade);
+  text-decoration: none;
+  word-break: break-all;
+  max-width: 100%;
+}
+.profile__actions { display: flex; gap: 8px; margin-top: 14px; }
+.profile__btn { flex: 1 1 0; }
+.stats--three { grid-template-columns: repeat(3, 1fr); }
+.segmented--four .seg { font-size: 12px; padding-inline: 4px; }
+.linkqr {
+  display: grid;
+  place-items: center;
+  margin: 6px 0 14px;
+}
+.linkqr img {
+  width: 180px;
+  height: 180px;
+  border-radius: 14px;
+  background: #fff;
+  padding: 8px;
+}
+.editprofile textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  background: var(--ink-3);
+  color: var(--ivory);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.editprofile textarea:focus { border-color: rgba(217, 178, 95, .55); }
