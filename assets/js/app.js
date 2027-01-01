@@ -5130,10 +5130,12 @@
       { id: 'ar', label: 'العربية' },
       { id: 'en', label: 'English' }
     ], store.data.lang === 'en' ? 'en' : 'ar', function (id) {
+      // the choice is saved now and takes effect on the next start, so nothing
+      // changes under the person's finger mid-session
       store.data.lang = id;
       store.save();
-      applyLang();
       renderSettings();
+      toast('اللغة هتتغير لما تقفل التطبيق وتفتحه تاني');
     });
   }
 

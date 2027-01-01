@@ -30,6 +30,7 @@
     'بنفسجي': 'Violet',
     'نيون': 'Neon',
     'خروج': 'Sign out',
+    'اللغة هتتغير لما تقفل التطبيق وتفتحه تاني': 'The language changes when you close the app and open it again',
     'متأكد إنك عايز تخرج من الحساب؟': 'Are you sure you want to sign out?',
     'هترجع تاني في أي وقت لما تسجّل دخول.': 'You can come back any time by signing in again.',
     'الإشعارات': 'Notifications',
