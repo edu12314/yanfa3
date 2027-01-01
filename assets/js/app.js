@@ -1143,7 +1143,7 @@
       try {
         var rows = await fb.listComments(vkey(item));
         if (sheetItem !== item) return;
-        var uids = rows.map(function (c) { return c.uid; });
+        var uids = rows.map(function (c) { return c.authorId || c.uid; });
         if (fb.getProfiles && uids.length) {
           try {
             var profs = await fb.getProfiles(uids);
@@ -1154,8 +1154,9 @@
           } catch (e) { /* fall back to what the comment carries */ }
         }
         sheetComments = rows.map(function (c) {
-          var p = personFor(c.uid, c.name, c.photo);
-          return { name: p.name, photo: p.photo, text: c.text || '', uid: c.uid || '' };
+          var who = c.authorId || c.uid || '';
+          var p = personFor(who, c.name, c.photo);
+          return { name: p.name, photo: p.photo, text: c.text || '', uid: who };
         });
         renderComments();
         var card = $('#feed').querySelector('[data-id="' + item.id + '"]');
@@ -1536,7 +1537,11 @@
     renderCats();
     showView('feed');
     renderFeed(id);
-    if (shared) { loadRemote(); toast('الفيديو اتنشر وظهر في الفيد'); }
+    if (shared) {
+      loadRemote();
+      toast('الفيديو اتنشر وظهر في الفيد');
+      openPublished(shareLink({ id: id }));
+    }
     else toast(upErr ? (upErr + ' — الفيديو محفوظ على جهازك') : 'الفيديو محفوظ على جهازك');
   }
 
@@ -1595,6 +1600,29 @@
     if (!av) return;
     fillAvatar(av, signedIn ? myPhoto() : '', name);
     if (!signedIn) av.classList.add('avatar--guest');
+  }
+
+  var lastPublished = '';
+
+  function openPublished(link) {
+    lastPublished = link || '';
+    var sheet = $('#pub-sheet'), scrim = $('#pub-scrim');
+    if (!sheet) return;
+    $('#pub-link').textContent = lastPublished;
+    scrim.hidden = false;
+    sheet.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
+  }
+
+  function closePublished() {
+    var sheet = $('#pub-sheet'), scrim = $('#pub-scrim');
+    if (!sheet || sheet.hidden) return;
+    sheet.classList.remove('is-on');
+    scrim.classList.remove('is-on');
+    setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 240);
   }
 
   var editPhoto = null;
@@ -2675,6 +2703,24 @@
       if (!b) return;
       setVisibility(b.dataset.vis);
     });
+    $('#pub-close').addEventListener('click', closePublished);
+    $('#pub-scrim').addEventListener('click', closePublished);
+    $('#pub-copy').addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(lastPublished);
+        toast('اللينك اتنسخ');
+      } catch (e) {
+        toast(lastPublished);
+      }
+    });
+    $('#pub-share').addEventListener('click', async function () {
+      if (navigator.share) {
+        try { await navigator.share({ title: 'ينفع', url: lastPublished }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      try { await navigator.clipboard.writeText(lastPublished); toast('اللينك اتنسخ'); }
+      catch (e) { toast(lastPublished); }
+    });
     $('#profile-edit').addEventListener('click', openEditSheet);
     $('#edit-cancel').addEventListener('click', closeEditSheet);
     $('#edit-scrim').addEventListener('click', closeEditSheet);
@@ -2696,7 +2742,7 @@
     $('#comment-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       var input = $('#comment-input');
-      var text = input.value.trim();
+      var text = input.value.trim().slice(0, 1000);
       if (!text || !sheetItem) return;
       if (!me) { promptSignIn('عشان تكتب تعليق، سجّل دخولك الأول'); return; }
       var item = sheetItem;
@@ -2704,7 +2750,13 @@
       var mine = { name: myName() || meHandle() || 'مستخدم', photo: myPhoto(), text: text, uid: me.uid };
       if (fb && fb.ready && fb.addComment) {
         try {
-          await fb.addComment(vkey(item), { uid: me.uid, name: mine.name, photo: mine.photo, text: text });
+          await fb.addComment(vkey(item), {
+            authorId: me.uid,
+            uid: me.uid,
+            name: mine.name,
+            photo: mine.photo,
+            text: text.slice(0, 1000)
+          });
         } catch (err) {
           input.value = text;
           var code = (err && (err.code || err.message)) || '';

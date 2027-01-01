@@ -260,6 +260,24 @@
     </button>
   </nav>
 
+  <!-- ============ PUBLISHED ============ -->
+  <div class="scrim" id="pub-scrim" hidden></div>
+  <section class="sheet" id="pub-sheet" hidden aria-label="الفيديو اتنشر" role="dialog" aria-modal="true">
+    <div class="sheet__grip"></div>
+    <header class="sheet__head">
+      <h2>الفيديو اتنشر</h2>
+    </header>
+    <div class="editprofile">
+      <p class="pubsheet__line">لينك الفيديو جاهز — ابعته لحد على طول.</p>
+      <p class="pubsheet__link" id="pub-link" dir="ltr"></p>
+      <div class="editprofile__actions">
+        <button class="btn btn--primary" id="pub-copy" type="button">انسخ اللينك</button>
+        <button class="btn btn--ghost" id="pub-share" type="button">شارك</button>
+      </div>
+      <button class="btn btn--ghost pubsheet__close" id="pub-close" type="button">تمام</button>
+    </div>
+  </section>
+
   <!-- ============ PROFILE EDIT ============ -->
   <div class="scrim" id="edit-scrim" hidden></div>
   <section class="sheet" id="edit-sheet" hidden aria-label="تعديل الاسم والصورة" role="dialog" aria-modal="true">
@@ -297,7 +315,7 @@
     </header>
     <div class="sheet__list" id="sheet-list"></div>
     <form class="sheet__form" id="comment-form">
-      <input id="comment-input" type="text" maxlength="200" placeholder="اكتب تعليق مفيد..." autocomplete="off">
+      <input id="comment-input" type="text" maxlength="1000" placeholder="اكتب تعليق مفيد..." autocomplete="off">
       <button class="btn btn--primary btn--sm" type="submit">إرسال</button>
     </form>
   </section>
