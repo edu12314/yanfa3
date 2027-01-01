@@ -2,7 +2,7 @@
    Shell and static assets are cached; pages and the feed JSON stay network-first
    so a new build shows up on the next load instead of being served from cache. */
 
-const CACHE = 'yanfa3-v2';
+const CACHE = 'yanfa3-v3';
 const SHELL = [
   './',
   'index.html',
