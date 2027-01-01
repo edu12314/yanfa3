@@ -227,6 +227,14 @@ async function countFollowers(uid) {
   } catch (e) { return 0; }
 }
 
+async function countFollowing(uid) {
+  if (!db || !uid) return 0;
+  try {
+    const snap = await getDocs(query(collection(db, 'follows'), where('uid', '==', uid)));
+    return snap.size;
+  } catch (e) { return 0; }
+}
+
 /* ---- the numbers on the profile ---- */
 async function receivedCounts(uid) {
   const out = { likes: 0, reposts: 0 };
@@ -408,6 +416,7 @@ window.FB = {
   setFollow,
   getFollowState,
   countFollowers,
+  countFollowing,
   receivedCounts,
   listUsers,
   listConversations,

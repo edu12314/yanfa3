@@ -1827,8 +1827,12 @@
     allItems().forEach(function (i) { if (i.authorId === profileOwner) likes += Number(i.likesCount || 0); });
     setStat('stat-likes', likes);
     setStat('stat-followers', 0);
-    var fol = $('#stat-following');
-    if (fol) fol.textContent = '';
+    setStat('stat-following', 0);
+    if (fb && fb.ready && fb.countFollowing) {
+      fb.countFollowing(profileOwner).then(function (n) {
+        if (profileOwner) setStat('stat-following', n);
+      }).catch(function () { });
+    }
     if (fb && fb.ready && fb.countFollowers) {
       fb.countFollowers(profileOwner).then(function (n) {
         if (profileOwner) setStat('stat-followers', n);
@@ -2254,14 +2258,22 @@
     var shareBtnOwn = $('#profile-share');
     if (shareBtnOwn) shareBtnOwn.hidden = !me;
     var accOwn = $('#account');
-    if (accOwn) accOwn.hidden = false;
+    if (accOwn) accOwn.hidden = true;
     renderApkCard();
     var fol = $('#stat-following');
     if (fol) fol.textContent = store.count('follows');
+    if (me && fb && fb.ready && fb.countFollowing) {
+      fb.countFollowing(me.uid).then(function (n) { setStat('stat-following', n); }).catch(function () { });
+    }
     setStat('stat-likes', 0);
     setStat('stat-followers', 0);
     renderProfileId();
     loadProfileCounts();
+
+    $$('#profile-tabs .seg').forEach(function (b) {
+      b.hidden = false;
+      b.classList.toggle('is-active', b.dataset.tab === profileTab);
+    });
 
     var items;
     if (profileTab === 'likes') {
