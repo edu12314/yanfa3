@@ -2755,7 +2755,7 @@
         sheetComments = null;
         renderAccount();
         messagesOnAuth(u);
-        if (u) loadNotifications(true); else { notifRows = []; renderNotifDot(); }
+        if (u) { loadNotifications(true); maybeOnboard(); } else { notifRows = []; renderNotifDot(); }
         if (!!was !== !!u) {
           hydrateUploads().then(function () {
             if (currentView === 'profile') renderProfile();
@@ -5046,6 +5046,219 @@
     renderSettings();
   }
 
+  /* ------------------------------------------------------------ first open */
+
+  var obStep = 1;
+  var obUsername = '';
+  var obName = '';
+  var obPhoto = null;
+
+  function obShow(step) {
+    obStep = step;
+    var box = $('#onboard');
+    if (!box) return;
+    box.hidden = false;
+    document.documentElement.classList.add('onboarding');
+    $$('#onboard .onboard__step').forEach(function (el) {
+      el.hidden = Number(el.dataset.step) !== step;
+    });
+    var dots = $$('#ob-dots span');
+    dots.forEach(function (d, i) { d.classList.toggle('is-on', i < step); });
+    var first = $('#onboard .onboard__step:not([hidden]) input');
+    if (first && step !== 3) { try { first.focus(); } catch (e) { } }
+  }
+
+  function obClose() {
+    var box = $('#onboard');
+    if (box) box.hidden = true;
+    document.documentElement.classList.remove('onboarding');
+  }
+
+  function obSetUsernameHint(msg, ok) {
+    var hint = $('#ob-username-hint');
+    var next = $('#ob-username-next');
+    if (hint) {
+      hint.textContent = msg || '';
+      hint.className = 'onboard__hint' + (msg ? (ok ? ' is-ok' : ' is-bad') : '');
+    }
+    if (next) next.disabled = !ok;
+  }
+
+  function obValidUsername(raw) {
+    var h = String(raw || '').trim().toLowerCase();
+    if (!h) return { ok: false, msg: 'اكتب اسم المستخدم' };
+    if (/\s/.test(h)) return { ok: false, msg: 'من غير مسافات' };
+    if (!/^[a-z0-9._-]+$/.test(h)) return { ok: false, msg: 'حروف إنجليزي وأرقام ونقطة وشرطة بس' };
+    if (h.length < 3) return { ok: false, msg: '٣ حروف على الأقل' };
+    if (h.length > 20) return { ok: false, msg: '٢٠ حرف على الأكثر' };
+    return { ok: true, msg: '', value: h };
+  }
+
+  async function obUsernameFree(h) {
+    var taken = false;
+    try {
+      if (fb && fb.ready && fb.listUsers) {
+        var rows = await fb.listUsers(400);
+        (rows || []).forEach(function (u) {
+          var other = String((u && (u.usernameLower || u.username)) || '').toLowerCase();
+          if (other && other === h && (!me || u.uid !== me.uid)) taken = true;
+        });
+      }
+    } catch (e) { /* offline: the local book is the fallback */ }
+    if (!taken && usersBook) {
+      Object.keys(usersBook).forEach(function (uid) {
+        var u = usersBook[uid] || {};
+        var other = String(u.usernameLower || u.username || '').toLowerCase();
+        if (other && other === h && (!me || uid !== me.uid)) taken = true;
+      });
+    }
+    return !taken;
+  }
+
+  async function obCheckUsername() {
+    var input = $('#ob-username');
+    var v = obValidUsername(input ? input.value : '');
+    if (!v.ok) { obSetUsernameHint(v.msg, false); return; }
+    obSetUsernameHint('بنتأكد من الاسم…', false);
+    var free = await obUsernameFree(v.value);
+    if (free) {
+      obUsername = v.value;
+      obSetUsernameHint('الاسم متاح', true);
+    } else {
+      obSetUsernameHint('الاسم محجوز لحساب تاني، جرّب غيره', false);
+    }
+  }
+
+  async function obFinish() {
+    if (!me) return;
+    var name = obName || myName() || obUsername;
+    var payload = {
+      name: name,
+      username: obUsername,
+      usernameLower: obUsername,
+      onboarded: true
+    };
+    if (obPhoto) payload.photo = obPhoto;
+    var saved = false;
+    try {
+      if (fb && fb.ready && fb.saveProfile) { await fb.saveProfile(me.uid, payload); saved = true; }
+    } catch (e) { saved = false; }
+    // the account is marked as done by its username, which the rules already allow;
+    // the rest is remembered on this device as a fallback
+    myUsername = obUsername;
+    myProfile = { name: name, photo: obPhoto || myPhoto() || '', bio: (myProfile && myProfile.bio) || '' };
+    if (usersBook && usersBook[me.uid]) {
+      usersBook[me.uid].name = name;
+      usersBook[me.uid].username = obUsername;
+      usersBook[me.uid].usernameLower = obUsername;
+    }
+    try { localStorage.setItem('yanfa3.onboarded.' + me.uid, '1'); } catch (e) { }
+    obClose();
+    renderProfileId();
+    refreshAuthors();
+    renderFeed();
+    if (!saved) toast('اتحفظ على الجهاز — مش راضي يتسجّل على حسابك دلوقتي');
+    else toast('أهلاً بيك في ينفع');
+  }
+
+  async function maybeOnboard() {
+    if (!me || !fb || !fb.ready) return false;
+    var doc = null;
+    try { doc = await fb.getProfile(me.uid); } catch (e) { doc = null; }
+    var hasUsername = !!(doc && (doc.username || doc.usernameLower));
+    var flagged = !!(doc && doc.onboarded);
+    var local = false;
+    try { local = localStorage.getItem('yanfa3.onboarded.' + me.uid) === '1'; } catch (e) { local = false; }
+    if (hasUsername || flagged || local) {
+      if (hasUsername) myUsername = doc.username || doc.usernameLower;
+      return false;
+    }
+    usernameTried[me.uid] = true;   // do not let the automatic handle-to-username step run first
+    obUsername = '';
+    obName = (doc && doc.name) || '';
+    obPhoto = null;
+    var av = $('#ob-avatar');
+    if (av) fillAvatar(av, (doc && doc.photo) || '', obName || 'ينفع');
+    var nameInput = $('#ob-name');
+    if (nameInput) nameInput.value = obName;
+    var userInput = $('#ob-username');
+    if (userInput) userInput.value = '';
+    var agree = $('#ob-agree');
+    if (agree) agree.checked = false;
+    var accept = $('#ob-accept');
+    if (accept) accept.disabled = true;
+    obSetUsernameHint('', false);
+    var nameNext = $('#ob-name-next');
+    if (nameNext) nameNext.disabled = !obName;
+    showView('feed');
+    obShow(1);
+    return true;
+  }
+
+  function wireOnboard() {
+    var box = $('#onboard');
+    if (!box) return;
+    box.addEventListener('click', function (e) {
+      var page = e.target.closest('[data-ob-page]');
+      if (page) { openPage(page.dataset.obPage); return; }
+    });
+    $$('#onboard [data-ob-next]').forEach(function (b) {
+      b.addEventListener('click', function () { obShow(Number(b.dataset.obNext) + 1); });
+    });
+    var agree = $('#ob-agree');
+    if (agree) agree.addEventListener('change', function () {
+      var accept = $('#ob-accept');
+      if (accept) accept.disabled = !agree.checked;
+    });
+    var accept = $('#ob-accept');
+    if (accept) accept.addEventListener('click', function () {
+      if (!agree || !agree.checked) return;
+      obShow(3);
+    });
+    var decline = $('#ob-decline');
+    if (decline) decline.addEventListener('click', function () {
+      var warn = $('#ob-declined');
+      if (warn) warn.hidden = false;
+    });
+    var uInput = $('#ob-username');
+    if (uInput) {
+      var timer = null;
+      uInput.addEventListener('input', function () {
+        var v = obValidUsername(uInput.value);
+        obSetUsernameHint(v.ok ? '' : v.msg, false);
+        if (timer) clearTimeout(timer);
+        if (v.ok) timer = setTimeout(obCheckUsername, 420);
+      });
+      uInput.addEventListener('blur', function () { if (uInput.value) obCheckUsername(); });
+    }
+    var uNext = $('#ob-username-next');
+    if (uNext) uNext.addEventListener('click', function () { if (!uNext.disabled) obShow(4); });
+    var nInput = $('#ob-name');
+    if (nInput) nInput.addEventListener('input', function () {
+      obName = nInput.value.trim();
+      var nNext = $('#ob-name-next');
+      if (nNext) nNext.disabled = obName.length < 2;
+    });
+    var nNext = $('#ob-name-next');
+    if (nNext) nNext.addEventListener('click', function () { if (!nNext.disabled) obShow(5); });
+    var pBtn = $('#ob-photo-btn');
+    if (pBtn) pBtn.addEventListener('click', function () { $('#ob-photo-input').click(); });
+    var pInput = $('#ob-photo-input');
+    if (pInput) pInput.addEventListener('change', async function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      if (f.type && f.type.indexOf('image/') !== 0) { toast('اختار صورة'); return; }
+      try {
+        obPhoto = await shrinkImage(f, 160);
+        fillAvatar($('#ob-avatar'), obPhoto, obName || 'ينفع');
+      } catch (e) { toast('الصورة مش راضية تتقرا'); }
+    });
+    var fin = $('#ob-finish');
+    if (fin) fin.addEventListener('click', obFinish);
+    var skip = $('#ob-skip-photo');
+    if (skip) skip.addEventListener('click', function () { obPhoto = null; obFinish(); });
+  }
+
   /* ------------------------------------------------------- picker + confirm */
 
   function openPicker(title, options, currentId, onPick) {
@@ -5227,6 +5440,7 @@
     // messages
     wireMessages();
     wireSettings();
+    wireOnboard();
 
     // channel
     $('#chan-back').addEventListener('click', function () { showView('feed'); });
@@ -5439,6 +5653,10 @@
     $('#tabbar').addEventListener('click', function (e) {
       var t = e.target.closest('.tab');
       if (!t) return;
+      if (!me && (t.dataset.view === 'profile' || t.dataset.view === 'settings')) {
+        promptSignIn('سجّل دخولك الأول عشان تشوف حسابك وإعداداتك');
+        return;
+      }
       if (t.dataset.view === 'profile') profileOwner = '';
       showView(t.dataset.view);
       if (t.dataset.view === 'messages') loadStories();

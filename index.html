@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/fonts.css?v=72">
-<link rel="stylesheet" href="assets/css/app.css?v=72">
+<link rel="stylesheet" href="assets/css/fonts.css?v=73">
+<link rel="stylesheet" href="assets/css/app.css?v=73">
 </head>
 <body>
 
@@ -462,6 +462,71 @@
     </div>
   </section>
 
+  <!-- ============ FIRST OPEN ============ -->
+  <section class="onboard" id="onboard" hidden role="dialog" aria-modal="true" aria-label="أول مرة">
+    <div class="onboard__card">
+      <div class="onboard__dots" id="ob-dots">
+        <span class="is-on"></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="onboard__step" data-step="1">
+        <div class="onboard__mark">ينفع</div>
+        <h2>أهلاً بيك في ينفع</h2>
+        <p>تطبيق فيديوهات قصيرة للمحتوى اللي بيفيد: دين، علم، مهارات، وحاجات تتعلمها في دقيقة. الفيديو بيطلع لكل الناس، وتقدر تحفظ وتتابع وتبعت اللي يعجبك.</p>
+        <button class="btn btn--primary onboard__cta" data-ob-next="1" type="button">يلا نبدأ</button>
+      </div>
+
+      <div class="onboard__step" data-step="2" hidden>
+        <h2>قبل ما نكمل</h2>
+        <p>عشان تستخدم ينفع، لازم توافق على الخصوصية وشروط الاستخدام. اقراهم الأول، وبعدين وافق.</p>
+        <div class="onboard__links">
+          <button class="onboard__link" data-ob-page="privacy" type="button">اقرا الخصوصية</button>
+          <button class="onboard__link" data-ob-page="terms" type="button">اقرا شروط الاستخدام</button>
+        </div>
+        <label class="onboard__check">
+          <input type="checkbox" id="ob-agree">
+          <span>أوافق على الخصوصية وشروط الاستخدام</span>
+        </label>
+        <button class="btn btn--primary onboard__cta" id="ob-accept" type="button" disabled>موافق، كمل</button>
+        <button class="btn btn--ghost onboard__cta" id="ob-decline" type="button">مش موافق</button>
+        <p class="onboard__warn" id="ob-declined" hidden>مش هتقدر تكمل من غير موافقة. تقدر تقرا الصفحتين تاني وتوافق، أو تخرج من الحساب.</p>
+      </div>
+
+      <div class="onboard__step" data-step="3" hidden>
+        <h2>اختار اسم المستخدم</h2>
+        <p>الناس هتلاقيك بيه، وبيبقى واحد لكل حساب. حروف إنجليزي وأرقام ونقطة وشرطة، من غير مسافات.</p>
+        <label class="field">
+          <span class="field__label">اسم المستخدم</span>
+          <input id="ob-username" type="text" maxlength="20" placeholder="username" autocomplete="off" dir="ltr">
+        </label>
+        <p class="onboard__hint" id="ob-username-hint"></p>
+        <button class="btn btn--primary onboard__cta" id="ob-username-next" type="button" disabled>كمل</button>
+      </div>
+
+      <div class="onboard__step" data-step="4" hidden>
+        <h2>اسمك اللي هيظهر</h2>
+        <p>اكتب الاسم اللي الناس تشوفه على حسابك وفيديوهاتك.</p>
+        <label class="field">
+          <span class="field__label">الاسم</span>
+          <input id="ob-name" type="text" maxlength="24" placeholder="اسمك" autocomplete="off">
+        </label>
+        <button class="btn btn--primary onboard__cta" id="ob-name-next" type="button" disabled>كمل</button>
+      </div>
+
+      <div class="onboard__step" data-step="5" hidden>
+        <h2>صورة حسابك</h2>
+        <p>اختياري. لو مش عايز، هنحط أول حرف من اسمك.</p>
+        <div class="onboard__photo">
+          <span class="avatar avatar--xl" id="ob-avatar" aria-hidden="true"></span>
+          <button class="btn btn--ghost" id="ob-photo-btn" type="button">اختار صورة</button>
+          <input id="ob-photo-input" type="file" accept="image/*" class="vh" tabindex="-1" aria-hidden="true">
+        </div>
+        <button class="btn btn--primary onboard__cta" id="ob-finish" type="button">خلصت، افتح التطبيق</button>
+        <button class="btn btn--ghost onboard__cta" id="ob-skip-photo" type="button">من غير صورة</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ PICKER + CONFIRM ============ -->
   <div class="scrim" id="pick-scrim" hidden></div>
   <section class="sheet sheet--pick" id="pick-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="pick-title">
@@ -659,10 +724,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="assets/js/profanity.global.js?v=72"></script>
-<script src="assets/js/profanity.js?v=72"></script>
-<script type="module" src="assets/js/firebase.js?v=72"></script>
-<script src="assets/js/i18n.js?v=72"></script>
-<script src="assets/js/app.js?v=72"></script>
+<script src="assets/js/profanity.global.js?v=73"></script>
+<script src="assets/js/profanity.js?v=73"></script>
+<script type="module" src="assets/js/firebase.js?v=73"></script>
+<script src="assets/js/i18n.js?v=73"></script>
+<script src="assets/js/app.js?v=73"></script>
 </body>
 </html>
