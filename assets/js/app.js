@@ -578,6 +578,7 @@
       }
     } else if (card._video) {
       claimVideo(card);
+      silenceOthers(card._video);
       card._video.muted = store.data.muted;
       resumePosition(card);
       var p = card._video.play();
@@ -589,6 +590,21 @@
   }
 
   var activeVideoCard = null;
+
+  // one sound at a time: whatever starts playing silences and pauses every other video
+  function silenceOthers(except) {
+    $$('video').forEach(function (v) {
+      if (v === except) return;
+      try { v.pause(); } catch (e) { }
+      v.muted = true;
+    });
+  }
+
+  document.addEventListener('play', function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== 'VIDEO') return;
+    silenceOthers(el);
+  }, true);
 
   function claimVideo(card) {
     var v = card._video;
@@ -665,6 +681,7 @@
       }
     } else if (card._video) {
       try { card._video.pause(); } catch (e) { }
+      card._video.muted = true;
     }
     rememberPosition(card);
     paintScrub(card, 0);
@@ -945,6 +962,13 @@
   function renderFeed(scrollToId) {
     var feedEl = $('#feed');
     feedOwner = me ? me.uid : '';
+    // a video removed from the page keeps playing in some browsers; stop them all first
+    $$('video', feedEl).forEach(function (v) {
+      try { v.pause(); } catch (e) { }
+      v.muted = true;
+      v.removeAttribute('src');
+      try { v.load(); } catch (e) { }
+    });
     if (observer) { observer.disconnect(); observer = null; }
     stopProgress();
     activeCard = null;
@@ -2609,8 +2633,8 @@
     // keep playback honest when the tab is backgrounded
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
+        $$('video').forEach(function (v) { try { v.pause(); } catch (e) { } });
         if (activeCard && activeCard._player) { try { activeCard._player.pauseVideo(); } catch (e) { } }
-        else if (activeCard && activeCard._video) { try { activeCard._video.pause(); } catch (e) { } }
       } else if (activeCard) {
         if (activeCard._player) { try { activeCard._player.playVideo(); } catch (e) { } }
         else if (activeCard._video) { try { activeCard._video.play(); } catch (e) { } }
