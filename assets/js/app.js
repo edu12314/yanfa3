@@ -519,10 +519,16 @@
     v.addEventListener('timeupdate', function () {
       if (el._endShown) return;
       if (!v.duration || !isFinite(v.duration)) return;
-      if (v.currentTime >= v.duration - 0.4) {
+      // a wide window, because the loop can reset the clock between samples
+      if (v.currentTime >= v.duration - 1.2) {
         el._endShown = true;
         if (el._endCard) el._endCard.hidden = false;
       }
+    });
+    v.addEventListener('ended', function () {
+      if (el._endShown) return;
+      el._endShown = true;
+      if (el._endCard) el._endCard.hidden = false;
     });
     v.addEventListener('playing', function () {
       // starting the video again from the top puts the card away
