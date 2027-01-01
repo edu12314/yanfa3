@@ -2400,6 +2400,33 @@
 
   var currentView = 'feed';
 
+  // the shell height follows the real window, so the bar cannot end up below the fold
+  function syncViewport() {
+    var h = window.innerHeight || 0;
+    if (h > 0) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+  }
+
+  // coming back to the app: fix the height, put the bar back, drop anything left covering it
+  function onResume() {
+    syncViewport();
+    var sheet = $('#sheet');
+    if (sheet && !sheet.hidden) closeSheet();
+    var edit = $('#edit-sheet');
+    if (edit && !edit.hidden) closeEditSheet();
+    var bar = $('#tabbar');
+    if (bar) {
+      bar.hidden = false;
+      bar.style.transform = '';
+      bar.style.removeProperty('display');
+    }
+    $$('#tabbar .tab').forEach(function (t) {
+      t.classList.toggle('is-active', t.dataset.view === currentView);
+    });
+    if (currentView === 'feed' && activeCard && activeCard._video) {
+      try { activeCard._video.pause(); } catch (e) { }
+    }
+  }
+
   function showView(name) {
     // leaving the feed stops the sound with it
     if (name !== 'feed') {
@@ -2704,8 +2731,18 @@
       else showView('feed');
     });
 
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', function () { setTimeout(syncViewport, 260); });
+    window.addEventListener('pageshow', onResume);
+    window.addEventListener('focus', onResume);
+    if (window.visualViewport) {
+      try { window.visualViewport.addEventListener('resize', syncViewport); } catch (e) { }
+    }
+    syncViewport();
+
     // keep playback honest when the tab is backgrounded
     document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) onResume();
       if (document.hidden) {
         $$('video').forEach(function (v) { try { v.pause(); } catch (e) { } });
         if (activeCard && activeCard._player) { try { activeCard._player.pauseVideo(); } catch (e) { } }
