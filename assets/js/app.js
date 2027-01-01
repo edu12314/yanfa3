@@ -318,7 +318,7 @@
     av.textContent = item.avatar || initial(item.channel);
     var cname = document.createElement('span');
     cname.setAttribute('dir', 'auto');
-    cname.textContent = '@' + item.channel;
+    cname.textContent = '@' + (item.displayName || item.channel);
     chan.appendChild(av);
     chan.appendChild(cname);
 
@@ -670,7 +670,7 @@
   function channels() {
     var map = {};
     allItems().forEach(function (i) {
-      if (!map[i.channel]) map[i.channel] = { name: i.channel, items: [], avatar: i.avatar || initial(i.channel) };
+      if (!map[i.channel]) map[i.channel] = { name: i.channel, display: i.displayName || i.channel, items: [], avatar: i.avatar || initial(i.channel) };
       map[i.channel].items.push(i);
     });
     return Object.keys(map).map(function (k) { return map[k]; });
@@ -754,7 +754,7 @@
           '<span class="suggest__body"><span class="suggest__name" dir="auto"></span><span class="suggest__count"></span></span>' +
           '<button class="suggest__btn" type="button">متابعة</button>';
         row.querySelector('.suggest__av').textContent = ch.avatar;
-        row.querySelector('.suggest__name').textContent = ch.name;
+        row.querySelector('.suggest__name').textContent = ch.display || ch.name;
         row.querySelector('.suggest__count').textContent = ch.items.length + ' فيديو';
         var btn = row.querySelector('.suggest__btn');
         if (store.has('follows', ch.name)) { btn.classList.add('is-on'); btn.textContent = 'متابَع'; }
@@ -915,6 +915,11 @@
     $('#preview').removeAttribute('src');
     $('#up-title').value = '';
     $('#preview-dur').textContent = '';
+    $('#poster-time').textContent = '0:00';
+    var pp = $('#poster-preview');
+    if (pp) pp.removeAttribute('src');
+    var sc = $('#poster-scrub');
+    if (sc) { sc.value = '0'; sc.max = '100'; }
     $('#btn-publish').disabled = false;
     $('#file-input').value = '';
   }
@@ -930,24 +935,46 @@
     });
   }
 
-  function grabPoster(video) {
+  function seekToTime(video, t) {
     return new Promise(function (resolve) {
-      try {
-        var c = document.createElement('canvas');
-        c.width = 360; c.height = 640;
-        var ctx = c.getContext('2d');
-        var t = Math.min(0.4, (video.duration || 1) / 4);
-        function draw() {
-          try {
-            ctx.drawImage(video, 0, 0, c.width, c.height);
-            resolve(c.toDataURL('image/jpeg', 0.7));
-          } catch (e) { resolve(''); }
-        }
-        video.currentTime = t;
-        video.addEventListener('seeked', draw, { once: true });
-        setTimeout(draw, 1200);
-      } catch (e) { resolve(''); }
+      var done = false;
+      function fin() { if (!done) { done = true; resolve(); } }
+      video.addEventListener('seeked', fin, { once: true });
+      try { video.currentTime = t; } catch (e) { fin(); }
+      setTimeout(fin, 900);
     });
+  }
+
+  // capture the current frame, cropped the same way the feed crops it
+  function captureFrame(video) {
+    try {
+      var c = document.createElement('canvas');
+      c.width = 360; c.height = 640;
+      var ctx = c.getContext('2d');
+      var vw = video.videoWidth || 9;
+      var vh = video.videoHeight || 16;
+      if (!vw || !vh) return '';
+      var scale = Math.max(c.width / vw, c.height / vh);
+      var dw = vw * scale;
+      var dh = vh * scale;
+      ctx.drawImage(video, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+      return c.toDataURL('image/jpeg', 0.74);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  async function pickPoster(video, t) {
+    await seekToTime(video, t);
+    var url = captureFrame(video);
+    if (url) {
+      pending.poster = url;
+      var img = $('#poster-preview');
+      if (img) img.src = url;
+    }
+    var lbl = $('#poster-time');
+    if (lbl) lbl.textContent = formatDur(t);
+    return url;
   }
 
   async function handleFile(file) {
@@ -969,7 +996,13 @@
     if (pending.duration > 180) {
       toast('الفيديو أطول من ٣ دقايق — ممكن ترفعه بس الأفضل تقصّه');
     }
-    pending.poster = await grabPoster(preview);
+
+    var scrub = $('#poster-scrub');
+    var start = Math.min(0.6, (pending.duration || 1) / 4);
+    scrub.max = String(pending.duration || 1);
+    scrub.value = String(start);
+    $('#poster-preview').removeAttribute('src');
+    await pickPoster(preview, start);
     try { preview.play().catch(function () { }); } catch (e) { }
   }
 
@@ -1175,7 +1208,7 @@
     if (!ch) return;
 
     $('#chan-avatar').textContent = ch.avatar;
-    $('#chan-name').textContent = ch.name;
+    $('#chan-name').textContent = ch.display || ch.name;
     $('#chan-meta').textContent = ch.items.length + ' فيديو' + (store.has('follows', ch.name) ? ' · متابَع' : '');
     var btn = $('#chan-follow');
     btn.classList.toggle('is-on', store.has('follows', ch.name));
@@ -1700,6 +1733,32 @@
     $('#file-input').addEventListener('change', function (e) {
       handleFile(e.target.files && e.target.files[0]);
     });
+    var scrubEl = $('#poster-scrub');
+    if (scrubEl) {
+      scrubEl.addEventListener('input', function () {
+        var v = $('#preview');
+        if (!pending || !v || !pending.duration) return;
+        var t = Math.min(pending.duration, Math.max(0, parseFloat(scrubEl.value) || 0));
+        $('#poster-time').textContent = formatDur(t);
+        try { v.currentTime = t; } catch (e) { }
+      });
+      scrubEl.addEventListener('change', function () {
+        var v = $('#preview');
+        if (!pending || !v || !pending.duration) return;
+        pickPoster(v, Math.min(pending.duration, Math.max(0, parseFloat(scrubEl.value) || 0)));
+      });
+    }
+
+    $('#preview-toggle').addEventListener('click', function () {
+      var v = $('#preview');
+      var btn = $('#preview-toggle');
+      if (!v) return;
+      if (v.paused) { v.play().catch(function () { }); btn.classList.add('is-playing'); }
+      else { v.pause(); btn.classList.remove('is-playing'); }
+    });
+    $('#preview').addEventListener('play', function () { $('#preview-toggle').classList.add('is-playing'); });
+    $('#preview').addEventListener('pause', function () { $('#preview-toggle').classList.remove('is-playing'); });
+
     $('#btn-publish').addEventListener('click', publish);
     $('#btn-cancel').addEventListener('click', function () { resetEditor(); toast('اتلغى'); });
     $('#up-cats').addEventListener('click', function (e) {

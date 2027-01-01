@@ -144,8 +144,23 @@
 
       <div class="editor" id="editor" hidden>
         <div class="editor__preview">
-          <video id="preview" playsinline muted loop controls></video>
+          <video id="preview" playsinline muted loop></video>
           <span class="editor__dur" id="preview-dur"></span>
+          <button class="editor__playbtn" id="preview-toggle" type="button" aria-label="تشغيل">
+            <svg class="icon"><use href="#i-play"></use></svg>
+          </button>
+        </div>
+
+        <div class="posterpick">
+          <div class="posterpick__head">
+            <span>صورة الغلاف</span>
+            <span id="poster-time" dir="ltr">0:00</span>
+          </div>
+          <input type="range" id="poster-scrub" min="0" max="100" step="0.1" value="0" aria-label="اختار صورة الغلاف">
+          <div class="posterpick__row">
+            <img id="poster-preview" alt="صورة الغلاف المختارة">
+            <span class="posterpick__hint">اسحب لحد اللحظة اللي تعجبك. الصورة دي هي اللي تظهر قبل ما الفيديو يشتغل.</span>
+          </div>
         </div>
 
         <label class="field">

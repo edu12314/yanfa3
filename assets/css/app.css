@@ -1465,3 +1465,101 @@ h1, h2, h3, p { margin: 0; }
 }
 .sharecard__actions { display: flex; gap: 10px; width: 100%; max-width: 320px; }
 .sharecard__actions .btn { flex: 1; height: 46px; font-size: 13.5px; }
+
+/* ==========================================================================
+   upload: poster frame picker
+   ========================================================================== */
+
+.editor__preview { position: relative; }
+.editor__playbtn {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+.editor__playbtn .icon {
+  width: 46px; height: 46px;
+  padding: 10px;
+  border-radius: 50%;
+  fill: #fff;
+  stroke: none;
+  background: rgba(10, 13, 17, .45);
+  border: 1px solid rgba(245, 241, 232, .22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: opacity .2s;
+}
+.editor__playbtn.is-playing .icon { opacity: 0; }
+
+.posterpick {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px 14px;
+  border-radius: 14px;
+  background: var(--ink-2);
+  border: 1px solid var(--line-2);
+}
+.posterpick__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dim);
+}
+.posterpick__head span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+
+.posterpick input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  direction: ltr;
+}
+.posterpick input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(245, 241, 232, .18);
+}
+.posterpick input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(245, 241, 232, .18);
+}
+.posterpick input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #0a0d11;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+}
+.posterpick input[type="range"]::-moz-range-thumb {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #0a0d11;
+}
+
+.posterpick__row { display: flex; gap: 10px; align-items: center; }
+.posterpick__row img {
+  width: 52px;
+  height: 92px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--ink-3);
+  border: 1px solid var(--line-2);
+}
+.posterpick__hint {
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--dim-2);
+}

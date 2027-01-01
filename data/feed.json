@@ -34,493 +34,52 @@
   ],
   "items": [
     {
-      "id": "yt-pC961rJGpS8",
-      "type": "youtube",
-      "youtubeId": "pC961rJGpS8",
-      "title": "December 7, 2026",
+      "id": "rel-v01",
+      "type": "file",
+      "src": "https://github.com/edu12314/public-videos/releases/download/videos-v1/v01.mp4",
+      "poster": "assets/poster/v01.jpg",
+      "title": "ومن جاهد فإنما يجاهد لنفسه",
       "channel": "Mohammed-Saad",
+      "displayName": "Eto-Edu",
+      "avatar": "م",
       "category": "religion",
-      "url": "https://www.youtube.com/shorts/pC961rJGpS8",
-      "poster": "https://i.ytimg.com/vi/pC961rJGpS8/oar2.jpg",
-      "audio": "الصوت الأصلي — Mohammed-Saad",
+      "audio": "الصوت الأصلي — Eto-Edu",
       "tags": [
-        "#قرآن",
-        "#تلاوة"
+        "#قرآن"
       ],
-      "comments": [],
-      "avatar": "م"
+      "comments": []
     },
     {
-      "id": "yt-uF7MDdImCS8",
-      "type": "youtube",
-      "youtubeId": "uF7MDdImCS8",
-      "title": "December 8, 2026",
+      "id": "rel-v02",
+      "type": "file",
+      "src": "https://github.com/edu12314/public-videos/releases/download/videos-v1/v02.mp4",
+      "poster": "assets/poster/v02.jpg",
+      "title": "أكبر ساعة في العالم — مكة",
       "channel": "Mohammed-Saad",
+      "displayName": "Eto-Edu",
+      "avatar": "م",
       "category": "religion",
-      "url": "https://www.youtube.com/shorts/uF7MDdImCS8",
-      "poster": "https://i.ytimg.com/vi/uF7MDdImCS8/oar2.jpg",
-      "audio": "الصوت الأصلي — Mohammed-Saad",
+      "audio": "الصوت الأصلي — Eto-Edu",
       "tags": [
-        "#قرآن",
-        "#تلاوة"
+        "#مكة"
       ],
-      "comments": [],
-      "avatar": "م"
+      "comments": []
     },
     {
-      "id": "yt-ImRzT-XrWT8",
-      "type": "youtube",
-      "youtubeId": "ImRzT-XrWT8",
-      "title": "#صلوا_على_النبي",
+      "id": "rel-v03",
+      "type": "file",
+      "src": "https://github.com/edu12314/public-videos/releases/download/videos-v1/v03.mp4",
+      "poster": "assets/poster/v03.jpg",
+      "title": "ينفعنا… ينفعك",
       "channel": "Mohammed-Saad",
+      "displayName": "Eto-Edu",
+      "avatar": "م",
       "category": "religion",
-      "url": "https://www.youtube.com/shorts/ImRzT-XrWT8",
-      "poster": "https://i.ytimg.com/vi/ImRzT-XrWT8/oar2.jpg",
-      "audio": "الصوت الأصلي — Mohammed-Saad",
+      "audio": "الصوت الأصلي — Eto-Edu",
       "tags": [
-        "#ذكر",
-        "#صلاة"
+        "#ينفع"
       ],
-      "comments": [],
-      "avatar": "م"
-    },
-    {
-      "id": "yt-InfDeqB_pR0",
-      "type": "youtube",
-      "youtubeId": "InfDeqB_pR0",
-      "title": "سورة الكهف (1-13)",
-      "channel": "Mohammed-Saad",
-      "category": "religion",
-      "url": "https://www.youtube.com/shorts/InfDeqB_pR0",
-      "poster": "https://i.ytimg.com/vi/InfDeqB_pR0/oar2.jpg",
-      "audio": "الصوت الأصلي — Mohammed-Saad",
-      "tags": [
-        "#قرآن",
-        "#الكهف"
-      ],
-      "comments": [],
-      "avatar": "م"
-    },
-    {
-      "id": "yt-oTokFHM9_9Q",
-      "type": "youtube",
-      "youtubeId": "oTokFHM9_9Q",
-      "title": "آية الكرسي [سورة البقرة]",
-      "channel": "Mohammed-Saad",
-      "category": "religion",
-      "url": "https://www.youtube.com/shorts/oTokFHM9_9Q",
-      "poster": "https://i.ytimg.com/vi/oTokFHM9_9Q/oar2.jpg",
-      "audio": "الصوت الأصلي — Mohammed-Saad",
-      "tags": [
-        "#قرآن",
-        "#البقرة"
-      ],
-      "comments": [],
-      "avatar": "م"
-    },
-    {
-      "id": "yt-Uuyh5Kpn9F4",
-      "type": "youtube",
-      "youtubeId": "Uuyh5Kpn9F4",
-      "title": "سورة الفلق | محمد اللحيدان 113",
-      "channel": "Mohammed-Saad",
-      "category": "religion",
-      "url": "https://www.youtube.com/shorts/Uuyh5Kpn9F4",
-      "poster": "https://i.ytimg.com/vi/Uuyh5Kpn9F4/oar2.jpg",
-      "audio": "الصوت الأصلي — Mohammed-Saad",
-      "tags": [
-        "#قرآن",
-        "#الفلق"
-      ],
-      "comments": [],
-      "avatar": "م"
-    },
-    {
-      "id": "yt-bcf-rBG-Urk",
-      "type": "youtube",
-      "youtubeId": "bcf-rBG-Urk",
-      "title": "ولا تيأسوا من روح الله",
-      "channel": "Mohammed-Saad",
-      "category": "religion",
-      "url": "https://www.youtube.com/shorts/bcf-rBG-Urk",
-      "poster": "https://i.ytimg.com/vi/bcf-rBG-Urk/oar2.jpg",
-      "audio": "الصوت الأصلي — Mohammed-Saad",
-      "tags": [
-        "#قرآن",
-        "#رجاء"
-      ],
-      "comments": [],
-      "avatar": "م"
-    },
-    {
-      "id": "yt-WBfUQ67tUQA",
-      "type": "youtube",
-      "youtubeId": "WBfUQ67tUQA",
-      "title": "يارب",
-      "channel": "Mohammed-Saad",
-      "category": "religion",
-      "url": "https://www.youtube.com/shorts/WBfUQ67tUQA",
-      "poster": "https://i.ytimg.com/vi/WBfUQ67tUQA/oar2.jpg",
-      "audio": "الصوت الأصلي — Mohammed-Saad",
-      "tags": [
-        "#ذكر",
-        "#دعاء"
-      ],
-      "comments": [],
-      "avatar": "م"
-    },
-    {
-      "id": "yt-d3iKRoUEOTQ",
-      "type": "youtube",
-      "youtubeId": "d3iKRoUEOTQ",
-      "title": "الحمد لله",
-      "channel": "Mohammed-Saad",
-      "category": "religion",
-      "url": "https://www.youtube.com/shorts/d3iKRoUEOTQ",
-      "poster": "https://i.ytimg.com/vi/d3iKRoUEOTQ/oar2.jpg",
-      "audio": "الصوت الأصلي — Mohammed-Saad",
-      "tags": [
-        "#ذكر",
-        "#حمد"
-      ],
-      "comments": [],
-      "avatar": "م"
-    },
-    {
-      "id": "sci-sky",
-      "type": "local",
-      "src": "assets/video/sci-sky.mp4",
-      "poster": "assets/poster/sci-sky.jpg",
-      "title": "ليه السما زرقاء؟ الإجابة في ٨ ثواني",
-      "channel": "فيزياء في دقيقة",
-      "category": "science",
-      "audio": "الصوت الأصلي — فيزياء في دقيقة",
-      "tags": [
-        "#فيزياء"
-      ],
-      "comments": [
-        {
-          "name": "يوسف",
-          "text": "أول مرة أفهم السبب بجد 👏"
-        },
-        {
-          "name": "نور",
-          "text": "يعني لو الغلاف الجوي اتشال، السما تبقى سودا؟"
-        },
-        {
-          "name": "أحمد",
-          "text": "شرح في ٩ ثواني أحسن من حصة كاملة"
-        }
-      ],
-      "avatar": "ف"
-    },
-    {
-      "id": "sci-mass",
-      "type": "local",
-      "src": "assets/video/sci-mass.mp4",
-      "poster": "assets/poster/sci-mass.jpg",
-      "title": "الكتلة مش الوزن.. والفرق بيغيّر إجابتك في الامتحان",
-      "channel": "فيزياء في دقيقة",
-      "category": "science",
-      "audio": "الصوت الأصلي — فيزياء في دقيقة",
-      "tags": [
-        "#فيزياء"
-      ],
-      "comments": [
-        {
-          "name": "سلمى",
-          "text": "المدرس كان بيقولهم نفس الحاجة وأنا مش فاهم 😅"
-        },
-        {
-          "name": "كريم",
-          "text": "يعني الوزن بالنيوتن والكتلة بالكيلو، صح؟"
-        },
-        {
-          "name": "مريم",
-          "text": "ثبّت المعلومة دي في دماغي أخيراً"
-        }
-      ],
-      "avatar": "ف"
-    },
-    {
-      "id": "rel-sadaqa",
-      "type": "local",
-      "src": "assets/video/rel-sadaqa.mp4",
-      "poster": "assets/poster/rel-sadaqa.jpg",
-      "title": "الصدقة مش فلوس بس",
-      "channel": "دقيقة دين",
-      "category": "religion",
-      "audio": "الصوت الأصلي — دقيقة دين",
-      "tags": [
-        "#صدقة"
-      ],
-      "comments": [
-        {
-          "name": "عمر",
-          "text": "ربنا يجعلها في ميزان حسناتك"
-        },
-        {
-          "name": "هبة",
-          "text": "أسهل حاجة أعملها النهاردة ❤️"
-        },
-        {
-          "name": "طارق",
-          "text": "كنت فاكر الصدقة فلوس بس"
-        }
-      ],
-      "avatar": "د"
-    },
-    {
-      "id": "rel-istighfar",
-      "type": "local",
-      "src": "assets/video/rel-istighfar.mp4",
-      "poster": "assets/poster/rel-istighfar.jpg",
-      "title": "استغفار ٣٠ ثانية تقدر تقوله وانت ماشي",
-      "channel": "دقيقة دين",
-      "category": "religion",
-      "audio": "الصوت الأصلي — دقيقة دين",
-      "tags": [
-        "#استغفار"
-      ],
-      "comments": [
-        {
-          "name": "رنا",
-          "text": "جزاك الله خير"
-        },
-        {
-          "name": "زياد",
-          "text": "هحطها عادة بعد كل صلاة"
-        },
-        {
-          "name": "لمى",
-          "text": "بسيطة وسهلة، دي اللي تنفع"
-        }
-      ],
-      "avatar": "د"
-    },
-    {
-      "id": "skl-2min",
-      "type": "local",
-      "src": "assets/video/skl-2min.mp4",
-      "poster": "assets/poster/skl-2min.jpg",
-      "title": "قاعدة الدقيقتين: الحل مع التأجيل",
-      "channel": "خطوة",
-      "category": "skills",
-      "audio": "الصوت الأصلي — خطوة",
-      "tags": [
-        "#إنتاجية"
-      ],
-      "comments": [
-        {
-          "name": "يوسف",
-          "text": "جربتها في المذاكرة، فرقت فعلاً"
-        },
-        {
-          "name": "نور",
-          "text": "أنا بضيع ساعات في التفكير في المهمة بدل ما أعملها"
-        },
-        {
-          "name": "أحمد",
-          "text": "أحسن حاجة شفتها النهاردة"
-        }
-      ],
-      "avatar": "خ"
-    },
-    {
-      "id": "skl-recall",
-      "type": "local",
-      "src": "assets/video/skl-recall.mp4",
-      "poster": "assets/poster/skl-recall.jpg",
-      "title": "المذاكرة اللي بتثبت فعلاً: الاستدعاء النشط",
-      "channel": "خطوة",
-      "category": "skills",
-      "audio": "الصوت الأصلي — خطوة",
-      "tags": [
-        "#مذاكرة"
-      ],
-      "comments": [
-        {
-          "name": "سلمى",
-          "text": "امتحاناتي بعد أسبوعين، جيت في وقتي"
-        },
-        {
-          "name": "كريم",
-          "text": "القراءة تاني دي كانت مشكلتي بالظبط"
-        },
-        {
-          "name": "مريم",
-          "text": "جرّبها في سلايد واحد وهتحس بالفرق"
-        }
-      ],
-      "avatar": "خ"
-    },
-    {
-      "id": "lang-since",
-      "type": "local",
-      "src": "assets/video/lang-since.mp4",
-      "poster": "assets/poster/lang-since.jpg",
-      "title": "since و for: الفرق اللي بيلخبط الكل",
-      "channel": "English ببساطة",
-      "category": "languages",
-      "audio": "الصوت الأصلي — English ببساطة",
-      "tags": [
-        "#إنجليزي"
-      ],
-      "comments": [
-        {
-          "name": "عمر",
-          "text": "أخيراً فهمتها 😂"
-        },
-        {
-          "name": "هبة",
-          "text": "كنت بستخدم الاتنين عشوائي"
-        },
-        {
-          "name": "طارق",
-          "text": "محتاج جزء تاني عن الـ present perfect"
-        }
-      ],
-      "avatar": "E"
-    },
-    {
-      "id": "lang-words",
-      "type": "local",
-      "src": "assets/video/lang-words.mp4",
-      "poster": "assets/poster/lang-words.jpg",
-      "title": "٣ كلمات ترفع مستوى كلامك الإنجليزي",
-      "channel": "English ببساطة",
-      "category": "languages",
-      "audio": "الصوت الأصلي — English ببساطة",
-      "tags": [
-        "#إنجليزي"
-      ],
-      "comments": [
-        {
-          "name": "رنا",
-          "text": "كنت بستخدم nosy بدل curious في مكان غلط 😅"
-        },
-        {
-          "name": "زياد",
-          "text": "عايز كلمات للشغل"
-        },
-        {
-          "name": "لمى",
-          "text": "سلسلة زي دي كل يوم"
-        }
-      ],
-      "avatar": "E"
-    },
-    {
-      "id": "hlt-water",
-      "type": "local",
-      "src": "assets/video/hlt-water.mp4",
-      "poster": "assets/poster/hlt-water.jpg",
-      "title": "إمتى تشرب المية؟ التوقيت بيفرق",
-      "channel": "دقيقة صحة",
-      "category": "health",
-      "audio": "الصوت الأصلي — دقيقة صحة",
-      "tags": [
-        "#مياه"
-      ],
-      "comments": [
-        {
-          "name": "يوسف",
-          "text": "أنا بشرب كله بالليل وبنام متأخر، فاضحني"
-        },
-        {
-          "name": "نور",
-          "text": "نصيحة بسيطة وتنفع"
-        },
-        {
-          "name": "أحمد",
-          "text": "محتاج تذكير على الموبايل بقى"
-        }
-      ],
-      "avatar": "ص"
-    },
-    {
-      "id": "hlt-neck",
-      "type": "local",
-      "src": "assets/video/hlt-neck.mp4",
-      "poster": "assets/poster/hlt-neck.jpg",
-      "title": "٤٠ ثانية تفرق لرقبتك بعد الموبايل",
-      "channel": "دقيقة صحة",
-      "category": "health",
-      "audio": "الصوت الأصلي — دقيقة صحة",
-      "tags": [
-        "#ظهر"
-      ],
-      "comments": [
-        {
-          "name": "سلمى",
-          "text": "رقبتي وجعتني وأنا بقرأ الكومنتات 😭"
-        },
-        {
-          "name": "كريم",
-          "text": "هعملها دلوقتي"
-        },
-        {
-          "name": "مريم",
-          "text": "دي أسهل حاجة ممكن تبدأها"
-        }
-      ],
-      "avatar": "ص"
-    },
-    {
-      "id": "cook-egg",
-      "type": "local",
-      "src": "assets/video/cook-egg.mp4",
-      "poster": "assets/poster/cook-egg.jpg",
-      "title": "بيض مسلوق مثالي: ٩ دقايق بالظبط",
-      "channel": "أكلة في دقيقة",
-      "category": "cooking",
-      "audio": "الصوت الأصلي — أكلة في دقيقة",
-      "tags": [
-        "#فطار"
-      ],
-      "comments": [
-        {
-          "name": "عمر",
-          "text": "كنت بحطه قبل الغليان وده كان الغلط"
-        },
-        {
-          "name": "هبة",
-          "text": "٩ دقايق دي للصفار الطري صح؟"
-        },
-        {
-          "name": "طارق",
-          "text": "أول مرة يتقشر معايا بسهولة"
-        }
-      ],
-      "avatar": "أ"
-    },
-    {
-      "id": "cook-tahini",
-      "type": "local",
-      "src": "assets/video/cook-tahini.mp4",
-      "poster": "assets/poster/cook-tahini.jpg",
-      "title": "صوص الطحينة من غير ما يتقطع",
-      "channel": "أكلة في دقيقة",
-      "category": "cooking",
-      "audio": "الصوت الأصلي — أكلة في دقيقة",
-      "tags": [
-        "#صوص"
-      ],
-      "comments": [
-        {
-          "name": "رنا",
-          "text": "سر الميّة المثلجة ده جديد عليا"
-        },
-        {
-          "name": "زياد",
-          "text": "أنا كنت برميها كل مرة تقطع 😩"
-        },
-        {
-          "name": "لمى",
-          "text": "هجربها مع السمك النهاردة"
-        }
-      ],
-      "avatar": "أ"
+      "comments": []
     }
   ]
 }
