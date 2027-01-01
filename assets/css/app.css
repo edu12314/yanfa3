@@ -725,7 +725,7 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 12px;
   background: var(--ink-2);
   border: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   transition: border-color .18s, background .18s;
 }
@@ -1066,7 +1066,7 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 11px;
   background: rgba(245, 241, 232, .05);
   border: 1px solid var(--line-2);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 /* ---------------------------------------------------------------- misc */
@@ -1176,7 +1176,7 @@ h1, h2, h3, p { margin: 0; }
 .searchbar__field input {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 .searchbar__field input::placeholder { color: var(--dim-2); font-weight: 500; }
