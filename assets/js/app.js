@@ -2841,7 +2841,7 @@
         sheetComments = null;
         renderAccount();
         messagesOnAuth(u);
-        if (u) { loadNotifications(true); maybeOnboard(); } else { notifRows = []; renderNotifDot(); }
+        if (u) { loadNotifications(true); maybeOnboard(); loadReports(); } else { notifRows = []; renderNotifDot(); }
         if (!!was !== !!u) {
           hydrateUploads().then(function () {
             if (currentView === 'profile') renderProfile();
@@ -3150,6 +3150,7 @@
     if (name === 'profile') renderProfile();
     if (name === 'settings') renderSettings();
     if (name === 'notifications') { renderNotifications(); markNotificationsSeen(); }
+    if (name === 'reports') renderReports();
     if (name === 'upload') {
       var chIn = $('#up-channel');
       if (chIn && !chIn.value.trim() && me) chIn.value = meHandle();
@@ -3177,7 +3178,7 @@
   function route() {
     var parts = (location.hash || '#feed').replace('#', '').split('/');
     var h = parts[0];
-    if (['feed', 'upload', 'profile', 'search', 'channel', 'messages', 'thread', 'notifications'].indexOf(h) === -1) h = 'feed';
+    if (['feed', 'upload', 'profile', 'search', 'channel', 'messages', 'thread', 'notifications', 'reports'].indexOf(h) === -1) h = 'feed';
     if (h === 'thread') {
       var cid = '';
       try { cid = decodeURIComponent(parts[1] || ''); } catch (e) { cid = parts[1] || ''; }
@@ -5117,6 +5118,10 @@
     if (snd) snd.textContent = store.data.muted ? 'مكتوم' : 'مفتوح';
     var thm = $('#set-theme-value');
     if (thm) thm.textContent = T(themeById(store.data.theme).name);
+    var admin = $('#set-admin');
+    if (admin) admin.hidden = !isOwner();
+    var repCount = $('#set-reports-count');
+    if (repCount) repCount.textContent = reportRows.length ? fmt(reportRows.length) : '';
   }
 
   function toggleLang() {
@@ -5130,6 +5135,117 @@
     store.save();
     applyTheme();
     renderSettings();
+  }
+
+  /* ---------------------------------------------------------- reports inbox */
+
+  var OWNER_UID = 'dcGtOHH4XkWvPzwf0rYoSseIh3w2';
+  var reportRows = [];
+
+  function isOwner() { return !!(me && me.uid === OWNER_UID); }
+
+  function reportKindLabel(r) {
+    if (r.kind === 'message') return T('رسالة');
+    return T('فيديو');
+  }
+
+  function reportReasonLabel(r) {
+    var k = String(r.reason || '');
+    if (k === 'video') return T('بلاغ على فيديو');
+    if (k === 'spam') return T('سبام');
+    if (k === 'abuse') return T('إساءة');
+    if (k === 'other') return T('سبب تاني');
+    return T('بلاغ');
+  }
+
+  function timeAgoShort(ms) {
+    if (!ms) return '';
+    var d = Date.now() - ms;
+    if (d < 60000) return T('الآن');
+    if (d < 3600000) return fmt(Math.floor(d / 60000)) + ' ' + T('د');
+    if (d < 86400000) return fmt(Math.floor(d / 3600000)) + ' ' + T('س');
+    var dt = new Date(ms);
+    return fmt(dt.getDate()) + '/' + fmt(dt.getMonth() + 1);
+  }
+
+  function renderReports() {
+    var list = $('#reports-list');
+    var empty = $('#reports-empty');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!reportRows.length) {
+      list.hidden = true;
+      if (empty) empty.hidden = false;
+      return;
+    }
+    list.hidden = false;
+    if (empty) empty.hidden = true;
+    reportRows.forEach(function (r) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'notifrow';
+      var av = document.createElement('span');
+      av.className = 'avatar avatar--sm notifrow__av';
+      fillAvatar(av, personOf(r.byUid).photo, personOf(r.byUid).name);
+      var txt = document.createElement('span');
+      txt.className = 'notifrow__txt';
+      var b = document.createElement('b');
+      b.setAttribute('dir', 'auto');
+      b.textContent = reportKindLabel(r) + ' — ' + reportReasonLabel(r);
+      var line = document.createElement('span');
+      line.className = 'notifrow__line';
+      line.setAttribute('dir', 'auto');
+      line.textContent = String(r.text || '').trim() || T('من غير نص');
+      var by = document.createElement('span');
+      by.className = 'notifrow__line';
+      by.setAttribute('dir', 'auto');
+      by.textContent = T('بلّغ') + ': ' + (personOf(r.byUid).name || r.byUid || '—') + (r.flagged ? ' · ' + T('اتفلتر') : '');
+      txt.appendChild(b);
+      txt.appendChild(line);
+      txt.appendChild(by);
+      var when = document.createElement('span');
+      when.className = 'notifrow__time';
+      when.textContent = timeAgoShort(r.at || 0);
+      row.appendChild(av);
+      row.appendChild(txt);
+      row.appendChild(when);
+      row.addEventListener('click', function () {
+        if (r.kind === 'message' && r.conversationId) { openThread(r.conversationId); return; }
+        if (r.videoId) {
+          var hit = itemById('fb-' + r.videoId) || itemById(r.videoId);
+          if (hit) openItem(hit.id);
+          else toast('الفيديو مش موجود دلوقتي');
+        }
+      });
+      list.appendChild(row);
+    });
+  }
+
+  async function loadReports() {
+    if (!isOwner() || !fb || !fb.ready || !fb.listReports) {
+      reportRows = [];
+      renderReports();
+      return;
+    }
+    try {
+      var rows = await fb.listReports(80);
+      reportRows = (rows || []).map(function (r) {
+        var at = r.at;
+        var ms = 0;
+        if (at && at.toMillis) ms = at.toMillis();
+        else if (at && at.seconds) ms = at.seconds * 1000;
+        else if (typeof at === 'number') ms = at;
+        return Object.assign({}, r, { at: ms });
+      });
+    } catch (e) {
+      reportRows = [];
+    }
+    renderReports();
+  }
+
+  function openReports() {
+    showView('reports');
+    loadReports();
   }
 
   /* ------------------------------------------------------------ first open */
@@ -5521,6 +5637,10 @@
       var row = e.target.closest('[data-page]');
       if (row) openPage(row.dataset.page);
     });
+    var rep = $('#set-reports');
+    if (rep) rep.addEventListener('click', openReports);
+    var rback = $('#reports-back');
+    if (rback) rback.addEventListener('click', function () { showView('settings'); });
     var out = $('#set-signout');
     if (out) out.addEventListener('click', askSignOut);
   }

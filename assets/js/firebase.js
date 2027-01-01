@@ -459,6 +459,19 @@ async function listStoryViews(storyId, max) {
   return snap.docs.map((d) => d.id);
 }
 
+async function listReports(max) {
+  if (!db) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'reports'), orderBy('at', 'desc'), limit(max || 60)));
+    return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+  } catch (e) {
+    try {
+      const snap = await getDocs(query(collection(db, 'reports'), limit(max || 60)));
+      return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+    } catch (e2) { return []; }
+  }
+}
+
 async function addReport(data) {
   if (!db) throw new Error('no-db');
   const r = await addDoc(collection(db, 'reports'), Object.assign({ at: serverTimestamp() }, data));
@@ -506,6 +519,7 @@ window.FB = {
   watchMessages,
   sendMessage,
   addReport,
+  listReports,
   createStory,
   listStories,
   markStorySeen,

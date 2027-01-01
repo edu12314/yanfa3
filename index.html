@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/fonts.css?v=79">
-<link rel="stylesheet" href="assets/css/app.css?v=79">
+<link rel="stylesheet" href="assets/css/fonts.css?v=80">
+<link rel="stylesheet" href="assets/css/app.css?v=80">
 </head>
 <body>
 
@@ -147,6 +147,14 @@
           <span class="setrow__label">حمّل التطبيق</span>
           <span class="setrow__value">أندرويد</span>
         </a>
+      </div>
+
+      <div class="setgroup" id="set-admin" hidden>
+        <div class="setgroup__title">الإدارة</div>
+        <button class="setrow" id="set-reports" type="button">
+          <span class="setrow__label">البلاغات</span>
+          <span class="setrow__value" id="set-reports-count"></span>
+        </button>
       </div>
 
       <div class="setgroup">
@@ -462,6 +470,20 @@
     </div>
   </section>
 
+  <!-- ============ REPORTS INBOX ============ -->
+  <section class="view view--page view--settings" id="view-reports" aria-label="البلاغات">
+    <header class="sethead">
+      <button class="sethead__back" id="reports-back" type="button" aria-label="رجوع">
+        <svg class="icon"><use href="#i-back"></use></svg>
+      </button>
+      <h1>البلاغات</h1>
+    </header>
+    <div class="page-body">
+      <div class="notiflist" id="reports-list"></div>
+      <p class="notifempty" id="reports-empty" hidden>مفيش بلاغات. أي بلاغ على فيديو أو رسالة هيظهر هنا.</p>
+    </div>
+  </section>
+
   <!-- ============ FIRST OPEN ============ -->
   <section class="onboard" id="onboard" hidden role="dialog" aria-modal="true" aria-label="أول مرة">
     <div class="onboard__card">
@@ -729,10 +751,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="assets/js/profanity.global.js?v=79"></script>
-<script src="assets/js/profanity.js?v=79"></script>
-<script type="module" src="assets/js/firebase.js?v=79"></script>
-<script src="assets/js/i18n.js?v=79"></script>
-<script src="assets/js/app.js?v=79"></script>
+<script src="assets/js/profanity.global.js?v=80"></script>
+<script src="assets/js/profanity.js?v=80"></script>
+<script type="module" src="assets/js/firebase.js?v=80"></script>
+<script src="assets/js/i18n.js?v=80"></script>
+<script src="assets/js/app.js?v=80"></script>
 </body>
 </html>
