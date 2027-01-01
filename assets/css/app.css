@@ -1584,3 +1584,70 @@ h1, h2, h3, p { margin: 0; }
   line-height: 1.7;
   color: var(--dim-2);
 }
+
+/* ==========================================================================
+   accounts
+   ========================================================================== */
+
+.account { margin-bottom: 14px; }
+
+.account__card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(217, 178, 95, .08), rgba(217, 178, 95, .02));
+  border: 1px solid rgba(217, 178, 95, .24);
+}
+.account__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.account__title { font-size: 13.5px; font-weight: 700; }
+.account__note { font-size: 11.5px; line-height: 1.6; color: var(--dim); }
+.account__btn {
+  flex: 0 0 auto;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1a1204;
+  background: linear-gradient(150deg, var(--gold), var(--gold-2));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.account__btn .icon { width: 16px; height: 16px; }
+.account__btn.is-quiet {
+  background: transparent;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.account__who { display: flex; align-items: center; gap: 11px; width: 100%; }
+.account__photo {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  object-fit: cover;
+  background: var(--ink-3);
+  border: 1px solid rgba(217, 178, 95, .35);
+}
+.account__photo--initial {
+  display: grid; place-items: center;
+  font-size: 17px; font-weight: 800;
+  color: #1a1204;
+  background: linear-gradient(150deg, var(--gold), var(--gold-2));
+}
+.account__mail { font-size: 11.5px; color: var(--dim); direction: ltr; text-align: right; }
+
+.publish-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--dim-2);
+}
+.publish-note .icon { width: 14px; height: 14px; color: var(--gold); flex: 0 0 auto; margin-top: 2px; }

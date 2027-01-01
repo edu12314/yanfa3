@@ -15,6 +15,9 @@
   var FEED = { categories: [], items: [] };
   var CATS = {};
   var uploadItems = [];
+  var remoteItems = [];
+  var fb = null;
+  var me = null;
   var list = [];
   var activeCat = 'all';
   var activeCard = null;
@@ -741,7 +744,7 @@
 
   /* ------------------------------------------------------------------ feed */
 
-  function allItems() { return uploadItems.concat(FEED.items); }
+  function allItems() { return uploadItems.concat(FEED.items, remoteItems); }
 
   function itemsFor(cat) {
     var all = allItems();
@@ -1098,6 +1101,15 @@
 
   async function publish() {
     if (!pending) { toast('اختار فيديو الأول'); return; }
+
+    if (fb && fb.ready && !me) {
+      toast('سجّل دخولك الأول عشان ننشر باسمك');
+      var r = await fb.signIn();
+      if (!r || !r.ok) { if (r && r.redirect) toast('بنكمل تسجيل الدخول…'); return; }
+      await new Promise(function (res) { setTimeout(res, 800); });
+      if (!me) return;
+    }
+
     var title = $('#up-title').value.trim();
     if (!title) { $('#up-title').focus(); toast('اكتب عنوان للفيديو'); return; }
     var channel = ($('#up-channel').value.trim() || store.data.channel).replace(/^@/, '');
@@ -1116,12 +1128,36 @@
     };
 
     $('#btn-publish').disabled = true;
+
+    // shared copy first: the moment the bucket is live this starts working
+    var shared = false;
+    if (fb && fb.ready && me && fb.hasStorage) {
+      try {
+        var url = await fb.uploadVideo(pending.file, me.uid, id);
+        await fb.addVideo({
+          authorId: me.uid,
+          authorName: me.displayName || (me.email || '').split('@')[0],
+          title: title,
+          src: url,
+          poster: rec.poster || '',
+          category: cat,
+          likesCount: 0,
+          commentCount: 0
+        });
+        shared = true;
+      } catch (e) {
+        shared = false;
+      }
+    }
+
     try {
       await DB.put(rec);
     } catch (e) {
-      $('#btn-publish').disabled = false;
-      toast('مش قادر أحفظ الفيديو على الجهاز');
-      return;
+      if (!shared) {
+        $('#btn-publish').disabled = false;
+        toast('مش قادر أحفظ الفيديو على الجهاز');
+        return;
+      }
     }
 
     store.data.uploads.unshift({
@@ -1137,7 +1173,9 @@
     renderCats();
     showView('feed');
     renderFeed(id);
-    toast('الفيديو اتنشر في الفيد');
+    if (shared) { loadRemote(); toast('الفيديو اتنشر'); }
+    else if (me) toast('الفيديو محفوظ على جهازك — الرفع العام لسه مش متاح');
+    else toast('الفيديو اتنشر في الفيد');
   }
 
   async function hydrateUploads() {
@@ -1192,7 +1230,7 @@
 
     var items = profileTab === 'saves'
       ? allItems().filter(function (i) { return store.has('saves', i.id); })
-      : uploadItems.slice();
+      : uploadItems.concat(me ? remoteItems.filter(function (i) { return i.authorId === me.uid; }) : []);
 
     var grid = $('#profile-grid');
     var empty = $('#profile-empty');
@@ -1479,6 +1517,130 @@
     } else {
       toast(link);
     }
+  }
+
+  /* ---------------------------------------------------------------- accounts */
+
+  function initFB() {
+    function go() {
+      fb = window.FB || null;
+      if (!fb || !fb.ready) { renderAccount(); return; }
+      fb.onUser(function (u) {
+        var was = me;
+        me = u;
+        renderAccount();
+        if (!!was !== !!u) {
+          loadRemote();
+          if (currentView === 'profile') renderProfile();
+        }
+      });
+      loadRemote();
+    }
+    if (window.FB) go();
+    else window.addEventListener('fb-ready', go, { once: true });
+    setTimeout(go, 6000);
+  }
+
+  async function loadRemote() {
+    if (!fb || !fb.ready) return;
+    try {
+      var rows = await fb.listVideos(60);
+      remoteItems = rows
+        .filter(function (r) { return r && r.src; })
+        .map(function (r) {
+          return {
+            id: 'fb-' + r.id,
+            docId: r.id,
+            type: 'file',
+            src: r.src,
+            poster: r.poster || '',
+            title: r.title || 'بدون عنوان',
+            channel: r.authorName || 'مستخدم',
+            avatar: initial(r.authorName || 'م'),
+            category: r.category || 'religion',
+            origin: 'remote',
+            authorId: r.authorId || '',
+            tags: [],
+            comments: []
+          };
+        });
+      if (currentView === 'feed' && !activeCard) renderFeed();
+      if (currentView === 'profile') renderProfile();
+    } catch (e) { /* offline or rules */ }
+  }
+
+  function renderAccount() {
+    var box = $('#account');
+    if (!box) return;
+    box.innerHTML = '';
+
+    if (me) {
+      var card = document.createElement('div');
+      card.className = 'account__card';
+      card.innerHTML =
+        '<div class="account__who">' +
+        '<img class="account__photo" alt="">' +
+        '<div class="account__body">' +
+        '<span class="account__title"></span>' +
+        '<span class="account__mail"></span>' +
+        '</div>' +
+        '<button class="account__btn is-quiet" id="btn-signout" type="button">خروج</button>' +
+        '</div>';
+      var img = card.querySelector('.account__photo');
+      var name = me.displayName || (me.email ? me.email.split('@')[0] : 'حسابك');
+      if (me.photoURL) {
+        img.src = me.photoURL;
+        img.referrerPolicy = 'no-referrer';
+      } else {
+        img.classList.add('account__photo--initial');
+        img.replaceWith(Object.assign(document.createElement('div'), {
+          className: 'account__photo account__photo--initial', textContent: initial(name)
+        }));
+      }
+      card.querySelector('.account__title').textContent = name;
+      card.querySelector('.account__mail').textContent = me.email || '';
+      card.querySelector('#btn-signout').addEventListener('click', async function () {
+        await fb.signOutUser();
+        toast('خرجت من حسابك');
+      });
+      box.appendChild(card);
+
+      var id = $('#profile-name');
+      if (id) id.textContent = name;
+      var note = $('.profile__note');
+      if (note) note.textContent = 'متصل بحسابك — فيديوهاتك ومحفوظاتك بتتحفظ على حسابك.';
+      var top = $('.profile__top');
+      if (top) top.style.display = 'none';
+      return;
+    }
+
+    var out = document.createElement('div');
+    out.className = 'account__card';
+    out.innerHTML =
+      '<div class="account__body">' +
+      '<span class="account__title">سجّل دخولك</span>' +
+      '<span class="account__note">' +
+      (fb && fb.ready
+        ? 'تحفظ فيديوهاتك على حسابك وتشوف اللي الناس رفعته.'
+        : 'الحساب مش متاح دلوقتي. كل حاجة شغالة على جهازك.') +
+      '</span>' +
+      '</div>' +
+      (fb && fb.ready ? '<button class="account__btn" id="btn-signin" type="button">كمّل بجوجل</button>' : '');
+    var pnote = $('.profile__note');
+    if (pnote) pnote.textContent = 'لسه مش داخل بحساب — تقدر تكمل على جهازك، أو تسجّل من فوق.';
+    var ptop = $('.profile__top');
+    if (ptop) ptop.style.display = '';
+    var btn = out.querySelector('#btn-signin');
+    if (btn) {
+      btn.addEventListener('click', async function () {
+        btn.disabled = true;
+        var r = await fb.signIn();
+        btn.disabled = false;
+        if (r && r.redirect) toast('بنكمل تسجيل الدخول…');
+        else if (!r || !r.ok) toast('مش قادر أسجّل دخولك دلوقتي');
+      });
+    }
+    box.appendChild(out);
   }
 
   /* ----------------------------------------------------------------- search */
@@ -1929,6 +2091,8 @@
 
     // preload the YouTube API only when a YouTube card first needs it
     loadYT();
+
+    initFB();
 
     if (!store.data.introSeen) showIntro();
 

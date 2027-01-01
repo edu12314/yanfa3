@@ -188,10 +188,11 @@
   <!-- ============ PROFILE ============ -->
   <section class="view view--page" id="view-profile" aria-label="حسابي">
     <header class="profile">
+      <div class="account" id="account"></div>
       <div class="profile__top">
         <div class="avatar" aria-hidden="true">م</div>
         <div class="profile__id">
-          <h1>محمد سعد</h1>
+          <h1 id="profile-name">محمد سعد</h1>
           <span class="profile__handle" id="profile-handle" dir="auto">@Mohammed-Saad</span>
         </div>
       </div>
@@ -278,6 +279,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
+<script type="module" src="assets/js/firebase.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>
