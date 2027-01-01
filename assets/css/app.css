@@ -3250,3 +3250,123 @@ html.is-hidden body::after { animation-play-state: paused; }
 }
 .crop__zoom .icon { width: 18px; height: 18px; flex: 0 0 auto; }
 .crop__zoom input { flex: 1 1 auto; accent-color: var(--gold); }
+
+/* ---- story recorder: live camera preview, 20s cap, review before posting ---- */
+.sv__img[hidden] { display: none; }
+
+.srec {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  background: #05070a;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.srec.is-on { opacity: 1; }
+.srec__preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #05070a;
+  transform: scaleX(-1);
+}
+.srec__preview.is-review { transform: none; object-fit: contain; }
+.srec__top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(var(--safe-top) + 12px) 16px 0;
+}
+.srec__time {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f5f1e8;
+  background: rgba(0, 0, 0, .45);
+  border-radius: 999px;
+  padding: 5px 11px;
+}
+.srec__bar {
+  position: relative;
+  z-index: 2;
+  margin: 12px 16px 0;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .22);
+  overflow: hidden;
+}
+.srec__fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-2));
+  transition: width .12s linear;
+}
+.srec__foot {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding: 0 16px calc(var(--safe-bottom) + 22px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.srec__rec {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, .14);
+  border: 2px solid rgba(255, 255, 255, .55);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .45);
+  transition: transform .16s ease, background .16s ease;
+}
+.srec__rec:active { transform: scale(.94); }
+.srec__dot {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #e0493c;
+}
+.srec__stop {
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f5f1e8;
+  background: rgba(0, 0, 0, .5);
+  border: 1px solid rgba(255, 255, 255, .3);
+}
+.srec__review {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding: 0 16px calc(var(--safe-bottom) + 22px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.srec__act { width: 100%; }
+.srec__hint {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 0 20px calc(var(--safe-bottom) + 12px);
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(245, 241, 232, .72);
+}
+.srec__foot[hidden], .srec__review[hidden], .srec__bar[hidden], .srec__hint[hidden] { display: none; }

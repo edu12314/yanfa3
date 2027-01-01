@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/fonts.css?v=83">
-<link rel="stylesheet" href="assets/css/app.css?v=83">
+<link rel="stylesheet" href="assets/css/fonts.css?v=84">
+<link rel="stylesheet" href="assets/css/app.css?v=84">
 </head>
 <body>
 
@@ -433,10 +433,33 @@
       </button>
     </header>
     <img class="sv__img" id="sv-img" alt="">
+    <video class="sv__img" id="sv-video" playsinline webkit-playsinline preload="metadata" hidden></video>
     <div class="sv__tap sv__tap--prev" id="sv-prev" aria-hidden="true"></div>
     <div class="sv__tap sv__tap--next" id="sv-next" aria-hidden="true"></div>
   </div>
   <input type="file" id="story-input" accept="image/*" hidden>
+  <input type="file" id="story-video-input" accept="video/*" hidden>
+
+  <!-- story recorder: camera + mic, capped at 20 seconds -->
+  <div class="srec" id="story-rec" hidden role="dialog" aria-modal="true" aria-label="تسجيل ستوري">
+    <video class="srec__preview" id="srec-preview" playsinline webkit-playsinline autoplay muted></video>
+    <div class="srec__top">
+      <span class="srec__time" id="srec-time">00:00</span>
+      <button class="iconbtn" id="srec-close" type="button" aria-label="إغلاق">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="srec__bar" id="srec-bar" hidden><span class="srec__fill" id="srec-fill"></span></div>
+    <div class="srec__foot" id="srec-foot">
+      <button class="srec__rec" id="srec-start" type="button" aria-label="ابدأ التسجيل"><span class="srec__dot"></span></button>
+      <button class="srec__stop" id="srec-stop" type="button" hidden>اقفل التسجيل</button>
+    </div>
+    <div class="srec__review" id="srec-review" hidden>
+      <button class="btn btn--primary srec__act" id="srec-post" type="button">نشر الستوري</button>
+      <button class="btn btn--ghost srec__act" id="srec-retry" type="button">أعيد التسجيل</button>
+    </div>
+    <p class="srec__hint" id="srec-hint">سجّل لحد ٢٠ ثانية — الصوت بيتسجل مع الصورة</p>
+  </div>
 
   <nav class="tabbar" id="tabbar" aria-label="التنقل">
     <button class="tab is-active" data-view="feed" type="button">
@@ -768,10 +791,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="assets/js/profanity.global.js?v=83"></script>
-<script src="assets/js/profanity.js?v=83"></script>
-<script type="module" src="assets/js/firebase.js?v=83"></script>
-<script src="assets/js/i18n.js?v=83"></script>
-<script src="assets/js/app.js?v=83"></script>
+<script src="assets/js/profanity.global.js?v=84"></script>
+<script src="assets/js/profanity.js?v=84"></script>
+<script type="module" src="assets/js/firebase.js?v=84"></script>
+<script src="assets/js/i18n.js?v=84"></script>
+<script src="assets/js/app.js?v=84"></script>
 </body>
 </html>

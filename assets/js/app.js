@@ -4696,7 +4696,28 @@
     var s = cell.s;
     var g = cell.g;
     var img = $('#sv-img');
-    if (img) img.src = s.photo;
+    var vid = $('#sv-video');
+    var isVideo = !!(s.video);
+    if (isVideo) {
+      if (img) { img.hidden = true; img.removeAttribute('src'); }
+      if (vid) {
+        vid.hidden = false;
+        vid.muted = false;
+        vid.volume = 1;
+        vid.src = s.video;
+        try { vid.currentTime = 0; } catch (e) { }
+        var pr = vid.play();
+        if (pr && pr.catch) pr.catch(function () { });
+      }
+    } else {
+      if (vid) {
+        try { vid.pause(); } catch (e) { }
+        vid.hidden = true;
+        vid.onended = null;
+        vid.removeAttribute('src');
+      }
+      if (img) { img.hidden = false; img.src = s.photo; }
+    }
     var nameEl = $('#sv-name');
     if (nameEl) nameEl.textContent = g.name;
     var timeEl = $('#sv-time');
@@ -4724,7 +4745,20 @@
     }
     markStorySeen(s);
     clearTimeout(storyTimer);
-    storyTimer = setTimeout(function () { showStory(storyAt + 1); }, STORY_MS);
+    storyTimer = null;
+    if (isVideo && vid) {
+      // a video story runs to its own end, and the bar fills over that same length
+      var stretch = function () {
+        var ms = Math.min(30000, Math.max(1500, (vid.duration || 5) * 1000));
+        var fill = bars ? bars.querySelector('.sv__fill.is-running') : null;
+        if (fill) fill.style.animationDuration = ms + 'ms';
+      };
+      vid.onloadedmetadata = stretch;
+      vid.onended = function () { showStory(storyAt + 1); };
+      if (vid.readyState >= 1) stretch();
+    } else {
+      storyTimer = setTimeout(function () { showStory(storyAt + 1); }, STORY_MS);
+    }
   }
 
   function markStorySeen(s) {
@@ -4746,6 +4780,13 @@
       view.hidden = true;
       var img = $('#sv-img');
       if (img) img.removeAttribute('src');
+      var vid = $('#sv-video');
+      if (vid) {
+        try { vid.pause(); } catch (e) { }
+        vid.onended = null;
+        vid.onloadedmetadata = null;
+        vid.removeAttribute('src');
+      }
     }, 220);
   }
 
@@ -4789,10 +4830,32 @@
     });
   }
 
+  // the plus on the stories rail asks what kind of story, the way a status composer does
+  function openStoryMenu() {
+    if (!me) { promptSignIn('عشان تنشر ستوري، سجّل دخولك الأول'); return; }
+    openPicker('ستوري جديد', [
+      { id: 'photo', label: 'صورة من المعرض' },
+      { id: 'video', label: 'فيديو من المعرض' },
+      { id: 'record', label: 'سجّل فيديو بصوتك' }
+    ], '', function (id) {
+      if (id === 'photo') { var i = $('#story-input'); if (i) i.click(); return; }
+      if (id === 'video') { var v = $('#story-video-input'); if (v) v.click(); return; }
+      startStoryRec();
+    });
+  }
+
+  function storyPosted() {
+    return loadStories().then(function () {
+      var mine = null;
+      storyGroups.forEach(function (g) { if (me && g.uid === me.uid) mine = g; });
+      if (mine) openStories(mine.uid);
+    });
+  }
+
   async function addStoryFile(file) {
     if (!me) { promptSignIn('عشان تنشر ستوري، سجّل دخولك الأول'); return; }
     if (!file) return;
-    if (file.type && file.type.indexOf('image/') !== 0) { toast('الستوري صورة — اختار صورة من المعرض'); return; }
+    if (file.type && file.type.indexOf('image/') !== 0) { toast('ده مش صورة — اختار صورة أو فيديو'); return; }
     if (!fb || !fb.ready) { toast('الستوري محتاج اتصال'); return; }
     toast('بنجهز الستوري...');
     try {
@@ -4804,13 +4867,206 @@
         expiresAt: fb.storyExpiry(24)
       });
       toast('الستوري اتنشر — هيختفي بعد ٢٤ ساعة');
-      await loadStories();
-      var mine = null;
-      storyGroups.forEach(function (g) { if (me && g.uid === me.uid) mine = g; });
-      if (mine) openStories(mine.uid);
+      await storyPosted();
     } catch (e) {
       toast(msgFailLine('نشر الستوري', msgFail('story', e)));
     }
+  }
+
+  // a story video is bytes, so it goes to the same place the app already puts video bytes:
+  // the upload worker. only the returned url and poster live in the story document.
+  async function addStoryVideo(file) {
+    if (!me) { promptSignIn('عشان تنشر ستوري، سجّل دخولك الأول'); return; }
+    if (!file) return;
+    if (!fb || !fb.ready) { toast('الستوري محتاج اتصال'); return; }
+    if (file.size > 40 * 1024 * 1024) { toast('الفيديو كبير — سجّل واحد أقصر'); return; }
+    toast('بنرفع الفيديو...');
+    try {
+      var up = await upUpload(file, { title: 'ستوري', category: 'religion' }, function (p) {
+        toast('بنرفع الفيديو... ' + p + '%');
+      });
+      await fb.createStory({
+        uid: me.uid,
+        name: myName() || '',
+        video: up.url,
+        poster: up.poster_url || '',
+        expiresAt: fb.storyExpiry(24)
+      });
+      toast('الستوري اتنشر — هيختفي بعد ٢٤ ساعة');
+      await storyPosted();
+    } catch (e) {
+      toast(msgFailLine('نشر الستوري', msgFail('story', e)));
+    }
+  }
+
+  /* -------------------------------------------------- story recorder (camera + mic) */
+
+  var STORY_REC_MAX = 20000;   // twenty seconds, short like a status
+  var rec = null;
+
+  function storyRecSupported() {
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  }
+
+  function recMimeType() {
+    var tries = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4',
+      'video/webm;codecs=vp8,opus', 'video/webm'];
+    for (var i = 0; i < tries.length; i++) {
+      try { if (window.MediaRecorder.isTypeSupported(tries[i])) return tries[i]; } catch (e) { }
+    }
+    return '';
+  }
+
+  function recClock(ms) {
+    var total = Math.max(0, Math.round(ms / 1000));
+    var m = Math.floor(total / 60);
+    var sec = total % 60;
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  function recReset() {
+    if (!rec) return;
+    if (rec.tick) clearInterval(rec.tick);
+    if (rec.mr && rec.mr.state !== 'inactive') { try { rec.mr.stop(); } catch (e) { } }
+    if (rec.stream) rec.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { } });
+    if (rec.url) { try { URL.revokeObjectURL(rec.url); } catch (e) { } }
+    rec = null;
+  }
+
+  async function startStoryRec() {
+    if (!me) { promptSignIn('عشان تنشر ستوري، سجّل دخولك الأول'); return; }
+    if (!storyRecSupported()) { toast('المتصفح ده مش بيسجّل فيديو — اختار فيديو من المعرض'); return; }
+    var box = $('#story-rec');
+    var prev = $('#srec-preview');
+    if (!box || !prev) return;
+    recReset();
+    box.hidden = false;
+    requestAnimationFrame(function () { box.classList.add('is-on'); });
+    $('#srec-review').hidden = true;
+    $('#srec-foot').hidden = false;
+    $('#srec-bar').hidden = true;
+    $('#srec-fill').style.width = '0%';
+    $('#srec-start').hidden = false;
+    $('#srec-stop').hidden = true;
+    $('#srec-hint').hidden = false;
+    $('#srec-time').textContent = '0:00 / 0:20';
+    prev.classList.remove('is-review');
+    prev.loop = false;
+    prev.muted = true;
+    prev.removeAttribute('src');
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } },
+        audio: { echoCancellation: true, noiseSuppression: true }
+      });
+    } catch (e) {
+      closeStoryRec();
+      toast('محتاج إذن الكاميرا والميكروفون عشان تسجّل');
+      return;
+    }
+    if (box.hidden) {   // he closed it while the browser was asking
+      stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { } });
+      return;
+    }
+    rec = { stream: stream, mr: null, chunks: [], startedAt: 0, tick: null, url: null, blob: null };
+    prev.srcObject = stream;
+    var p = prev.play();
+    if (p && p.catch) p.catch(function () { });
+  }
+
+  function storyRecStart() {
+    if (!rec || rec.mr) return;
+    var mime = recMimeType();
+    var opts = { videoBitsPerSecond: 1200000, audioBitsPerSecond: 64000 };
+    if (mime) opts.mimeType = mime;
+    var mr = null;
+    try { mr = new MediaRecorder(rec.stream, opts); } catch (e) {
+      try { mr = new MediaRecorder(rec.stream); } catch (e2) { mr = null; }
+    }
+    if (!mr) { toast('التسجيل مش شغال على الجهاز ده'); return; }
+    rec.mr = mr;
+    rec.chunks = [];
+    mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
+    mr.onstop = storyRecDone;
+    try { mr.start(); } catch (e) { toast('التسجيل مش شغال على الجهاز ده'); rec.mr = null; return; }
+    rec.startedAt = Date.now();
+    $('#srec-start').hidden = true;
+    $('#srec-stop').hidden = false;
+    $('#srec-bar').hidden = false;
+    $('#srec-hint').hidden = true;
+    rec.tick = setInterval(function () {
+      if (!rec) return;
+      var ms = Date.now() - rec.startedAt;
+      $('#srec-fill').style.width = Math.min(100, (ms / STORY_REC_MAX) * 100) + '%';
+      $('#srec-time').textContent = recClock(ms) + ' / 0:20';
+      if (ms >= STORY_REC_MAX) storyRecStop();
+    }, 120);
+  }
+
+  function storyRecStop() {
+    if (!rec || !rec.mr) return;
+    if (rec.tick) { clearInterval(rec.tick); rec.tick = null; }
+    try { rec.mr.stop(); } catch (e) { }
+  }
+
+  function storyRecDone() {
+    if (!rec) return;
+    var type = (rec.mr && rec.mr.mimeType) || 'video/webm';
+    var blob = new Blob(rec.chunks, { type: type });
+    if (rec.stream) {
+      rec.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { } });
+      rec.stream = null;
+    }
+    var prev = $('#srec-preview');
+    if (!blob.size) {
+      toast('التسجيل طلع فاضي — جرّب تاني');
+      closeStoryRec();
+      return;
+    }
+    rec.blob = blob;
+    if (rec.url) { try { URL.revokeObjectURL(rec.url); } catch (e) { } }
+    rec.url = URL.createObjectURL(blob);
+    if (prev) {
+      try { prev.pause(); } catch (e) { }
+      prev.srcObject = null;
+      prev.classList.add('is-review');
+      prev.muted = false;
+      prev.volume = 1;
+      prev.loop = true;
+      prev.src = rec.url;
+      var p = prev.play();
+      if (p && p.catch) p.catch(function () { });
+    }
+    $('#srec-foot').hidden = true;
+    $('#srec-bar').hidden = true;
+    $('#srec-review').hidden = false;
+    $('#srec-hint').hidden = true;
+    $('#srec-time').textContent = recClock((Date.now() - rec.startedAt)) + ' / 0:20';
+  }
+
+  function closeStoryRec() {
+    var box = $('#story-rec');
+    if (box && !box.hidden) {
+      box.classList.remove('is-on');
+      setTimeout(function () { box.hidden = true; }, 200);
+    }
+    var prev = $('#srec-preview');
+    if (prev) {
+      try { prev.pause(); } catch (e) { }
+      prev.srcObject = null;
+      prev.removeAttribute('src');
+      prev.classList.remove('is-review');
+      prev.loop = false;
+    }
+    recReset();
+  }
+
+  function storyRecPost() {
+    if (!rec || !rec.blob) return;
+    var blob = rec.blob;
+    closeStoryRec();
+    addStoryVideo(blob);
   }
 
   /* --------------------------------------------------------------- settings */
@@ -5974,8 +6230,7 @@
         var cell = e.target.closest('.scell');
         if (!cell) return;
         if (cell.dataset.add || (cell.classList.contains('scell--mine') && !cell.dataset.uid)) {
-          var input = $('#story-input');
-          if (input) input.click();
+          openStoryMenu();
           return;
         }
         if (cell.dataset.uid) openStories(cell.dataset.uid);
@@ -5989,6 +6244,24 @@
         if (f) await addStoryFile(f);
       });
     }
+    var storyVideoInput = $('#story-video-input');
+    if (storyVideoInput) {
+      storyVideoInput.addEventListener('change', async function () {
+        var f = this.files && this.files[0];
+        this.value = '';
+        if (f) await addStoryVideo(f);
+      });
+    }
+    var srecStart = $('#srec-start');
+    if (srecStart) srecStart.addEventListener('click', storyRecStart);
+    var srecStop = $('#srec-stop');
+    if (srecStop) srecStop.addEventListener('click', storyRecStop);
+    var srecClose = $('#srec-close');
+    if (srecClose) srecClose.addEventListener('click', closeStoryRec);
+    var srecPost = $('#srec-post');
+    if (srecPost) srecPost.addEventListener('click', storyRecPost);
+    var srecRetry = $('#srec-retry');
+    if (srecRetry) srecRetry.addEventListener('click', function () { startStoryRec(); });
     var svClose = $('#sv-close');
     if (svClose) svClose.addEventListener('click', closeStories);
     var svNext = $('#sv-next');
