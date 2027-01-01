@@ -3384,6 +3384,8 @@
     // leaving the feed stops the sound with it
     if (name !== 'feed') {
       $$('video').forEach(function (v) {
+        // a story video and the recorder's own preview are not feed videos
+        if (v.id === 'sv-video' || v.id === 'srec-preview') return;
         try { v.pause(); } catch (e) { }
         v.muted = true;
       });
@@ -4883,6 +4885,9 @@
       };
       vid.onloadedmetadata = stretch;
       vid.onended = function () { showStory(storyAt + 1); };
+      // the story's own sound: nothing else in the app may leave it silent
+      vid.onloadeddata = function () { vid.muted = false; vid.volume = 1; };
+      vid.oncanplay = function () { vid.muted = false; vid.volume = 1; if (vid.paused) { var r = vid.play(); if (r && r.catch) r.catch(function () { }); } };
       if (vid.readyState >= 1) stretch();
     } else {
       storyTimer = setTimeout(function () { showStory(storyAt + 1); }, STORY_MS);
