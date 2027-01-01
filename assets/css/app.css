@@ -230,11 +230,7 @@ h1, h2, h3, p { margin: 0; }
    logo and watch-on-YouTube button fall outside the visible area. */
 .yt-frame {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) scale(1.16);
-  height: 100%;
-  aspect-ratio: 16 / 9;
+  inset: 0;
 }
 .yt-frame iframe,
 .yt-frame > div {
@@ -244,6 +240,36 @@ h1, h2, h3, p { margin: 0; }
   height: 100% !important;
   border: 0 !important;
   pointer-events: none !important;
+}
+
+/* our own bands over the player's edge chrome (title strip, watch button) */
+.card__band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.card__band--top {
+  top: 0;
+  height: 128px;
+  background: linear-gradient(to bottom,
+    rgba(4, 6, 9, .97) 0%, rgba(4, 6, 9, .93) 46%, rgba(4, 6, 9, .62) 74%, rgba(4, 6, 9, 0) 100%);
+}
+.card__band--bottom {
+  bottom: 0;
+  height: 172px;
+  background: linear-gradient(to top,
+    rgba(4, 6, 9, .97) 0%, rgba(4, 6, 9, .92) 44%, rgba(4, 6, 9, .55) 74%, rgba(4, 6, 9, 0) 100%);
+}
+
+/* transparent layer that owns every touch on the video */
+.card__tap {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: transparent;
+  touch-action: pan-y;
 }
 
 /* caption block: bottom, reading from the right, clear of the action column */

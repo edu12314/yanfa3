@@ -247,6 +247,20 @@
     scrim.className = 'card__scrim';
     el.appendChild(scrim);
 
+    if (item.type === 'youtube') {
+      var bt = document.createElement('div');
+      bt.className = 'card__band card__band--top';
+      el.appendChild(bt);
+      var bb = document.createElement('div');
+      bb.className = 'card__band card__band--bottom';
+      el.appendChild(bb);
+    }
+
+    // transparent layer above the player: YouTube never receives a gesture
+    var tapLayer = document.createElement('div');
+    tapLayer.className = 'card__tap';
+    el.appendChild(tapLayer);
+
     var scrub = document.createElement('div');
     scrub.className = 'scrub';
     scrub.innerHTML = '<i></i><b></b>';
@@ -389,7 +403,7 @@
 
   function activate(card) {
     if (!card || card === activeCard) return;
-    if (activeCard) deactivate(activeCard);
+    if (activeCard) deactivate(activeCard, true);
     activeCard = card;
     card.classList.add('is-active');
     var playOv = card.querySelector('.card__play');
@@ -404,7 +418,10 @@
           card._player.playVideo();
         } catch (e) { }
       } else {
-        ensureYTLoaded(card);
+        clearTimeout(card._createT);
+        card._createT = setTimeout(function () {
+          if (activeCard === card && !card._player) ensureYTLoaded(card);
+        }, 300);
       }
     } else if (card._video) {
       card._video.muted = store.data.muted;
@@ -416,16 +433,21 @@
     startProgress();
   }
 
-  function deactivate(card) {
+  function deactivate(card, immediate) {
     if (!card) return;
     card.classList.remove('is-active');
+    clearTimeout(card._createT);
     if (card._item && card._item.type === 'youtube') {
       if (card._player) {
         try { card._player.pauseVideo(); } catch (e) { }
-        clearTimeout(card._destroyT);
-        card._destroyT = setTimeout(function () {
-          if (!card.classList.contains('is-active')) destroyYT(card);
-        }, 7000);
+        if (immediate) {
+          destroyYT(card);
+        } else {
+          clearTimeout(card._destroyT);
+          card._destroyT = setTimeout(function () {
+            if (!card.classList.contains('is-active')) destroyYT(card);
+          }, 7000);
+        }
       }
     } else if (card._video) {
       try { card._video.pause(); card._video.currentTime = 0; } catch (e) { }
@@ -613,7 +635,7 @@
         if (e.isIntersecting && e.intersectionRatio >= 0.6) {
           if (e.target.classList.contains('card')) activate(e.target);
         } else if (e.target === activeCard) {
-          deactivate(e.target);
+          deactivate(e.target, true);
           activeCard = null;
         }
       });
@@ -1073,7 +1095,7 @@
       }
 
       // tap on the video: one tap pauses / plays, two taps like
-      if (e.target.closest('.card__media') || e.target.closest('.card__scrim')) {
+      if (e.target.closest('.card__tap') || e.target.closest('.card__media') || e.target.closest('.card__scrim')) {
         if (tapTimer) {
           clearTimeout(tapTimer);
           tapTimer = null;
