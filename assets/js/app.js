@@ -613,16 +613,27 @@
 
   function isIdle(card) { return card.classList.contains('is-idle'); }
 
+  function dayKey() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1);
+    var day = String(d.getDate());
+    if (m.length < 2) m = '0' + m;
+    if (day.length < 2) day = '0' + day;
+    return String(d.getFullYear()) + m + day;
+  }
+
   function countViewFor(item) {
     if (!me || !item) return;
     var id = vkey(item);
     if (!id) return;
+    var day = dayKey();
+    var stamp = id + '_' + day;
     if (!store.data.viewed) store.data.viewed = {};
-    if (store.data.viewed[id]) return;
-    store.data.viewed[id] = true;
+    if (store.data.viewed[stamp]) return;
+    store.data.viewed[stamp] = true;
     store.save();
     if (fb && fb.ready && fb.addVideoView) {
-      fb.addVideoView(id, me.uid).catch(function () { });
+      fb.addVideoView(id, me.uid, day).catch(function () { });
     }
   }
 

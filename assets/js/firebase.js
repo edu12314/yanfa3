@@ -229,9 +229,10 @@ async function countFollowers(uid) {
 
 /* ---- one view document per person per video ---- */
 
-async function addVideoView(videoId, viewerUid) {
-  if (!db || !videoId || !viewerUid) return;
-  await setDoc(doc(db, 'videos', videoId, 'views', viewerUid), { at: serverTimestamp() });
+async function addVideoView(videoId, viewerUid, day) {
+  if (!db || !videoId || !viewerUid || !day) return;
+  // the rules want the id as uid_day and exactly these two fields
+  await setDoc(doc(db, 'videos', videoId, 'views', viewerUid + '_' + day), { uid: viewerUid, day: day });
 }
 
 async function countVideoViews(videoId) {
