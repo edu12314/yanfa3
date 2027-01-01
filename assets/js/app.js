@@ -2352,36 +2352,7 @@
     grid.hidden = false;
     empty.hidden = true;
 
-    items.forEach(function (item) {
-      var tile = document.createElement('button');
-      tile.type = 'button';
-      tile.className = 'tile';
-      tile.dataset.id = item.id;
-      var img = document.createElement('img');
-      img.alt = item.title;
-      img.loading = 'lazy';
-      img.src = item.poster || 'assets/icon-192.png';
-      var shade = document.createElement('span');
-      shade.className = 'tile__shade';
-      shade.textContent = item.title;
-      if (item.visibility === 'private') {
-        var lock = document.createElement('span');
-        lock.className = 'tile__private';
-        lock.innerHTML = '<svg class="icon"><use href="#i-lock"></use></svg>خاص';
-        tile.appendChild(lock);
-      }
-      var badge = document.createElement('span');
-      badge.className = 'tile__badge';
-      badge.textContent = catLabel(item.category);
-      var play = document.createElement('span');
-      play.className = 'tile__play';
-      play.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>';
-      tile.appendChild(img);
-      tile.appendChild(badge);
-      tile.appendChild(play);
-      tile.appendChild(shade);
-      grid.appendChild(tile);
-    });
+    items.forEach(function (item) { grid.appendChild(profileTile(item)); });
   }
 
   function openItem(id) {
@@ -4603,6 +4574,8 @@
     }
     var edit = $('#settings-edit');
     if (edit) edit.hidden = !signedIn;
+    var sin = $('#settings-signin');
+    if (sin) sin.hidden = signedIn || !(fb && fb.ready);
     var out = $('#set-signout');
     if (out) out.hidden = !signedIn;
 
@@ -4645,6 +4618,14 @@
     if (pback) pback.addEventListener('click', function () { showView('settings'); });
     var edit = $('#settings-edit');
     if (edit) edit.addEventListener('click', openEditSheet);
+    var sin = $('#settings-signin');
+    if (sin) sin.addEventListener('click', async function () {
+      sin.disabled = true;
+      var r = await fb.signIn();
+      sin.disabled = false;
+      if (r && r.redirect) toast('بنكمل تسجيل الدخول…');
+      else if (!r || !r.ok) toast('مش قادر أسجّل دخولك دلوقتي');
+    });
     var lang = $('#set-lang');
     if (lang) lang.addEventListener('click', toggleLang);
     var sound = $('#set-sound');
