@@ -3072,9 +3072,14 @@
   /* ---------------------------------------------------------------- accounts */
 
   function initFB() {
+    var started = false;
     function go() {
+      // the fallback timer below must never start this twice: a second start re-runs the
+      // auth callback and restarts whatever the person is in the middle of
+      if (started) return;
       fb = window.FB || null;
       if (!fb || !fb.ready) { renderAccount(); return; }
+      started = true;
       fb.onUser(function (u) {
         var was = me;
         // an anonymous session exists only so a view can be counted; it is not an account
@@ -6048,6 +6053,7 @@
   async function maybeOnboard() {
     if (!me || !fb || !fb.ready) return false;
     if (obActive) return true;          // already mid-flow: never restart it under the person
+    if (pageBackToOnboard) return true; // he is reading privacy or the terms from that flow
     var doc = null;
     try { doc = await fb.getProfile(me.uid); } catch (e) { doc = null; }
     var hasUsername = !!(doc && (doc.username || doc.usernameLower));
