@@ -1485,7 +1485,9 @@ function normalize(text, script = "ar") {
     else out += " ";                      // punctuation -> space, so "ك.ل.ب" splits cleanly
   }
   out = out.replace(/\s+/g, " ").trim();
-  out = out.replace(/([a-z\u0621-\u064A])\1+/g, "$1");   // احاااا -> احا , shiiit -> shit
+  out = out.replace(/([a-z\u0621-\u064A])\1\1+/g, "$1");   // احاااا -> احا , shiiit -> shit
+  // a doubled letter stays: "ass" keeps its ss, otherwise it collapses to "as"
+  // and every URL with a 4 and a 5 in it (9945 -> as) gets starred
   return out;
 }
 

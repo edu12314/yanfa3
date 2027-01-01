@@ -1425,40 +1425,73 @@
     shareSheetItem = null;
   }
 
+  // sharing the video itself, not just a link: the phone's own sheet can put the
+  // file straight into WhatsApp status or a chat, where the link alone only shows a card.
+  var SHARE_FILE_MAX = 60 * 1024 * 1024;
+
+  function shareFileName(item, type) {
+    var base = String(item.title || 'ينفع').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 48) || 'ينفع';
+    var ext = type.indexOf('webm') >= 0 ? 'webm' : (type.indexOf('quicktime') >= 0 ? 'mov' : 'mp4');
+    return base + '.' + ext;
+  }
+
+  async function fetchVideoFile(item) {
+    if (!item.src) throw new Error('no-src');
+    var res = await fetch(item.src, { mode: 'cors', credentials: 'omit' });
+    if (!res.ok) throw new Error('http-' + res.status);
+    var declared = Number(res.headers.get('content-length') || 0);
+    if (declared && declared > SHARE_FILE_MAX) throw new Error('too-big');
+    var blob = await res.blob();
+    if (!blob || !blob.size) throw new Error('empty');
+    if (blob.size > SHARE_FILE_MAX) throw new Error('too-big');
+    var type = (blob.type && blob.type.indexOf('video/') === 0) ? blob.type : 'video/mp4';
+    return new File([blob], shareFileName(item, type), { type: type });
+  }
+
+  function canShareFiles() {
+    if (!navigator.share || !navigator.canShare) return false;
+    try {
+      var probe = new File([new Blob(['x'], { type: 'video/mp4' })], 'x.mp4', { type: 'video/mp4' });
+      return !!navigator.canShare({ files: [probe] });
+    } catch (e) { return false; }
+  }
+
+  async function shareLinkOnly(item, link) {
+    var title = item.title || 'فيديو على ينفع';
+    if (navigator.share) {
+      try { await navigator.share({ title: title, text: title, url: link }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    copyLink(link);
+  }
+
   async function shareItem(item) {
     if (item.visibility === 'private') { toast('الفيديو ده على تليفونك بس — مش بيتشارك'); return; }
     var link = shareLink(item);
     if (!link) { toast('مش لاقي لينك للفيديو ده'); return; }
+    var title = item.title || 'فيديو على ينفع';
 
-    var blob = null;
-    try { blob = await buildShareCard(item); } catch (e) { blob = null; }
-
-    if (navigator.share) {
+    if (canShareFiles()) {
+      toast('بنجهز الفيديو للمشاركة...');
+      var file = null;
       try {
-        await navigator.share({ title: item.title || 'ينفع', text: (item.title || 'فيديو على ينفع'), url: link });
-        return;
+        file = await fetchVideoFile(item);
       } catch (e) {
-        if (e && e.name === 'AbortError') return;   // he closed the sheet himself
+        toast(e && e.message === 'too-big'
+          ? 'الفيديو كبير أوي ينزل كملف — بنشارك اللينك'
+          : 'مش قادر أجهز الفيديو كملف — بنشارك اللينك');
+      }
+      if (file) {
+        try {
+          await navigator.share({ files: [file], title: title, text: title + '\n' + link });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;   // he closed the phone's sheet
+        }
       }
     }
 
-    if (blob && navigator.canShare && navigator.share) {
-      var file = new File([blob], 'yanfa3-' + item.id + '.jpg', { type: 'image/jpeg' });
-      try {
-        if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: item.title, text: item.title + ' — ينفع' });
-          return;
-        }
-        await navigator.share({ title: item.title, text: item.title + ' — ينفع', url: link });
-        return;
-      } catch (e) { /* user cancelled or unsupported */ }
-    }
-
-    if (blob) {
-      showSharePreview(URL.createObjectURL(blob), item, link);
-      return;
-    }
-    copyLink(link);
+    await shareLinkOnly(item, link);
   }
 
   /* ---------------------------------------------------------------- upload */
