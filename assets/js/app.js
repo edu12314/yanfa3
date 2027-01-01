@@ -27,7 +27,8 @@
   var store = {
     data: {
       likes: {}, saves: {}, comments: {}, uploads: [],
-      muted: true, hintSeen: false, channel: 'Mohammed-Saad'
+      muted: true, hintSeen: false, introSeen: false, installDismissed: false, installSeen: false,
+      channel: 'Mohammed-Saad'
     },
     load: function () {
       try {
@@ -409,6 +410,7 @@
     var playOv = card.querySelector('.card__play');
     if (playOv) playOv.classList.remove('is-on');
     syncSound(card);
+    prefetchNext(card);
     var item = card._item;
 
     if (item.type === 'youtube') {
@@ -431,6 +433,17 @@
       }
     }
     startProgress();
+  }
+
+  function prefetchNext(card) {
+    var i = list.indexOf(card._item);
+    if (i < 0 || i + 1 >= list.length) return;
+    var next = list[i + 1];
+    if (!next || !next.poster || next._prefetched) return;
+    next._prefetched = true;
+    var img = new Image();
+    img.decoding = 'async';
+    img.src = next.poster;
   }
 
   function deactivate(card, immediate) {
@@ -663,6 +676,22 @@
     el.className = 'endcard';
     var total = list.length;
     var catName = activeCat === 'all' ? null : catLabel(activeCat);
+
+    if (!total) {
+      el.innerHTML =
+        '<div class="endcard__inner">' +
+        '<div class="endcard__mark">' + STAR + '</div>' +
+        '<h2>مفيش فيديوهات هنا لسه</h2>' +
+        '<p>' + (catName
+          ? 'قسم ' + catName + ' فاضي دلوقتي. جرّب قسم تاني، أو ارفع أول فيديو فيه من جهازك.'
+          : 'القائمة فاضية. ارفع فيديو من جهازك، أو ضيف لينكات من ملف الفيد.') +
+        '</p>' +
+        '<div class="endcard__actions">' +
+        '<button class="btn btn--primary" data-end="upload" type="button">ارفع فيديو</button>' +
+        '<button class="btn btn--ghost" data-end="all" type="button">شوف كل الأقسام</button>' +
+        '</div></div>';
+      return el;
+    }
     el.innerHTML =
       '<div class="endcard__inner">' +
       '<div class="endcard__mark">' + STAR + '</div>' +
@@ -1009,12 +1038,154 @@
     renderFeed(id);
   }
 
+  /* ----------------------------------------------------------------- search */
+
+  function norm(t) {
+    return (t || '').toString().toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^\p{L}\p{N} ]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function haystack(item) {
+    return norm([item.title, item.channel, (item.tags || []).join(' '), catLabel(item.category)].join(' '));
+  }
+
+  function renderSearch() {
+    var input = $('#search-input');
+    var q = norm(input.value);
+    var box = $('#search-results');
+    var empty = $('#search-empty');
+    var hint = $('#search-hint');
+    $('#search-clear').hidden = !input.value;
+
+    box.innerHTML = '';
+
+    if (!q) {
+      hint.hidden = false;
+      empty.hidden = true;
+      return;
+    }
+
+    var hits = allItems().filter(function (item) {
+      return haystack(item).indexOf(q) !== -1;
+    });
+
+    hint.hidden = true;
+
+    if (!hits.length) {
+      empty.hidden = false;
+      $('#search-empty-text').textContent = 'مفيش حاجة فيها "' + input.value.trim() + '". جرّب كلمة تانية، أو شوف الأقسام من فوق.';
+      return;
+    }
+
+    empty.hidden = true;
+
+    hits.forEach(function (item) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'res';
+      row.dataset.id = item.id;
+
+      var img = document.createElement('img');
+      img.className = 'res__thumb';
+      img.loading = 'lazy';
+      img.alt = '';
+      img.src = item.poster || 'assets/icon.svg';
+
+      var body = document.createElement('div');
+      body.className = 'res__body';
+      var title = document.createElement('span');
+      title.className = 'res__title';
+      title.textContent = item.title;
+      var meta = document.createElement('span');
+      meta.className = 'res__meta';
+      var cat = document.createElement('span');
+      cat.className = 'res__cat';
+      cat.textContent = catLabel(item.category);
+      var dot = document.createElement('i');
+      var chan = document.createElement('span');
+      chan.setAttribute('dir', 'auto');
+      chan.textContent = '@' + item.channel;
+      meta.appendChild(cat);
+      meta.appendChild(dot);
+      meta.appendChild(chan);
+      body.appendChild(title);
+      body.appendChild(meta);
+
+      row.appendChild(img);
+      row.appendChild(body);
+      box.appendChild(row);
+    });
+  }
+
+  /* -------------------------------------------------------------- first run */
+
+  function showIntro() {
+    var el = $('#intro');
+    el.hidden = false;
+    el.classList.remove('is-out');
+  }
+
+  function closeIntro() {
+    var el = $('#intro');
+    el.classList.add('is-out');
+    store.data.introSeen = true;
+    store.save();
+    setTimeout(function () { el.hidden = true; }, 360);
+    setTimeout(maybeOfferInstall, 1200);
+  }
+
+  /* ---------------------------------------------------------------- install */
+
+  var deferredPrompt = null;
+
+  function maybeOfferInstall() {
+    if (store.data.installDismissed || store.data.installSeen) return;
+    var el = $('#install');
+    if (!el || !el.hidden) return;
+
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var standalone = window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if (standalone) return;
+
+    if (deferredPrompt) {
+      $('#install-text').textContent = 'تفتحه من الشاشة الرئيسية زي أي تطبيق.';
+      $('#install-btn').hidden = false;
+      el.hidden = false;
+      store.data.installSeen = true;
+      store.save();
+    } else if (isIOS) {
+      $('#install-text').innerHTML = '<svg class="icon"><use href="#i-share-ios"></use></svg>دوس على المشاركة تحت، وبعدها "أضف إلى الشاشة الرئيسية".';
+      $('#install-btn').hidden = true;
+      el.hidden = false;
+      store.data.installSeen = true;
+      store.save();
+    }
+  }
+
+  function dismissInstall() {
+    store.data.installDismissed = true;
+    store.save();
+    var el = $('#install');
+    el.classList.add('is-out');
+    setTimeout(function () { el.hidden = true; }, 260);
+  }
+
   /* ----------------------------------------------------------------- views */
 
   var currentView = 'feed';
 
   function showView(name) {
     currentView = name;
+    var introEl = $('#intro');
+    if (name !== 'feed' && introEl && !introEl.hidden) closeIntro();
     $$('.view').forEach(function (v) {
       v.classList.toggle('is-active', v.id === 'view-' + name);
     });
@@ -1025,6 +1196,10 @@
       history.replaceState(null, '', '#' + name);
     }
     if (name === 'profile') renderProfile();
+    if (name === 'search') {
+      renderSearch();
+      setTimeout(function () { var i = $('#search-input'); if (i) i.focus(); }, 260);
+    }
     if (name === 'feed') {
       var feedEl = $('#feed');
       if (!activeCard && feedEl) {
@@ -1036,13 +1211,45 @@
 
   function route() {
     var h = (location.hash || '#feed').replace('#', '').split('/')[0];
-    if (['feed', 'upload', 'profile'].indexOf(h) === -1) h = 'feed';
+    if (['feed', 'upload', 'profile', 'search'].indexOf(h) === -1) h = 'feed';
     showView(h);
   }
 
   /* ---------------------------------------------------------------- wiring */
 
   function wire() {
+    // search
+    $('#btn-search').addEventListener('click', function () { showView('search'); });
+    $('#search-back').addEventListener('click', function () { showView('feed'); });
+    $('#search-input').addEventListener('input', renderSearch);
+    $('#search-clear').addEventListener('click', function () {
+      $('#search-input').value = '';
+      renderSearch();
+      $('#search-input').focus();
+    });
+    $('#search-results').addEventListener('click', function (e) {
+      var row = e.target.closest('.res');
+      if (!row) return;
+      openItem(row.dataset.id);
+    });
+
+    // first run + install
+    $('#intro-start').addEventListener('click', closeIntro);
+    $('#install-btn').addEventListener('click', function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt = null;
+      }
+      dismissInstall();
+    });
+    $('#install-close').addEventListener('click', dismissInstall);
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (store.data.introSeen) maybeOfferInstall();
+    });
+    window.addEventListener('appinstalled', function () { dismissInstall(); });
+
     // category tabs
     $('#cats').addEventListener('click', function (e) {
       var b = e.target.closest('.cat');
@@ -1055,8 +1262,11 @@
     feedEl.addEventListener('click', function (e) {
       var endBtn = e.target.closest('[data-end]');
       if (endBtn) {
-        if (endBtn.dataset.end === 'top') { feedEl.scrollTo({ top: 0, behavior: 'smooth' }); }
-        else { showView('profile'); }
+        var act2 = endBtn.dataset.end;
+        if (act2 === 'top') feedEl.scrollTo({ top: 0, behavior: 'smooth' });
+        else if (act2 === 'upload') showView('upload');
+        else if (act2 === 'all') { activeCat = 'all'; renderCats(); renderFeed(); }
+        else showView('profile');
         return;
       }
       var card = e.target.closest('.card');
@@ -1235,6 +1445,14 @@
 
     // preload the YouTube API only when a YouTube card first needs it
     loadYT();
+
+    if (!store.data.introSeen) showIntro();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () { });
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

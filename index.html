@@ -33,6 +33,10 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.8 4.6 4.4L19 7.6"/></symbol>
   <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.2" y="5.2" width="17.6" height="13.6" rx="2.4"/><path d="M8 5.2v13.6M16 5.2v13.6M3.2 12h17.6"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a3.9 3.9 0 0 0 5.5 0l2.6-2.6a3.9 3.9 0 0 0-5.5-5.5l-1 1"/><path d="M13.5 10.5a3.9 3.9 0 0 0-5.5 0l-2.6 2.6a3.9 3.9 0 0 0 5.5 5.5l1-1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.2 4.2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5 16 12l-7 7"/></symbol>
+  <symbol id="i-share-ios" viewBox="0 0 24 24"><path d="M12 15V4M8.5 7.5 12 4l3.5 3.5"/><path d="M6 12v7a1.6 1.6 0 0 0 1.6 1.6h8.8A1.6 1.6 0 0 0 18 19v-7"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.2V6.4l9-1.9v10.6"/><circle cx="6.8" cy="17.4" r="2.3"/><circle cx="15.8" cy="15.4" r="2.3"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.2h5V7M7 7l.8 12.2h8.4L17 7"/></symbol>
 </svg>
@@ -55,9 +59,14 @@
           </span>
           <span class="brand__name">ينفع</span>
         </a>
-        <button class="topbar__btn" id="btn-sound" type="button" aria-label="الصوت">
-          <svg class="icon"><use href="#i-mute" id="sound-use"></use></svg>
-        </button>
+        <div class="topbar__actions">
+          <button class="topbar__btn" id="btn-search" type="button" aria-label="بحث">
+            <svg class="icon"><use href="#i-search"></use></svg>
+          </button>
+          <button class="topbar__btn" id="btn-sound" type="button" aria-label="الصوت">
+            <svg class="icon"><use href="#i-mute" id="sound-use"></use></svg>
+          </button>
+        </div>
       </div>
       <nav class="cats" id="cats" aria-label="الأقسام"></nav>
     </header>
@@ -67,6 +76,32 @@
     <div class="swipe-hint" id="swipe-hint">
       <svg class="icon"><use href="#i-up"></use></svg>
       <span>اسحب لفوق للفيديو اللي بعده</span>
+    </div>
+  </section>
+
+
+  <!-- ============ SEARCH ============ -->
+  <section class="view view--page view--search" id="view-search" aria-label="بحث">
+    <header class="searchbar">
+      <button class="searchbar__back" id="search-back" type="button" aria-label="رجوع">
+        <svg class="icon"><use href="#i-back"></use></svg>
+      </button>
+      <div class="searchbar__field">
+        <svg class="icon"><use href="#i-search"></use></svg>
+        <input id="search-input" type="search" placeholder="دوّر على فيديو، قناة، أو موضوع" autocomplete="off" enterkeyhint="search">
+        <button class="searchbar__clear" id="search-clear" type="button" aria-label="مسح" hidden>
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+    </header>
+    <div class="page-body page-body--flush">
+      <p class="search-hint" id="search-hint">اكتب كلمة: قرآن، علم، مهارات، أو اسم قناة.</p>
+      <div class="results" id="search-results"></div>
+      <div class="empty" id="search-empty" hidden>
+        <svg class="icon"><use href="#i-search"></use></svg>
+        <b>مفيش نتايج</b>
+        <span id="search-empty-text">جرّب كلمة تانية، أو شوف الأقسام من فوق.</span>
+      </div>
     </div>
   </section>
 
@@ -183,6 +218,38 @@
       <button class="btn btn--primary btn--sm" type="submit">إرسال</button>
     </form>
   </section>
+
+
+  <!-- ============ FIRST RUN ============ -->
+  <div class="intro" id="intro" hidden>
+    <div class="intro__inner">
+      <div class="intro__mark">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+            <rect x="7.6" y="7.6" width="16.8" height="16.8" rx="1.6"/>
+            <rect x="7.6" y="7.6" width="16.8" height="16.8" rx="1.6" transform="rotate(45 16 16)"/>
+          </g>
+          <circle cx="16" cy="16" r="1.9" fill="currentColor"/>
+        </svg>
+      </div>
+      <h1>ينفع</h1>
+      <p>فيديوهات قصيرة لمحتوى ينفعك: قرآن وذكر، علم، مهارات، لغات، صحة، وطبخ.</p>
+      <p class="intro__not">مش سكرول بلا آخر. كل فيديو له فايدة، ولما تخلص هتعرف إنك خلصت.</p>
+      <button class="btn btn--primary" id="intro-start" type="button">يلا نبدأ</button>
+    </div>
+  </div>
+
+  <!-- ============ INSTALL ============ -->
+  <div class="install" id="install" hidden>
+    <div class="install__body">
+      <b>ثبّت ينفع على جهازك</b>
+      <span id="install-text">تفتحه من الشاشة الرئيسية زي أي تطبيق.</span>
+    </div>
+    <button class="install__btn" id="install-btn" type="button">تثبيت</button>
+    <button class="install__close" id="install-close" type="button" aria-label="إغلاق">
+      <svg class="icon"><use href="#i-close"></use></svg>
+    </button>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
