@@ -2188,23 +2188,28 @@
     if (!box || !img || !stage) { onDone(''); return; }
     var url = URL.createObjectURL(file);
     img.onload = function () {
-      var frame = stage.querySelector('.crop__frame');
-      var side = frame ? frame.getBoundingClientRect().width : Math.min(stage.clientWidth, stage.clientHeight);
-      var cover = Math.max(side / img.naturalWidth, side / img.naturalHeight);
-      cropState = {
-        side: side,
-        base: cover,
-        scale: 1,
-        x: 0,
-        y: 0,
-        w: img.naturalWidth,
-        h: img.naturalHeight,
-        url: url
-      };
-      zoom.value = '1';
-      paintCrop();
+      // the square has no size while the screen is hidden, so show it first, then measure
       box.hidden = false;
       document.documentElement.classList.add('cropping');
+      requestAnimationFrame(function () {
+        var frame = stage.querySelector('.crop__frame');
+        var side = frame ? frame.getBoundingClientRect().width : Math.min(stage.clientWidth, stage.clientHeight);
+        if (!side) side = Math.min(window.innerWidth * 0.82, 340);
+        var cover = Math.max(side / img.naturalWidth, side / img.naturalHeight);
+        cropState = {
+          side: side,
+          base: cover,
+          scale: 1,
+          x: 0,
+          y: 0,
+          w: img.naturalWidth,
+          h: img.naturalHeight,
+          url: url,
+          done: (cropState && cropState.done) || null
+        };
+        zoom.value = '1';
+        paintCrop();
+      });
     };
     img.onerror = function () {
       try { URL.revokeObjectURL(url); } catch (e) { }
