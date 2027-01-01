@@ -94,16 +94,6 @@
         tx.onerror = function () { reject(tx.error); };
       });
     },
-    del: async function (id) {
-      var d = await this.open();
-      if (!d) return;
-      return new Promise(function (resolve) {
-        var tx = d.transaction('clips', 'readwrite');
-        tx.objectStore('clips').delete(id);
-        tx.oncomplete = function () { resolve(true); };
-        tx.onerror = function () { resolve(false); };
-      });
-    }
   };
 
   /* ------------------------------------------------------------------ utils */
@@ -1102,7 +1092,8 @@
   async function publish() {
     if (!pending) { toast('اختار فيديو الأول'); return; }
 
-    if (fb && fb.ready && !me) {
+    // a publishing token is itself the authorisation; without one the account is
+    if (fb && fb.ready && !me && !ghToken()) {
       toast('سجّل دخولك الأول عشان ننشر باسمك');
       var r = await fb.signIn();
       if (!r || !r.ok) { if (r && r.redirect) toast('بنكمل تسجيل الدخول…'); return; }
@@ -1127,55 +1118,87 @@
       ts: Date.now()
     };
 
-    $('#btn-publish').disabled = true;
+    var btn = $('#btn-publish');
+    var originalLabel = btn.textContent;
+    btn.disabled = true;
 
-    // shared copy first: the moment the bucket is live this starts working
-    var shared = false;
-    if (fb && fb.ready && me && fb.hasStorage) {
+    var src = '';
+    var tok = ghToken();
+
+    if (tok) {
       try {
-        var url = await fb.uploadVideo(pending.file, me.uid, id);
-        await fb.addVideo({
-          authorId: me.uid,
-          authorName: me.displayName || (me.email || '').split('@')[0],
-          title: title,
-          src: url,
-          poster: rec.poster || '',
-          category: cat,
-          likesCount: 0,
-          commentCount: 0
+        src = await ghUpload(tok, pending.file, id, function (p) {
+          btn.textContent = 'برفع على جيتهاب ' + p + '%';
         });
-        shared = true;
       } catch (e) {
-        shared = false;
+        var msg = e && e.message;
+        btn.textContent = originalLabel;
+        btn.disabled = false;
+        if (msg === 'token') { toast('التوكن مرفوض أو منتهي — امسحه وحط واحد جديد'); return; }
+        if (msg === 'forbidden') { toast('التوكن مفيهوش صلاحية الكتابة على الريبو'); return; }
+        toast('الرفع على جيتهاب فشل — الفيديو هيتحفظ على جهازك');
       }
     }
+    btn.textContent = originalLabel;
 
-    try {
-      await DB.put(rec);
-    } catch (e) {
-      if (!shared) {
-        $('#btn-publish').disabled = false;
+    // no token, or the repo refused: fall back to the account's own storage
+    if (!src && fb && fb.ready && me && fb.hasStorage) {
+      try { src = await fb.uploadVideo(pending.file, me.uid, id); } catch (e) { src = ''; }
+    }
+
+    var shared = false;
+    if (src) {
+      shared = true;
+      if (fb && fb.ready && me) {
+        try {
+          await fb.addVideo({
+            authorId: me.uid,
+            authorName: me.displayName || (me.email || '').split('@')[0],
+            title: title,
+            src: src,
+            poster: rec.poster || '',
+            category: cat,
+            likesCount: 0,
+            commentCount: 0
+          });
+        } catch (e) { /* the file is up; the record is best effort */ }
+      }
+      store.data.uploads.unshift({
+        id: id, title: title, channel: channel, category: cat,
+        duration: rec.duration, ts: rec.ts, src: src
+      });
+      store.data.channel = channel;
+      store.save();
+      uploadItems.unshift({
+        id: id, type: 'file', src: src, poster: rec.poster || '',
+        title: title, channel: channel, avatar: initial(channel),
+        category: cat, audio: 'الصوت الأصلي — ' + channel,
+        tags: [], comments: [], origin: 'shared'
+      });
+    } else {
+      try {
+        await DB.put(rec);
+      } catch (e) {
+        btn.disabled = false;
         toast('مش قادر أحفظ الفيديو على الجهاز');
         return;
       }
+      store.data.uploads.unshift({
+        id: id, title: title, channel: channel, category: cat,
+        duration: rec.duration, ts: rec.ts
+      });
+      store.data.channel = channel;
+      store.save();
+      await hydrateUploads();
     }
-
-    store.data.uploads.unshift({
-      id: id, title: title, channel: channel, category: cat,
-      duration: rec.duration, ts: rec.ts
-    });
-    store.data.channel = channel;
-    store.save();
-    await hydrateUploads();
 
     resetEditor();
     activeCat = 'all';
     renderCats();
     showView('feed');
     renderFeed(id);
-    if (shared) { loadRemote(); toast('الفيديو اتنشر'); }
-    else if (me) toast('الفيديو محفوظ على جهازك — الرفع العام لسه مش متاح');
-    else toast('الفيديو اتنشر في الفيد');
+    if (shared) { loadRemote(); toast('الفيديو اتنشر وظهر في الفيد'); }
+    else toast('الفيديو محفوظ على جهازك');
   }
 
   async function hydrateUploads() {
@@ -1200,20 +1223,6 @@
         comments: []
       });
     });
-  }
-
-  async function deleteUpload(id) {
-    if (!confirm('تحذف الفيديو ده من جهازك؟')) return;
-    await DB.del(id);
-    store.data.uploads = store.data.uploads.filter(function (u) { return u.id !== id; });
-    delete store.data.likes[id];
-    delete store.data.saves[id];
-    delete store.data.comments[id];
-    store.save();
-    await hydrateUploads();
-    renderProfile();
-    renderFeed();
-    toast('الفيديو اتحذف');
   }
 
   /* ---------------------------------------------------------------- profile */
@@ -1272,17 +1281,6 @@
       tile.appendChild(badge);
       tile.appendChild(play);
       tile.appendChild(shade);
-      if (profileTab === 'uploads') {
-        var del = document.createElement('span');
-        del.className = 'tile__play';
-        del.style.insetInlineEnd = 'auto';
-        del.style.insetInlineStart = 'auto';
-        del.style.top = '34px';
-        del.style.insetInlineStart = '6px';
-        del.innerHTML = '<svg class="icon"><use href="#i-trash"></use></svg>';
-        del.addEventListener('click', function (e) { e.stopPropagation(); deleteUpload(item.id); });
-        tile.appendChild(del);
-      }
       grid.appendChild(tile);
     });
   }
@@ -1519,6 +1517,130 @@
     }
   }
 
+  /* ------------------------------------------------------- publishing key */
+
+  var GH_KEY = 'yanfa3.gh';
+  var GH_REPO = 'edu12314/public-videos';
+
+  function ghToken() {
+    try {
+      var raw = localStorage.getItem(GH_KEY);
+      if (!raw) return '';
+      var o = JSON.parse(raw);
+      return (o && o.token) ? o.token : '';
+    } catch (e) { return ''; }
+  }
+
+  function ghSetToken(t) {
+    try { localStorage.setItem(GH_KEY, JSON.stringify({ token: t, at: Date.now() })); } catch (e) { }
+  }
+
+  function ghClearToken() {
+    try { localStorage.removeItem(GH_KEY); } catch (e) { }
+  }
+
+  function ghMask(t) {
+    if (!t) return '';
+    return '••••••••••' + t.slice(-4);
+  }
+
+  function renderGh() {
+    var box = $('#gh');
+    if (!box) return;
+    var tok = ghToken();
+    box.innerHTML = '';
+
+    var head = document.createElement('div');
+    head.className = 'gh__head';
+    head.innerHTML = '<span>النشر على جيتهاب</span><span class="gh__state' + (tok ? ' is-on' : '') + '"></span>';
+    var st = head.querySelector('.gh__state');
+    st.setAttribute('dir', 'ltr');
+    st.textContent = tok ? 'متسجل  ' + ghMask(tok) : 'مش متسجل';
+    box.appendChild(head);
+
+    if (tok) {
+      var row = document.createElement('div');
+      row.className = 'gh__row';
+      row.innerHTML = '<button class="gh__btn is-quiet" id="gh-change" type="button">تغيير</button>' +
+        '<button class="gh__btn is-quiet" id="gh-clear" type="button">امسح</button>';
+      row.querySelector('#gh-clear').addEventListener('click', function () {
+        ghClearToken();
+        renderGh();
+        toast('التوكن اتشال من الجهاز');
+      });
+      row.querySelector('#gh-change').addEventListener('click', function () {
+        ghClearToken();
+        renderGh();
+      });
+      box.appendChild(row);
+      var note = document.createElement('p');
+      note.className = 'gh__note';
+      note.textContent = 'التوكن على الجهاز ده بس. الرفع بيتم باسم حسابك، ومفيش أي حاجة بتتمسح من التطبيق.';
+      box.appendChild(note);
+      return;
+    }
+
+    var form = document.createElement('div');
+    form.className = 'gh__row';
+    form.innerHTML = '<input id="gh-input" type="password" placeholder="ghp_…" autocomplete="off" spellcheck="false">' +
+      '<button class="gh__btn" id="gh-save" type="button">حفظ</button>';
+    form.querySelector('#gh-save').addEventListener('click', function () {
+      var v = (form.querySelector('#gh-input').value || '').trim();
+      if (v.length < 20) { toast('التوكن قصير — انسخه كامل'); return; }
+      ghSetToken(v);
+      renderGh();
+      toast('اتحفظ على الجهاز');
+    });
+    box.appendChild(form);
+
+    var n2 = document.createElement('p');
+    n2.className = 'gh__note';
+    n2.textContent = 'اختياري. لو حطيت توكن جيتهاب، الفيديوهات اللي تنشرها تترفع على ريبو public-videos وتظهر لكل الناس. من غير توكن، الفيديو يفضل على جهازك.';
+    box.appendChild(n2);
+  }
+
+  function fileToBase64(file, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onprogress = function (e) {
+        if (onProgress && e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+      reader.onload = function () {
+        var s = String(reader.result || '');
+        var i = s.indexOf(',');
+        resolve(i >= 0 ? s.slice(i + 1) : s);
+      };
+      reader.onerror = function () { reject(new Error('read')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function ghUpload(token, file, id, onProgress) {
+    var b64 = await fileToBase64(file, onProgress);
+    if (onProgress) onProgress(100);
+    var path = 'videos/' + id + '.mp4';
+    var res = await fetch('https://api.github.com/repos/' + GH_REPO + '/contents/' + path, {
+      method: 'PUT',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: 'yanfa3: publish ' + id,
+        content: b64,
+        branch: 'main'
+      })
+    });
+    if (res.status === 401) throw new Error('token');
+    if (res.status === 403) throw new Error('forbidden');
+    if (res.status === 422) throw new Error('exists');
+    if (!res.ok) throw new Error('http' + res.status);
+    var data = await res.json();
+    return (data && data.content && data.content.download_url) ||
+      ('https://raw.githubusercontent.com/' + GH_REPO + '/main/' + path);
+  }
+
   /* ---------------------------------------------------------------- accounts */
 
   function initFB() {
@@ -1572,6 +1694,7 @@
   function renderAccount() {
     var box = $('#account');
     if (!box) return;
+    renderGh();
     box.innerHTML = '';
 
     if (me) {
