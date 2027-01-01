@@ -5049,6 +5049,7 @@
   /* ------------------------------------------------------------ first open */
 
   var obStep = 1;
+  var obActive = false;
   var obUsername = '';
   var obName = '';
   var obPhoto = null;
@@ -5058,6 +5059,7 @@
     var box = $('#onboard');
     if (!box) return;
     box.hidden = false;
+    obActive = true;
     document.documentElement.classList.add('onboarding');
     $$('#onboard .onboard__step').forEach(function (el) {
       el.hidden = Number(el.dataset.step) !== step;
@@ -5071,6 +5073,7 @@
   function obClose() {
     var box = $('#onboard');
     if (box) box.hidden = true;
+    obActive = false;
     document.documentElement.classList.remove('onboarding');
   }
 
@@ -5131,6 +5134,7 @@
 
   async function obFinish() {
     if (!me) return;
+    if (!obUsername) { obShow(3); return; }   // the username is the one thing that cannot be skipped
     var name = obName || myName() || obUsername;
     var payload = {
       name: name,
@@ -5163,6 +5167,7 @@
 
   async function maybeOnboard() {
     if (!me || !fb || !fb.ready) return false;
+    if (obActive) return true;          // already mid-flow: never restart it under the person
     var doc = null;
     try { doc = await fb.getProfile(me.uid); } catch (e) { doc = null; }
     var hasUsername = !!(doc && (doc.username || doc.usernameLower));
