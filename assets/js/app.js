@@ -4450,7 +4450,10 @@
     var nm = $('#settings-name');
     if (nm) { nm.textContent = name; nm.setAttribute('dir', 'auto'); }
     var hd = $('#settings-handle');
-    if (hd) { var h = signedIn ? meHandle() : ''; hd.textContent = h ? '@' + h : 'مش داخل بحساب'; }
+    if (hd) {
+      var h = signedIn ? meHandle() : '';
+      hd.textContent = signedIn ? (h ? '@' + h : 'من غير يوزر') : 'مش داخل بحساب';
+    }
     var edit = $('#settings-edit');
     if (edit) edit.hidden = !signedIn;
     var out = $('#set-signout');
