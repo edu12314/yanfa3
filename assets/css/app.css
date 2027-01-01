@@ -3396,12 +3396,14 @@ html.is-hidden body::after { animation-play-state: paused; }
 /* one em, so the check always matches the height of the name it sits next to; the tick is
    a real stroked check on a seal, drawn as vector paths so it stays crisp at any scale */
 .vbadge {
-  width: 1em;
-  height: 1em;
+  /* a touch smaller than the cap height, snug against the last letter and centred on the
+     caps rather than on the full line box, so it reads as part of the name */
+  width: 0.84em;
+  height: 0.84em;
   flex: 0 0 auto;
   display: inline-block;
-  vertical-align: -0.14em;
-  margin-inline-start: 0.32em;
+  vertical-align: -0.05em;
+  margin-inline-start: 0.16em;
   overflow: visible;
   shape-rendering: geometricPrecision;
 }
@@ -3419,8 +3421,8 @@ html[data-theme="sand"] .vbadge__seal,
 html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
 .vbadge-wrap { display: inline-flex; align-items: center; }
 /* the name rows keep the check on the same baseline as the text */
-#profile-name .vbadge { width: 1em; height: 1em; vertical-align: -0.14em; }
-.cmt__name .vbadge { width: 1.1em; height: 1.1em; }
-.crow__name .vbadge { width: 1.05em; height: 1.05em; }
-.card__channel .vbadge { width: 1.05em; height: 1.05em; }
+#profile-name .vbadge { width: 0.86em; height: 0.86em; vertical-align: -0.05em; }
+.cmt__name .vbadge { width: 0.9em; height: 0.9em; vertical-align: -0.04em; }
+.crow__name .vbadge { width: 0.88em; height: 0.88em; vertical-align: -0.05em; }
+.card__channel .vbadge { width: 0.88em; height: 0.88em; vertical-align: -0.05em; }
 .profile__actions .btn.is-on { border-color: #1d9bf0; color: #1d9bf0; }
