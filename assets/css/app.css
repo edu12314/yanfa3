@@ -1293,6 +1293,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .intro__mark { width: 62px; height: 62px; color: var(--gold); margin-bottom: 2px; }
 .intro__mark svg { width: 62px; height: 62px; }
+.intro__logo { display: block; height: 62px; width: auto; }
 .intro h1 {
   font-family: 'Noto Kufi Arabic', 'Cairo', sans-serif;
   font-size: 30px;
