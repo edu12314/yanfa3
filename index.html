@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#0A0F0D">
+<title>ينفع — فيديوهات تنفعك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="mark">ينفع</span></div>
+  <nav class="tabs">
+    <button class="tab is-on" data-cat="all">لك</button>
+    <button class="tab" data-cat="دين">دين</button>
+    <button class="tab" data-cat="علم">علم</button>
+    <button class="tab" data-cat="مهارات">مهارات</button>
+  </nav>
+</header>
+
+<main id="feed" class="feed"></main>
+
+<div class="hint" id="unmute">اضغط للصوت</div>
+
+<section class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-in">
+    <div class="sheet-head"><span id="cCount">التعليقات</span><button id="cClose">×</button></div>
+    <div class="sheet-body" id="cBody"></div>
+    <form class="sheet-form" id="cForm"><input id="cInput" placeholder="اكتب تعليق…" autocomplete="off"><button>نشر</button></form>
+  </div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
