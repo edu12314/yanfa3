@@ -92,7 +92,7 @@ h1, h2, h3, p { margin: 0; }
   inset: 0 0 auto 0;
   z-index: 30;
   padding: calc(var(--safe-top) + 10px) 14px 10px;
-  background: linear-gradient(to bottom, rgba(4, 6, 9, .74), rgba(4, 6, 9, .28) 58%, transparent);
+  background: linear-gradient(to bottom, var(--bar-fade, rgba(4, 6, 9, .74)), transparent 72%);
   pointer-events: none;
 }
 .topbar > * { pointer-events: auto; }
@@ -624,7 +624,7 @@ h1, h2, h3, p { margin: 0; }
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: center;
-  background: linear-gradient(to top, rgba(6, 8, 11, .97), rgba(6, 8, 11, .80));
+  background: var(--bar, rgba(6, 8, 11, .96));
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-top: 1px solid var(--line-2);
@@ -647,11 +647,11 @@ h1, h2, h3, p { margin: 0; }
   width: 44px; height: 30px;
   display: grid; place-items: center;
   border-radius: 9px;
-  color: #1a1204;
+  color: var(--ink);
   background: linear-gradient(150deg, var(--gold), var(--gold-2));
   box-shadow: 0 6px 18px rgba(217, 178, 95, .22);
 }
-.tab__fab .icon { width: 20px; height: 20px; stroke-width: 2.4; color: #1a1204; }
+.tab__fab .icon { width: 20px; height: 20px; stroke-width: 2.4; color: inherit; }
 .tab--raise:active .tab__fab { transform: scale(.95); }
 
 /* ---------------------------------------------------------------- pages */
@@ -2780,6 +2780,7 @@ html[data-theme="night"] {
   --gold: #d9b25f; --gold-2: #c1973f; --gold-soft: rgba(217, 178, 95, .14);
   --jade: #2fb08c;
   --line: rgba(245, 241, 232, .10); --line-2: rgba(245, 241, 232, .06);
+  --bar: rgba(10, 13, 17, .96); --bar-fade: rgba(6, 8, 11, .74);
 }
 html[data-theme="ivory"] {
   color-scheme: light;
@@ -2788,6 +2789,7 @@ html[data-theme="ivory"] {
   --gold: #a8791f; --gold-2: #8d6417; --gold-soft: rgba(168, 121, 31, .13);
   --jade: #1c7f66;
   --line: rgba(23, 26, 29, .14); --line-2: rgba(23, 26, 29, .07);
+  --bar: rgba(247, 242, 231, .96); --bar-fade: rgba(247, 242, 231, .86);
 }
 html[data-theme="midnight"] {
   color-scheme: dark;
@@ -2796,6 +2798,7 @@ html[data-theme="midnight"] {
   --gold: #7fb0ff; --gold-2: #5b8ce0; --gold-soft: rgba(127, 176, 255, .16);
   --jade: #35c9a3;
   --line: rgba(234, 241, 251, .12); --line-2: rgba(234, 241, 251, .07);
+  --bar: rgba(8, 16, 31, .96); --bar-fade: rgba(8, 16, 31, .80);
 }
 html[data-theme="forest"] {
   color-scheme: dark;
@@ -2804,6 +2807,7 @@ html[data-theme="forest"] {
   --gold: #6fd6a8; --gold-2: #46b587; --gold-soft: rgba(111, 214, 168, .16);
   --jade: #35c9a3;
   --line: rgba(233, 246, 239, .12); --line-2: rgba(233, 246, 239, .07);
+  --bar: rgba(6, 18, 14, .96); --bar-fade: rgba(6, 18, 14, .80);
 }
 html[data-theme="burgundy"] {
   color-scheme: dark;
@@ -2812,6 +2816,7 @@ html[data-theme="burgundy"] {
   --gold: #e79f9f; --gold-2: #c67b7b; --gold-soft: rgba(231, 159, 159, .16);
   --jade: #58b79a;
   --line: rgba(251, 238, 240, .12); --line-2: rgba(251, 238, 240, .07);
+  --bar: rgba(20, 6, 9, .96); --bar-fade: rgba(20, 6, 9, .80);
 }
 html[data-theme="sand"] {
   color-scheme: light;
@@ -2820,6 +2825,7 @@ html[data-theme="sand"] {
   --gold: #9a6a1f; --gold-2: #7d5416; --gold-soft: rgba(154, 106, 31, .14);
   --jade: #1f7f66;
   --line: rgba(36, 26, 16, .16); --line-2: rgba(36, 26, 16, .08);
+  --bar: rgba(243, 231, 211, .96); --bar-fade: rgba(243, 231, 211, .86);
 }
 html[data-theme="slate"] {
   color-scheme: dark;
@@ -2828,6 +2834,7 @@ html[data-theme="slate"] {
   --gold: #c9cfd6; --gold-2: #a9b2bb; --gold-soft: rgba(201, 207, 214, .16);
   --jade: #4fb59c;
   --line: rgba(238, 242, 246, .12); --line-2: rgba(238, 242, 246, .07);
+  --bar: rgba(27, 32, 39, .96); --bar-fade: rgba(27, 32, 39, .80);
 }
 html[data-theme="rose"] {
   color-scheme: light;
@@ -2836,6 +2843,7 @@ html[data-theme="rose"] {
   --gold: #b34b62; --gold-2: #94394e; --gold-soft: rgba(179, 75, 98, .12);
   --jade: #1f7f66;
   --line: rgba(42, 20, 24, .14); --line-2: rgba(42, 20, 24, .07);
+  --bar: rgba(253, 241, 242, .96); --bar-fade: rgba(253, 241, 242, .86);
 }
 html[data-theme="violet"] {
   color-scheme: dark;
@@ -2844,6 +2852,7 @@ html[data-theme="violet"] {
   --gold: #b79bff; --gold-2: #9578e0; --gold-soft: rgba(183, 155, 255, .16);
   --jade: #4fd0c0;
   --line: rgba(241, 236, 255, .12); --line-2: rgba(241, 236, 255, .07);
+  --bar: rgba(13, 9, 22, .96); --bar-fade: rgba(13, 9, 22, .80);
 }
 html[data-theme="neon"] {
   color-scheme: dark;
@@ -2852,6 +2861,7 @@ html[data-theme="neon"] {
   --gold: #39ffd0; --gold-2: #17e0b0; --gold-soft: rgba(57, 255, 208, .16);
   --jade: #39ffd0;
   --line: rgba(242, 251, 255, .14); --line-2: rgba(242, 251, 255, .08);
+  --bar: rgba(4, 6, 10, .96); --bar-fade: rgba(4, 6, 10, .82);
 }
 
 /* the picker sheet and the confirm box */
