@@ -1262,6 +1262,40 @@
     return SHARE_BASE + encodeURIComponent(id);
   }
 
+  var shareSheetItem = null;
+
+  function openShareSheet(item) {
+    shareSheetItem = item;
+    var st = socialFor(item);
+    var label = $('#share-repost');
+    if (label) {
+      var span = label.querySelector('.shareact__label');
+      if (span) span.textContent = st.reposted ? 'شيل الريبوست' : 'ريبوست';
+      label.classList.toggle('is-on', !!st.reposted);
+    }
+    var hint = $('#share-hint');
+    if (hint) hint.textContent = st.reposts ? (fmt(st.reposts) + ' ريبوست') : '';
+    var sheet = $('#share-sheet');
+    var scrim = $('#share-scrim');
+    if (!sheet || !scrim) return;
+    scrim.hidden = false;
+    sheet.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
+  }
+
+  function closeShareSheet() {
+    var sheet = $('#share-sheet');
+    var scrim = $('#share-scrim');
+    if (!sheet || !scrim) return;
+    sheet.classList.remove('is-on');
+    scrim.classList.remove('is-on');
+    setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 260);
+    shareSheetItem = null;
+  }
+
   async function shareItem(item) {
     if (item.visibility === 'private') { toast('الفيديو ده على تليفونك بس — مش بيتشارك'); return; }
     var link = shareLink(item);
@@ -3831,7 +3865,7 @@
         } else if (kind === 'comments') {
           openSheet(item);
         } else if (kind === 'share') {
-          shareItem(item);
+          openShareSheet(item);
         } else if (kind === 'open') {
           var url = item.url || ('https://www.youtube.com/watch?v=' + item.youtubeId);
           window.open(url, '_blank', 'noopener');
@@ -3893,6 +3927,52 @@
     // comments sheet
     $('#sheet-close').addEventListener('click', closeSheet);
     $('#sheet-scrim').addEventListener('click', closeSheet);
+
+    // share sheet: share, copy the link, repost
+    var shareScrim = $('#share-scrim');
+    if (shareScrim) shareScrim.addEventListener('click', closeShareSheet);
+    var shareNow = $('#share-now');
+    if (shareNow) {
+      shareNow.addEventListener('click', function () {
+        var it = shareSheetItem;
+        closeShareSheet();
+        if (it) shareItem(it);
+      });
+    }
+    var shareCopy = $('#share-copy');
+    if (shareCopy) {
+      shareCopy.addEventListener('click', function () {
+        var it = shareSheetItem;
+        if (!it) return;
+        var link = shareLink(it);
+        closeShareSheet();
+        if (link) copyLink(link);
+      });
+    }
+    var shareRepost = $('#share-repost');
+    if (shareRepost) {
+      shareRepost.addEventListener('click', async function () {
+        var it = shareSheetItem;
+        if (!it) return;
+        var card = $('#feed').querySelector('.card[data-id="' + it.id + '"]');
+        if (!card || card._item !== it) {
+          var hit = allItems().filter(function (x) { return x.id === it.id; })[0];
+          if (hit) {
+            card = document.createElement('article');
+            card.className = 'card';
+            card._item = hit;
+          }
+        }
+        if (!card) return;
+        await toggleRepost(card);
+        var st = socialFor(it);
+        var span = shareRepost.querySelector('.shareact__label');
+        if (span) span.textContent = st.reposted ? 'شيل الريبوست' : 'ريبوست';
+        shareRepost.classList.toggle('is-on', !!st.reposted);
+        var hint = $('#share-hint');
+        if (hint) hint.textContent = st.reposts ? (fmt(st.reposts) + ' ريبوست') : '';
+      });
+    }
 
     // name and photo
     $('#up-vis').addEventListener('click', function (e) {
