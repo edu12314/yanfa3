@@ -348,6 +348,12 @@
 });
 
   var PATTERNS = [
+    [/^الصوت الأصلي — (.+)$/, 'Original sound — $1'],
+    [/^أنت: (.+)$/, 'You: $1'],
+    [/^بقيت متابع (.+)$/, 'Now following $1'],
+    [/^هيوصل كده: (.+)$/, 'Arrives as: $1'],
+    [/^شفت كل اللي في ينفع دلوقتي \((\d+)$/, 'You have seen everything on Yanfa3 right now ($1'],
+    [/^شفت كل اللي في القسم ده \((\d+)$/, 'You have seen everything in this category ($1'],
     [/^(\d+) فيديو في القائمة$/, '$1 videos in the list'],
     [/^من (\d+) دقيقة$/, '$1 min ago'],
     [/^من (\d+) ساعة$/, '$1 h ago'],
@@ -402,8 +408,12 @@
   }
 
   var pending = false;
+  var lateTimer = null;
   function schedule(root) {
-    if (isRTL() || pending) return;
+    if (isRTL()) return;
+    clearTimeout(lateTimer);
+    lateTimer = setTimeout(function () { walk(document.body); }, 220);
+    if (pending) return;
     pending = true;
     requestAnimationFrame(function () {
       pending = false;
