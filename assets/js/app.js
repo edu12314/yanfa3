@@ -1273,6 +1273,7 @@
   }
 
   function renderProfile() {
+    renderInstallCard();
     $('#stat-uploads').textContent = store.data.uploads.length;
     $('#stat-saves').textContent = store.count('saves');
     $('#stat-likes').textContent = store.count('likes');
@@ -1846,6 +1847,67 @@
   /* ---------------------------------------------------------------- install */
 
   var deferredPrompt = null;
+  var installAsked = false;
+
+  function isStandalone() {
+    if (window.navigator.standalone === true) return true;
+    if (!window.matchMedia) return false;
+    return ['standalone', 'fullscreen', 'minimal-ui'].some(function (m) {
+      return window.matchMedia('(display-mode: ' + m + ')').matches;
+    });
+  }
+
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  // the profile card: the native prompt where the browser offers one,
+  // the share-then-add-home instruction on iOS, nothing anywhere else
+  function renderInstallCard() {
+    var apkCard = $('#apk-card');
+    if (isStandalone()) {
+      if (apkCard) apkCard.hidden = true;
+    } else if (apkCard) {
+      apkCard.hidden = false;
+    }
+
+    var card = $('#install-card');
+    if (!card) return;
+    var btn = $('#install-card-btn');
+    var txt = $('#install-card-text');
+
+    if (isStandalone()) { card.hidden = true; return; }
+
+    if (deferredPrompt && !installAsked) {
+      txt.textContent = 'افتحه من الشاشة الرئيسية زي أي تطبيق، وبيفتح على طول.';
+      btn.hidden = false;
+      card.hidden = false;
+      return;
+    }
+
+    if (isIOS()) {
+      txt.innerHTML = '<svg class="icon"><use href="#i-share-ios"></use></svg>دوس على المشاركة تحت، وبعدها "أضف إلى الشاشة الرئيسية".';
+      btn.hidden = true;
+      card.hidden = false;
+      return;
+    }
+
+    card.hidden = true;
+  }
+
+  function askInstall() {
+    if (!deferredPrompt) return;
+    var p = deferredPrompt;
+    deferredPrompt = null;
+    installAsked = true;
+    try {
+      p.prompt();
+      if (p.userChoice && p.userChoice.then) p.userChoice.then(renderInstallCard).catch(function () { });
+    } catch (e) { }
+    setTimeout(renderInstallCard, 400);
+  }
 
   function maybeOfferInstall() {
     if (store.data.installDismissed || store.data.installSeen) return;
@@ -1965,9 +2027,35 @@
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
+      renderInstallCard();
       if (store.data.introSeen) maybeOfferInstall();
     });
-    window.addEventListener('appinstalled', function () { dismissInstall(); });
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      renderInstallCard();
+      dismissInstall();
+    });
+    $('#install-card-btn').addEventListener('click', askInstall);
+    var apkLink = $('#apk-download');
+    if (apkLink) {
+      // one attribute to fill in: data-apk holds the file address, href follows it
+      var apkUrl = apkLink.getAttribute('data-apk');
+      if (apkUrl) apkLink.setAttribute('href', apkUrl);
+      apkLink.addEventListener('click', function (e) {
+        // the file address goes in data-apk; until it is set the button says so instead of 404ing
+        if (!apkLink.getAttribute('data-apk')) {
+          e.preventDefault();
+          toast('رابط التحميل لسه مش جاهز — هيبقى هنا قريب');
+        }
+      });
+    }
+    if (window.matchMedia) {
+      ['standalone', 'fullscreen', 'minimal-ui'].forEach(function (m) {
+        var mq = window.matchMedia('(display-mode: ' + m + ')');
+        if (mq.addEventListener) mq.addEventListener('change', renderInstallCard);
+      });
+    }
+    renderInstallCard();
 
     // category tabs
     $('#cats').addEventListener('click', function (e) {
