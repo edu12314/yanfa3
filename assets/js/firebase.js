@@ -227,6 +227,21 @@ async function countFollowers(uid) {
   } catch (e) { return 0; }
 }
 
+/* ---- one view document per person per video ---- */
+
+async function addVideoView(videoId, viewerUid) {
+  if (!db || !videoId || !viewerUid) return;
+  await setDoc(doc(db, 'videos', videoId, 'views', viewerUid), { at: serverTimestamp() });
+}
+
+async function countVideoViews(videoId) {
+  if (!db || !videoId) return 0;
+  try {
+    const snap = await getDocs(query(collection(db, 'videos', videoId, 'views'), limit(500)));
+    return snap.size;
+  } catch (e) { return 0; }
+}
+
 async function countFollowing(uid) {
   if (!db || !uid) return 0;
   try {
@@ -417,6 +432,8 @@ window.FB = {
   getFollowState,
   countFollowers,
   countFollowing,
+  addVideoView,
+  countVideoViews,
   receivedCounts,
   listUsers,
   listConversations,

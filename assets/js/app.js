@@ -613,8 +613,22 @@
 
   function isIdle(card) { return card.classList.contains('is-idle'); }
 
+  function countViewFor(item) {
+    if (!me || !item) return;
+    var id = vkey(item);
+    if (!id) return;
+    if (!store.data.viewed) store.data.viewed = {};
+    if (store.data.viewed[id]) return;
+    store.data.viewed[id] = true;
+    store.save();
+    if (fb && fb.ready && fb.addVideoView) {
+      fb.addVideoView(id, me.uid).catch(function () { });
+    }
+  }
+
   function activate(card) {
     if (!card || card === activeCard) return;
+    if (card._item) countViewFor(card._item);
     if (activeCard) deactivate(activeCard, true);
     activeCard = card;
     card.classList.add('is-active');
@@ -1872,6 +1886,19 @@
     items.forEach(function (item) { grid.appendChild(profileTile(item)); });
   }
 
+  function fillTileViews(tile, item) {
+    if (!fb || !fb.ready || !fb.countVideoViews) return;
+    var id = vkey(item);
+    if (!id) return;
+    fb.countVideoViews(id).then(function (n) {
+      var el = tile.querySelector('.tile__views');
+      if (!el) return;
+      if (!n) { el.hidden = true; return; }
+      el.hidden = false;
+      el.textContent = fmt(n);
+    }).catch(function () { });
+  }
+
   function profileTile(item) {
     var tile = document.createElement('button');
     tile.type = 'button';
@@ -1884,8 +1911,14 @@
     var shade = document.createElement('span');
     shade.className = 'tile__shade';
     shade.textContent = item.title || '';
+    var views = document.createElement('span');
+    views.className = 'tile__views';
+    views.hidden = true;
+    views.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg><span></span>';
     tile.appendChild(img);
     tile.appendChild(shade);
+    tile.appendChild(views);
+    fillTileViews(tile, item);
     tile.addEventListener('click', function () { openVideoById(item.id); });
     return tile;
   }
@@ -2802,65 +2835,14 @@
     var box = $('#account');
     if (!box) return;
     box.innerHTML = '';
-    // the signed-in line sits next to the header, outside the box; clear it on every render
+    // nothing of the account state belongs on the profile any more: no card, no note,
+    // no sign-in or sign-out line. Signing in and out lives in settings.
     $$('.account__card--inline').forEach(function (n) { n.remove(); });
-
-    if (me) {
-      // the header above already shows the photo, name and handle; the card is just the account line
-      var card = document.createElement('div');
-      card.className = 'account__card account__card--inline';
-      card.innerHTML =
-        '<div class="account__body">' +
-        '<span class="account__title">متصل بحسابك</span>' +
-        '<span class="account__mail"></span>' +
-        '</div>' +
-        '<button class="account__btn is-quiet" id="btn-signout" type="button">خروج</button>';
-      card.querySelector('.account__mail').textContent = me.email || '';
-      card.querySelector('#btn-signout').addEventListener('click', async function () {
-        await fb.signOutUser();
-        toast('خرجت من حسابك');
-      });
-      // identity first, then the account line under it
-      var topEl = $('.profile__top');
-      if (topEl && topEl.parentNode) topEl.parentNode.insertBefore(card, topEl.nextSibling);
-      else box.appendChild(card);
-
-      var note = $('.profile__note');
-      if (note) note.textContent = 'فيديوهاتك اللي تنشرها بتظهر لكل الناس.';
-      var top = $('.profile__top');
-      if (top) top.style.display = '';
-      renderProfileId();
-      return;
-    }
-
-    var out = document.createElement('div');
-    out.className = 'account__card';
-    out.innerHTML =
-      '<div class="account__body">' +
-      '<span class="account__title">سجّل دخولك</span>' +
-      '<span class="account__note">' +
-      (fb && fb.ready
-        ? 'انشر فيديوهاتك وشوف اللي الناس رفعته.'
-        : 'الحساب مش متاح دلوقتي. كل حاجة شغالة على جهازك.') +
-      '</span>' +
-      '</div>' +
-      (fb && fb.ready ? '<button class="account__btn" id="btn-signin" type="button">كمّل بجوجل</button>' : '');
-    var pnote = $('.profile__note');
-    if (pnote) pnote.textContent = 'لسه مش داخل بحساب — تقدر تتفرج وتحفظ، والنشر محتاج تسجيل من فوق.';
-    var ptop = $('.profile__top');
-    if (ptop) ptop.style.display = '';
+    var note = $('.profile__note');
+    if (note) note.textContent = '';
+    var top = $('.profile__top');
+    if (top) top.style.display = '';
     renderProfileId();
-    var btn = out.querySelector('#btn-signin');
-    if (btn) {
-      btn.addEventListener('click', async function () {
-        btn.disabled = true;
-        var r = await fb.signIn();
-        btn.disabled = false;
-        if (r && r.redirect) toast('بنكمل تسجيل الدخول…');
-        else if (!r || !r.ok) toast('مش قادر أسجّل دخولك دلوقتي');
-      });
-    }
-    box.appendChild(out);
   }
 
   /* ----------------------------------------------------------------- search */
