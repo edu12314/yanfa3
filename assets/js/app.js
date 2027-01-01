@@ -2540,16 +2540,6 @@
       var who = own ? '' : (personOf(profileOwner).name || '');
       avaBtn.setAttribute('aria-label', own ? 'غيّر صورتك' : ('حساب ' + who));
     }
-    var verifyBtn = $('#profile-verify');
-    if (verifyBtn) {
-      var canVerify = isOwner() && !own && !!profileOwner;
-      verifyBtn.hidden = !canVerify;
-      if (canVerify) {
-        var vOn = isVerified(profileOwner);
-        verifyBtn.textContent = T(vOn ? 'شيل التوثيق' : 'توثيق الحساب');
-        verifyBtn.classList.toggle('is-on', vOn);
-      }
-    }
     if (!followBtn) return;
     if (own) {
       followBtn.hidden = true;
@@ -6722,20 +6712,6 @@
     });
     var shareBtn = $('#profile-share');
     if (shareBtn) shareBtn.addEventListener('click', openProfileLink);
-    var verifyBtn = $('#profile-verify');
-    if (verifyBtn) verifyBtn.addEventListener('click', async function () {
-      if (!isOwner() || !profileOwner) return;
-      var want = !isVerified(profileOwner);
-      try {
-        await fb.setVerified(profileOwner, want);
-        profileCache[profileOwner] = Object.assign({}, profileCache[profileOwner] || {}, { verified: want });
-        toast(want ? 'الحساب بقى موثّق' : 'شيلنا التوثيق');
-      } catch (e) {
-        try { console.warn('[yanfa3] verify write failed', e && (e.code || e.message)); } catch (x) { }
-        toast('التوثيق مش راضي يتسجّل — ' + ((e && (e.code || e.message)) || 'القواعد منعته'));
-      }
-      renderProfile();
-    });
     var followBtn = $('#profile-follow');
     if (followBtn) followBtn.addEventListener('click', async function () {
       var ch = followBtn.dataset.channel;
