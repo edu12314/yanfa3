@@ -2154,11 +2154,11 @@ h1, h2, h3, p { margin: 0; }
 .ftab.is-active::after {
   content: "";
   position: absolute;
-  inset-inline: 22%;
-  bottom: -4px;
-  height: 2px;
+  inset-inline: 18%;
+  bottom: -5px;
+  height: 2.5px;
   border-radius: 2px;
-  background: var(--ivory);
+  background: var(--gold);
 }
 .topbar__search {
   position: absolute;
