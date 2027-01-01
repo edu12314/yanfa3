@@ -3409,7 +3409,7 @@ html.is-hidden body::after { animation-play-state: paused; }
 .vbadge__tick {
   fill: none;
   stroke: #ffffff;
-  stroke-width: 2.6;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -3419,7 +3419,8 @@ html[data-theme="sand"] .vbadge__seal,
 html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
 .vbadge-wrap { display: inline-flex; align-items: center; }
 /* the name rows keep the check on the same baseline as the text */
-#profile-name .vbadge { width: 0.86em; height: 0.86em; vertical-align: -0.1em; }
-.cmt__name .vbadge { width: 1.05em; height: 1.05em; }
-.crow__name .vbadge { width: 1em; height: 1em; }
+#profile-name .vbadge { width: 1em; height: 1em; vertical-align: -0.14em; }
+.cmt__name .vbadge { width: 1.1em; height: 1.1em; }
+.crow__name .vbadge { width: 1.05em; height: 1.05em; }
+.card__channel .vbadge { width: 1.05em; height: 1.05em; }
 .profile__actions .btn.is-on { border-color: #1d9bf0; color: #1d9bf0; }
