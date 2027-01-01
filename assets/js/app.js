@@ -1229,13 +1229,32 @@
 
   /* ----------------------------------------------------------------- share */
 
+  // the worker serves a page with this video's own preview tags, then lands on the app
+  var SHARE_BASE = 'https://yanfa3-upload.elembe9945.workers.dev/v/';
+
+  function shareLink(item) {
+    if (item.type === 'youtube') return item.url || ('https://www.youtube.com/watch?v=' + item.youtubeId);
+    var id = item.docId || item.id;
+    if (!id) return '';
+    return SHARE_BASE + encodeURIComponent(id);
+  }
+
   async function shareItem(item) {
-    var link = item.type === 'youtube'
-      ? (item.url || 'https://www.youtube.com/watch?v=' + item.youtubeId)
-      : location.href.split('#')[0] + '#feed';
+    if (item.visibility === 'private') { toast('الفيديو ده على تليفونك بس — مش بيتشارك'); return; }
+    var link = shareLink(item);
+    if (!link) { toast('مش لاقي لينك للفيديو ده'); return; }
 
     var blob = null;
     try { blob = await buildShareCard(item); } catch (e) { blob = null; }
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: item.title || 'ينفع', text: (item.title || 'فيديو على ينفع'), url: link });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;   // he closed the sheet himself
+      }
+    }
 
     if (blob && navigator.canShare && navigator.share) {
       var file = new File([blob], 'yanfa3-' + item.id + '.jpg', { type: 'image/jpeg' });
@@ -2162,7 +2181,8 @@
         });
       }
       refreshAuthors();
-      if (currentView === 'feed' && !activeCard) renderFeed();
+      if (deepLinkId()) openDeepLink(0);
+      else if (currentView === 'feed' && !activeCard) renderFeed();
       if (currentView === 'profile') renderProfile();
     } catch (e) { /* offline or rules */ }
   }
@@ -2471,6 +2491,35 @@
     var h = (location.hash || '#feed').replace('#', '').split('/')[0];
     if (['feed', 'upload', 'profile', 'search', 'channel'].indexOf(h) === -1) h = 'feed';
     showView(h);
+  }
+
+  function deepLinkId() {
+    var q = new URLSearchParams(location.search || '');
+    var v = q.get('v') || q.get('video') || '';
+    if (v) return v;
+    var m = /(?:^|[?&#])v=([^&#]+)/.exec(location.search + location.hash);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  // open the shared video, whoever the visitor is; keep trying while the feed and the
+  // shared videos are still arriving, then fall back to the feed rather than a blank screen
+  function openDeepLink(tries) {
+    var id = deepLinkId();
+    if (!id) return false;
+    var hit = allItems().filter(function (i) {
+      return i.id === id || i.docId === id || ('fb-' + i.docId) === id;
+    })[0];
+    if (hit) {
+      activeCat = 'all';
+      renderCats();
+      showView('feed');
+      renderFeed(hit.id);
+      return true;
+    }
+    if ((tries || 0) < 10) {
+      setTimeout(function () { openDeepLink((tries || 0) + 1); }, 700);
+    }
+    return false;
   }
 
   /* ---------------------------------------------------------------- wiring */
@@ -2798,6 +2847,7 @@
     renderFeed();
     wire();
     route();
+    if (deepLinkId()) { setTimeout(function () { openDeepLink(0); }, 400); }
 
     // preload the YouTube API only when a YouTube card first needs it
     loadYT();
