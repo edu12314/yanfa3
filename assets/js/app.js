@@ -31,7 +31,7 @@
   var store = {
     data: {
       likes: {}, saves: {}, comments: {}, follows: {}, hidden: {}, uploads: [],
-      muted: true, hintSeen: false, introSeen: false,
+      muted: true, hintSeen: false, introSeen: false, lang: 'en', theme: 'dark',
       channel: ''
     },
     load: function () {
@@ -4418,14 +4418,20 @@
 
   var PAGES = {
     about: {
+      titleEn: 'About Yanfa3',
+      bodyEn: 'Yanfa3 is a short-video app for content that benefits you: faith, knowledge, skills, things you learn in a minute.\n\nVideos go out to everyone in the feed, and your activity lives on your account. You can save, repost, follow whoever you like, and send a video to someone as a message.\n\nThe app is young, and it improves all the time.',
       title: 'عن ينفع',
       body: 'ينفع تطبيق فيديوهات قصيرة للcontent اللي بيفيد: دين، علم، مهارات، وحاجات تتعلمها في دقيقة.\n\nالفيديو بيطلع لكل الناس في الفيد، والتفاعل بيبقى على حسابك. تقدر تحفظ، تعمل ريبوست، تتابع اللي بتحبه، وتبعت فيديو لحد في رسالة.\n\nالتطبيق لسه في أول طريقه، وكل حاجة بتتحسن على طول.'
     },
     privacy: {
+      titleEn: 'Privacy',
+      bodyEn: 'The name and photo you write show on your account and on your videos. Your bio, details and link show on your page only.\n\nSaves, likes and reposts live on your phone and sync to your account while you are signed in.\n\nMessages are readable by you and the person you are talking to. We do not sell your data or share it with a third party.\n\nYou can sign out at any time, and if you want your account deleted, contact us.',
       title: 'الخصوصية',
       body: 'الاسم والصورة اللي بتكتبهم بيظهروا على حسابك وفيديوهاتك. النبذة والتفاصيل واللينك بيظهروا على صفحتك بس.\n\nالمحفوظات والإعجابات والريبوستات على جهازك، وبتتزامن مع حسابك لما تكون داخل.\n\nالرسائل بتتقرا من طرفك ومن اللي بتحادثه بس. مش بنبيع بياناتك ولا بنشاركها مع حد تالت.\n\nتقدر تخرج من الحساب في أي وقت، ولو عايز حسابك يتمسح كلمنا.'
     },
     terms: {
+      titleEn: 'Terms of use',
+      bodyEn: 'Post what is good and what benefits people. Harassment, abuse, content that harms someone, and anything against the law are not allowed.\n\nWhat you post is your responsibility, and we may remove any video or account that breaks this.\n\nA filter blocks foul language in the app, and if you see something wrong, use the report button.',
       title: 'شروط الاستخدام',
       body: 'اكتب وانشر اللي يرضي ربنا ويفيد الناس. ممنوع التحرش، الإساءة، المحتوى اللي يضر حد، أو أي حاجة مخالفة للقانون.\n\nاللي تنشره مسؤوليتك، ولينا الحق نشيل أي فيديو أو حساب يخالف الكلام ده.\n\nفيه فلتر بيمنع الكلام الخارج على التطبيق، ولو شفت حاجة مخالفة استخدم زر الإبلاغ.'
     }
@@ -4438,8 +4444,10 @@
 
   function applyLang() {
     var en = store.data.lang === 'en';
+    window.Yanfa3Lang = en ? 'en' : 'ar';
     document.documentElement.setAttribute('lang', en ? 'en' : 'ar');
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
+    if (window.Yanfa3I18n && window.Yanfa3I18n.watch) window.Yanfa3I18n.watch();
   }
 
   function renderSettings() {
@@ -4470,8 +4478,7 @@
   function toggleLang() {
     store.data.lang = store.data.lang === 'en' ? 'ar' : 'en';
     store.save();
-    applyLang();
-    renderSettings();
+    location.reload();
   }
 
   function toggleTheme() {
@@ -4484,10 +4491,11 @@
   function openPage(key) {
     var page = PAGES[key];
     if (!page) return;
+    var en = store.data.lang === 'en';
     var t = $('#page-title');
-    if (t) t.textContent = page.title;
+    if (t) t.textContent = (en && page.titleEn) ? page.titleEn : page.title;
     var b = $('#page-body');
-    if (b) b.textContent = page.body;
+    if (b) { b.textContent = (en && page.bodyEn) ? page.bodyEn : page.body; b.setAttribute('data-no-i18n', '1'); }
     showView('page');
   }
 
