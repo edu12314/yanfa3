@@ -321,6 +321,31 @@ async function sendMessage(cid, data) {
   return r.id;
 }
 
+/* a group is the same document with kind 'group'; the owner is the only one
+   who may change its name, photo or members, and only the owner may delete it */
+async function createGroupDoc(data) {
+  if (!db) throw new Error('no-db');
+  const r = await addDoc(collection(db, 'conversations'), Object.assign({
+    createdAt: serverTimestamp(),
+    lastAt: serverTimestamp(),
+    lastText: '',
+    lastUid: ''
+  }, data));
+  return r.id;
+}
+
+async function setConversationFields(cid, patch) {
+  if (!db || !cid) throw new Error('no-db');
+  await setDoc(doc(db, 'conversations', cid), Object.assign({}, patch), { merge: true });
+  return true;
+}
+
+async function deleteConversation(cid) {
+  if (!db || !cid) throw new Error('no-db');
+  await deleteDoc(doc(db, 'conversations', cid));
+  return true;
+}
+
 /* the report lands in the admin inbox; only the admin uid may read it */
 async function addReport(data) {
   if (!db) throw new Error('no-db');
@@ -363,7 +388,10 @@ window.FB = {
   touchConversation,
   watchMessages,
   sendMessage,
-  addReport
+  addReport,
+  createGroupDoc,
+  setConversationFields,
+  deleteConversation
 };
 
 window.dispatchEvent(new Event('fb-ready'));

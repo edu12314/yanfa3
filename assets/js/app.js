@@ -3029,8 +3029,9 @@
   }
 
   function paintThreadHead() {
+    var isGroup = !!(threadConv && threadConv.kind === 'group');
     var p = threadConv
-      ? (threadConv.kind === 'group'
+      ? (isGroup
         ? { name: threadConv.name || 'مجموعة', photo: threadConv.photo || '', handle: '' }
         : personOf(convPeer(threadConv)))
       : { name: 'محادثة', photo: '', handle: '' };
@@ -3039,9 +3040,17 @@
     if (nameEl) { nameEl.textContent = p.name; nameEl.setAttribute('dir', 'auto'); }
     var handleEl = $('#thread-handle');
     if (handleEl) {
-      handleEl.textContent = p.handle ? '@' + p.handle : '';
-      handleEl.hidden = !p.handle;
+      if (isGroup) {
+        var n = (threadConv.participants || []).length;
+        handleEl.textContent = n + ' عضو';
+        handleEl.hidden = false;
+      } else {
+        handleEl.textContent = p.handle ? '@' + p.handle : '';
+        handleEl.hidden = !p.handle;
+      }
     }
+    var head = $('.thread__head');
+    if (head) head.classList.toggle('is-group', isGroup);
   }
 
   function settlePending() {
@@ -3252,6 +3261,11 @@
       if (currentView === 'thread' && threadId) {
         var hit = conversations.filter(function (c) { return c.id === threadId; })[0];
         if (hit) { threadConv = hit; paintThreadHead(); }
+        else if (threadConv && threadConv.kind === 'group') {
+          closeThread();
+          showView('messages');
+          toast('المجموعة دي مش متاحة ليك');
+        }
       }
     }, function (err) {
       convError = msgFail('watch conversations', err);
@@ -3322,6 +3336,343 @@
     if (cancel) cancel.addEventListener('click', closeReport);
     var scrim = $('#report-scrim');
     if (scrim) scrim.addEventListener('click', closeReport);
+
+    var newGroup = $('#msg-newgroup');
+    if (newGroup) newGroup.addEventListener('click', function () { openGroupSheet('new'); });
+    var threadHead = $('.thread__head');
+    if (threadHead) {
+      threadHead.addEventListener('click', function (e) {
+        if (!threadConv || threadConv.kind !== 'group') return;
+        if (e.target.closest('#thread-back')) return;
+        openGroupSheet('info');
+      });
+    }
+    wireGroupSheet();
+  }
+
+  /* ----------------------------------------------------------------- groups */
+
+  var groupMode = 'new';       // new | info | add
+  var groupPhoto = '';
+  var groupPicked = {};
+  var groupFilter = '';
+  var groupBusy = false;
+  var groupConfirm = '';       // a destructive action waiting for a second tap
+
+  function groupMembers() {
+    return (threadConv && threadConv.participants) ? threadConv.participants.slice() : [];
+  }
+
+  function openGroupSheet(mode) {
+    if (!me) { promptSignIn('عشان تعمل مجموعة، سجّل دخولك الأول'); return; }
+    var sheet = $('#group-sheet');
+    var scrim = $('#group-scrim');
+    if (!sheet || !scrim) return;
+    groupMode = mode;
+    groupPhoto = (mode === 'info' && threadConv) ? (threadConv.photo || '') : '';
+    groupPicked = {};
+    groupFilter = '';
+    groupConfirm = '';
+    var title = $('#group-title');
+    var nameEl = $('#group-name');
+    var searchEl = $('#group-search');
+    if (title) title.textContent = mode === 'new' ? 'مجموعة جديدة' : (mode === 'info' ? 'المجموعة' : 'إضافة أعضاء');
+    if (nameEl) {
+      nameEl.value = (mode === 'info' && threadConv) ? (threadConv.name || '') : '';
+      nameEl.readOnly = (mode === 'info');
+      nameEl.hidden = (mode === 'add');
+      nameEl.placeholder = 'اسم المجموعة';
+    }
+    if (searchEl) { searchEl.value = ''; searchEl.hidden = (mode === 'info'); }
+    fillAvatar($('#group-avatar'), groupPhoto, (nameEl && nameEl.value) || 'م');
+    if (!usersLoaded) loadUsers().then(function () { if (!$('#group-sheet').hidden) renderGroupSheet(); });
+    renderGroupSheet();
+    scrim.hidden = false;
+    sheet.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
+  }
+
+  function closeGroupSheet() {
+    var sheet = $('#group-sheet');
+    var scrim = $('#group-scrim');
+    if (!sheet || !scrim) return;
+    sheet.classList.remove('is-on');
+    scrim.classList.remove('is-on');
+    setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 260);
+    groupPicked = {};
+    groupConfirm = '';
+  }
+
+  function actBtn(label, cls, act) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.dataset.act = act;
+    b.textContent = label;
+    return b;
+  }
+
+  function renderGroupSheet() {
+    if (!me) return;
+    var peopleEl = $('#group-people');
+    var actionsEl = $('#group-actions');
+    var countEl = $('#group-count');
+    if (!peopleEl || !actionsEl) return;
+    peopleEl.innerHTML = '';
+    actionsEl.innerHTML = '';
+
+    var members = groupMode === 'info' ? groupMembers() : [];
+    var owner = (threadConv && threadConv.ownerUid) || '';
+    var q = norm(groupFilter);
+    var rows = [];
+    var book = usersBook || {};
+
+    Object.keys(book).forEach(function (uid) {
+      if (uid === me.uid) return;
+      var isMember = members.indexOf(uid) !== -1;
+      if (groupMode === 'info' && !isMember) return;
+      if (groupMode === 'add' && isMember) return;
+      var p = personOf(uid);
+      var hay = norm(p.name + ' ' + p.handle);
+      if (q && hay.indexOf(q) === -1) return;
+      rows.push({ uid: uid, p: p });
+    });
+    rows.sort(function (a, b) { return a.p.name.localeCompare(b.p.name); });
+
+    if (countEl) {
+      if (groupMode === 'new') {
+        var n = Object.keys(groupPicked).length;
+        countEl.textContent = n ? (n + ' مختار') : 'اختار الأعضاء';
+      } else {
+        countEl.textContent = members.length + ' عضو';
+      }
+    }
+
+    if (!rows.length) {
+      var none = document.createElement('div');
+      none.className = 'crow__none';
+      none.textContent = groupMode === 'info'
+        ? 'مفيش أعضاء غيرك'
+        : (groupMode === 'add' ? 'مفيش حد تاني تضيفه' : 'مفيش حد تطابق');
+      peopleEl.appendChild(none);
+    }
+
+    rows.forEach(function (r) {
+      var row = document.createElement('div');
+      row.className = 'grow' + (groupPicked[r.uid] ? ' is-picked' : '');
+      row.dataset.uid = r.uid;
+      row.appendChild(msgAvatarEl(r.p.photo, r.p.name, 'avatar--sm'));
+
+      var body = document.createElement('span');
+      body.className = 'grow__body';
+      var name = document.createElement('b');
+      name.setAttribute('dir', 'auto');
+      name.textContent = r.p.name;
+      body.appendChild(name);
+      if (r.p.handle) {
+        var handle = document.createElement('span');
+        handle.className = 'grow__handle';
+        handle.textContent = '@' + r.p.handle;
+        body.appendChild(handle);
+      }
+      row.appendChild(body);
+
+      var tail = document.createElement('span');
+      tail.className = 'grow__tail';
+      if (groupMode === 'info') {
+        if (owner === r.uid) {
+          tail.classList.add('is-owner');
+          tail.textContent = 'المالك';
+        } else if (me.uid === owner) {
+          tail.classList.add('is-x');
+          tail.dataset.remove = r.uid;
+          tail.setAttribute('role', 'button');
+          tail.setAttribute('aria-label', 'شيل من المجموعة');
+          tail.textContent = '×';
+        }
+      } else {
+        tail.classList.add(groupPicked[r.uid] ? 'is-on' : 'is-off');
+        tail.textContent = groupPicked[r.uid] ? '✓' : '+';
+      }
+      row.appendChild(tail);
+      peopleEl.appendChild(row);
+    });
+
+    if (groupMode === 'new') {
+      actionsEl.appendChild(actBtn('اعمل المجموعة', 'btn btn--primary', 'create'));
+      actionsEl.appendChild(actBtn('إلغاء', 'btn btn--ghost', 'close'));
+    } else if (groupMode === 'add') {
+      actionsEl.appendChild(actBtn('إضافة', 'btn btn--primary', 'add'));
+      actionsEl.appendChild(actBtn('إلغاء', 'btn btn--ghost', 'close'));
+    } else {
+      if (me.uid === owner) {
+        actionsEl.appendChild(actBtn('إضافة أعضاء', 'btn btn--primary', 'addmode'));
+        actionsEl.appendChild(actBtn(groupConfirm === 'delete' ? 'متأكد؟ دوس تاني' : 'حذف المجموعة', 'btn btn--ghost btn--danger', 'delete'));
+      } else {
+        actionsEl.appendChild(actBtn(groupConfirm === 'leave' ? 'متأكد؟ دوس تاني' : 'الخروج من المجموعة', 'btn btn--ghost btn--danger', 'leave'));
+      }
+      actionsEl.appendChild(actBtn('إغلاق', 'btn btn--ghost', 'close'));
+    }
+  }
+
+  async function createGroup() {
+    if (!me || groupBusy) return;
+    var nameEl = $('#group-name');
+    var name = ((nameEl && nameEl.value) || '').trim().slice(0, 40);
+    var picked = Object.keys(groupPicked);
+    if (name.length < 2) { toast('اكتب اسم للمجموعة'); return; }
+    if (!picked.length) { toast('اختار عضو واحد على الأقل'); return; }
+    if (!fb || !fb.ready) { toast('الرسائل محتاجة اتصال'); return; }
+    groupBusy = true;
+    try {
+      var cid = await fb.createGroupDoc({
+        kind: 'group',
+        ownerUid: me.uid,
+        name: name,
+        photo: groupPhoto || '',
+        participants: [me.uid].concat(picked)
+      });
+      groupBusy = false;
+      closeGroupSheet();
+      openThread(cid);
+    } catch (e) {
+      groupBusy = false;
+      toast(msgFailLine('عمل المجموعة', msgFail('create group', e)));
+    }
+  }
+
+  async function addGroupMembers() {
+    var picked = Object.keys(groupPicked);
+    if (!picked.length) { toast('اختار حد تضيفه'); return; }
+    if (!threadId) return;
+    var parts = groupMembers().concat(picked).filter(function (v, i, a) { return a.indexOf(v) === i; });
+    try {
+      await fb.setConversationFields(threadId, { participants: parts });
+      if (threadConv) threadConv.participants = parts;
+      groupPicked = {};
+      groupMode = 'info';
+      renderGroupSheet();
+      paintThreadHead();
+      toast('اتضافوا للمجموعة');
+    } catch (e) {
+      toast(msgFailLine('إضافة الأعضاء', msgFail('add members', e)));
+    }
+  }
+
+  async function removeGroupMember(uid) {
+    if (!threadId || !uid) return;
+    var parts = groupMembers();
+    if (parts.length <= 2) { toast('المجموعة محتاجة عضوين على الأقل'); return; }
+    var next = parts.filter(function (p) { return p !== uid; });
+    try {
+      await fb.setConversationFields(threadId, { participants: next });
+      if (threadConv) threadConv.participants = next;
+      renderGroupSheet();
+      paintThreadHead();
+      toast('اتشال من المجموعة');
+    } catch (e) {
+      toast(msgFailLine('شيل العضو', msgFail('remove member', e)));
+    }
+  }
+
+  async function leaveGroup() {
+    if (!threadId || !me) return;
+    var next = groupMembers().filter(function (p) { return p !== me.uid; });
+    try {
+      await fb.setConversationFields(threadId, { participants: next });
+      closeGroupSheet();
+      closeThread();
+      showView('messages');
+      toast('خرجت من المجموعة');
+    } catch (e) {
+      toast(msgFailLine('الخروج من المجموعة', msgFail('leave group', e)));
+    }
+  }
+
+  async function deleteGroup() {
+    if (!threadId) return;
+    try {
+      await fb.deleteConversation(threadId);
+      closeGroupSheet();
+      closeThread();
+      showView('messages');
+      toast('اتحذفت المجموعة');
+    } catch (e) {
+      toast(msgFailLine('حذف المجموعة', msgFail('delete group', e)));
+    }
+  }
+
+  function wireGroupSheet() {
+    var sheet = $('#group-sheet');
+    if (!sheet) return;
+
+    sheet.addEventListener('click', function (e) {
+      var removeEl = e.target.closest('[data-remove]');
+      if (removeEl) { removeGroupMember(removeEl.dataset.remove); return; }
+
+      var act = e.target.closest('[data-act]');
+      if (!act) {
+        var row = e.target.closest('.grow');
+        if (row && row.dataset.uid && groupMode !== 'info') {
+          var uid = row.dataset.uid;
+          if (groupPicked[uid]) delete groupPicked[uid];
+          else groupPicked[uid] = true;
+          renderGroupSheet();
+        }
+        return;
+      }
+
+      var what = act.dataset.act;
+      if (what === 'close') { closeGroupSheet(); return; }
+      if (what === 'create') { createGroup(); return; }
+      if (what === 'add') { addGroupMembers(); return; }
+      if (what === 'addmode') { openGroupSheet('add'); return; }
+      if (what === 'delete' || what === 'leave') {
+        if (groupConfirm !== what) {
+          groupConfirm = what;
+          renderGroupSheet();
+          return;
+        }
+        if (what === 'delete') deleteGroup();
+        else leaveGroup();
+      }
+    });
+
+    var nameEl = $('#group-name');
+    if (nameEl) {
+      nameEl.addEventListener('input', function () {
+        fillAvatar($('#group-avatar'), groupPhoto, nameEl.value.trim() || 'م');
+      });
+    }
+    var photoBtn = $('#group-photo-btn');
+    var photoInput = $('#group-photo-input');
+    if (photoBtn && photoInput) {
+      photoBtn.addEventListener('click', function () { photoInput.click(); });
+      photoInput.addEventListener('change', async function () {
+        var f = this.files && this.files[0];
+        if (!f) return;
+        if (f.type && f.type.indexOf('image/') !== 0) { toast('اختار صورة'); return; }
+        try {
+          groupPhoto = await shrinkImage(f, 200);
+          fillAvatar($('#group-avatar'), groupPhoto, ($('#group-name').value || '').trim() || 'م');
+        } catch (e) { toast('الصورة دي مش قابلة للاستخدام'); }
+        this.value = '';
+      });
+    }
+    var searchEl = $('#group-search');
+    if (searchEl) {
+      searchEl.addEventListener('input', function () {
+        groupFilter = searchEl.value;
+        renderGroupSheet();
+      });
+    }
+    var scrim = $('#group-scrim');
+    if (scrim) scrim.addEventListener('click', closeGroupSheet);
+    var close = $('#group-close');
+    if (close) close.addEventListener('click', closeGroupSheet);
   }
 
   /* ---------------------------------------------------------------- wiring */

@@ -45,6 +45,7 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.4 3.6 3.9 10.4l6.5 2.9 2.9 6.5z"/><path d="M10.4 13.3 20.4 3.6"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6.2 20.4V4.2h10.2l-1.7 4 1.7 4H6.2"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.9v4.4l2.7 1.7"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9.2" cy="8.6" r="3.1"/><path d="M3.6 19.6c.6-3 3-4.9 5.6-4.9s5 1.9 5.6 4.9"/><circle cx="17.2" cy="9.6" r="2.3"/><path d="M15.9 15c2 .3 3.6 1.8 4 4.1"/></symbol>
 </svg>
 
 <div class="app">
@@ -253,7 +254,13 @@
   <!-- ============ MESSAGES ============ -->
   <section class="view view--page view--msgs" id="view-messages" aria-label="الرسائل">
     <header class="msgs__head">
-      <h1>الرسائل</h1>
+      <div class="msgs__titlerow">
+        <h1>الرسائل</h1>
+        <button class="msgs__new" id="msg-newgroup" type="button">
+          <svg class="icon"><use href="#i-group"></use></svg>
+          <span>مجموعة</span>
+        </button>
+      </div>
       <div class="searchbar__field msgs__search">
         <svg class="icon"><use href="#i-search"></use></svg>
         <input id="msg-search" type="search" placeholder="اسم أو يوزر" autocomplete="off" enterkeyhint="search">
@@ -373,6 +380,34 @@
     </form>
   </section>
 
+
+  <!-- ============ GROUP SHEET ============ -->
+  <div class="scrim" id="group-scrim" hidden></div>
+  <section class="sheet sheet--tall" id="group-sheet" hidden aria-label="مجموعة" role="dialog" aria-modal="true">
+    <div class="sheet__grip"></div>
+    <header class="sheet__head">
+      <h2 id="group-title">مجموعة جديدة</h2>
+      <button class="iconbtn" id="group-close" type="button" aria-label="إغلاق">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
+    </header>
+    <div class="groupform">
+      <div class="groupform__top">
+        <button class="groupform__photo" id="group-photo-btn" type="button" aria-label="صورة المجموعة">
+          <span class="avatar avatar--lg" id="group-avatar" aria-hidden="true"></span>
+          <span class="groupform__cam"><svg class="icon"><use href="#i-edit"></use></svg></span>
+        </button>
+        <input id="group-photo-input" type="file" accept="image/*" class="vh" tabindex="-1" aria-hidden="true">
+        <div class="groupform__id">
+          <input id="group-name" type="text" maxlength="40" placeholder="اسم المجموعة" autocomplete="off">
+          <span class="groupform__count" id="group-count"></span>
+        </div>
+      </div>
+      <input id="group-search" type="search" class="groupform__search" placeholder="دوّر على حد" autocomplete="off">
+      <div class="groupform__people" id="group-people"></div>
+      <div class="editprofile__actions" id="group-actions"></div>
+    </div>
+  </section>
 
   <!-- ============ REPORT SHEET ============ -->
   <div class="scrim" id="report-scrim" hidden></div>
