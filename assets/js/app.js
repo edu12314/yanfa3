@@ -966,7 +966,8 @@
     store.save();
     var use = $('#sound-use');
     if (use) use.setAttribute('href', muted ? '#i-mute' : '#i-sound');
-    $('#btn-sound').classList.toggle('is-on', !muted);
+    var soundToggle = $('#btn-sound');
+    if (soundToggle) soundToggle.classList.toggle('is-on', !muted);
     if (activeCard) {
       if (activeCard._player) {
         try {
