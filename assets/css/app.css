@@ -3072,3 +3072,37 @@ html.theming .plainpage {
 }
 .onboard__photo { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 18px 0 4px; }
 .onboard .btn[disabled] { opacity: .45; pointer-events: none; }
+
+/* the card that comes up when a video reaches its end */
+.card__end {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 22px 18px calc(22px + var(--safe-bottom));
+  background: linear-gradient(to top, rgba(4, 6, 9, .92), rgba(4, 6, 9, .78));
+  backdrop-filter: blur(6px);
+  animation: yf-view-in .24s var(--ease) both;
+}
+.card__end-inner {
+  width: 100%;
+  max-width: 330px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  text-align: center;
+}
+.card__end-mark {
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: linear-gradient(150deg, var(--gold), var(--gold-2));
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+.card__end h3 { font-size: 17px; font-weight: 800; color: #f5f1e8; }
+.card__end p { font-size: 12.5px; line-height: 1.8; color: rgba(245, 241, 232, .72); }
+.card__end-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 6px; }
+.card__end-actions .btn { width: 100%; }

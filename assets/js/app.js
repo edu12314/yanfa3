@@ -470,7 +470,67 @@
     };
     syncRail(el);
 
+    // the end card: it comes up when the video reaches its end, over the loop,
+    // and stays until the person does something or swipes on
+    var endc = document.createElement('div');
+    endc.className = 'card__end';
+    endc.hidden = true;
+    endc.innerHTML =
+      '<div class="card__end-inner">' +
+      '<div class="card__end-mark">ينفع</div>' +
+      '<h3>خلص الفيديو</h3>' +
+      '<p>ينفع — فيديوهات قصيرة تفيدك.</p>' +
+      '<div class="card__end-actions">' +
+      '<button class="btn btn--primary" type="button" data-vend="next">الفيديو اللي بعده</button>' +
+      '<button class="btn btn--ghost" type="button" data-vend="replay">شوفه تاني</button>' +
+      '<button class="btn btn--ghost" type="button" data-vend="share">شارك الفيديو</button>' +
+      '</div>' +
+      '</div>';
+    el.appendChild(endc);
+    el._endCard = endc;
+
+    endc.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-vend]');
+      if (!b) return;
+      var act = b.dataset.vend;
+      if (act === 'replay') {
+        endc.hidden = true;
+        el._endShown = false;
+        if (el._video) { try { el._video.currentTime = 0; el._video.play().catch(function () { }); } catch (x) { } }
+        return;
+      }
+      if (act === 'share') {
+        var shareBtn = rail.querySelector('[data-act="share"]');
+        if (shareBtn) shareBtn.click();
+        return;
+      }
+      var next = el.nextElementSibling;
+      if (next && next.scrollIntoView) next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    armEndCard(el);
     return el;
+  }
+
+  function armEndCard(el) {
+    var v = el._video;
+    if (!v || el._endArmed) return;
+    el._endArmed = true;
+    v.addEventListener('timeupdate', function () {
+      if (el._endShown) return;
+      if (!v.duration || !isFinite(v.duration)) return;
+      if (v.currentTime >= v.duration - 0.4) {
+        el._endShown = true;
+        if (el._endCard) el._endCard.hidden = false;
+      }
+    });
+    v.addEventListener('playing', function () {
+      // starting the video again from the top puts the card away
+      if (el._endShown && v.currentTime < 0.5 && el._endCard) {
+        el._endCard.hidden = true;
+        el._endShown = false;
+      }
+    });
   }
 
   function railBtn(act, icon, label, item) {
