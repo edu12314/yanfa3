@@ -2696,6 +2696,10 @@ html[data-theme="light"] body { background: var(--ink); color: var(--ivory); }
 #view-profile .account { display: none !important; }
 #view-profile .installcard { display: none !important; }
 
+/* someone else's page has no edit affordances on the photo */
+#view-profile.is-visitor .profile__ava-edit { display: none; }
+#view-profile.is-visitor .profile__ava { cursor: default; }
+
 /* the number of views on a profile tile: top corner, so it never lands on the
    title below, and quiet enough to sit over any poster */
 .tile__views {

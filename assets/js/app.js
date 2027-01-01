@@ -2258,6 +2258,14 @@
     var followBtn = $('#profile-follow');
     if (edit) edit.hidden = !(own && !!me);
     if (share) share.hidden = !(own && !!me);
+    // the pencil on the photo is an edit affordance too, so it belongs to your own page only
+    var view = $('#view-profile');
+    if (view) view.classList.toggle('is-visitor', !own);
+    var avaBtn = $('#profile-avatar-btn');
+    if (avaBtn) {
+      var who = own ? '' : (personOf(profileOwner).name || '');
+      avaBtn.setAttribute('aria-label', own ? 'غيّر صورتك' : ('حساب ' + who));
+    }
     if (!followBtn) return;
     if (own) {
       followBtn.hidden = true;
