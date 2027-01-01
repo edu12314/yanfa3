@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/fonts.css?v=88">
-<link rel="stylesheet" href="assets/css/app.css?v=88">
+<link rel="stylesheet" href="assets/css/fonts.css?v=89">
+<link rel="stylesheet" href="assets/css/app.css?v=89">
 </head>
 <body>
 
@@ -154,6 +154,10 @@
         <button class="setrow" id="set-reports" type="button">
           <span class="setrow__label">البلاغات</span>
           <span class="setrow__value" id="set-reports-count"></span>
+        </button>
+        <button class="setrow" id="set-cleanup" type="button">
+          <span class="setrow__label">تنظيف بيانات التجربة</span>
+          <span class="setrow__value" id="set-cleanup-count"></span>
         </button>
       </div>
 
@@ -507,6 +511,20 @@
     </div>
   </section>
 
+  <section class="view view--page view--settings" id="view-cleanup" aria-label="تنظيف بيانات التجربة">
+    <header class="sethead">
+      <button class="sethead__back" id="cleanup-back" type="button" aria-label="رجوع">
+        <svg class="icon"><use href="#i-back"></use></svg>
+      </button>
+      <h1>تنظيف بيانات التجربة</h1>
+    </header>
+    <div class="page-body">
+      <p class="cleanup__note">بيمسح بس الصفوف اللي كتبتها حسابات التجربة اللي أنا عملتها. أي حاجة ليك أو لناس حقيقية مش هتتلمس.</p>
+      <div class="notiflist" id="cleanup-list"></div>
+      <p class="notifempty" id="cleanup-empty" hidden>مفيش حاجة من بيانات التجربة لسه موجودة.</p>
+    </div>
+  </section>
+
   <!-- ============ PHOTO CROP ============ -->
   <section class="crop" id="crop" hidden role="dialog" aria-modal="true" aria-label="قص الصورة">
     <header class="crop__head">
@@ -791,10 +809,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="assets/js/profanity.global.js?v=88"></script>
-<script src="assets/js/profanity.js?v=88"></script>
-<script type="module" src="assets/js/firebase.js?v=88"></script>
-<script src="assets/js/i18n.js?v=88"></script>
-<script src="assets/js/app.js?v=88"></script>
+<script src="assets/js/profanity.global.js?v=89"></script>
+<script src="assets/js/profanity.js?v=89"></script>
+<script type="module" src="assets/js/firebase.js?v=89"></script>
+<script src="assets/js/i18n.js?v=89"></script>
+<script src="assets/js/app.js?v=89"></script>
 </body>
 </html>

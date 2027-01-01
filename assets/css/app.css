@@ -3370,3 +3370,24 @@ html.is-hidden body::after { animation-play-state: paused; }
   color: rgba(245, 241, 232, .72);
 }
 .srec__foot[hidden], .srec__review[hidden], .srec__bar[hidden], .srec__hint[hidden] { display: none; }
+
+/* ---- owner: clearing the rows my test accounts left behind ---- */
+.cleanup__note {
+  margin: 0 18px 10px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--dim);
+}
+.cleanup__group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 0 12px 8px;
+  border-radius: 14px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+}
+.cleanup__head { font-size: 13.5px; font-weight: 700; }
+.cleanup__btn { flex: 0 0 auto; }

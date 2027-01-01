@@ -3408,6 +3408,7 @@
     if (name === 'settings') renderSettings();
     if (name === 'notifications') { renderNotifications(); markNotificationsSeen(); }
     if (name === 'reports') renderReports();
+    if (name === 'cleanup') renderCleanup();
     if (name === 'upload') {
       var chIn = $('#up-channel');
       if (chIn && !chIn.value.trim() && me) chIn.value = meHandle();
@@ -5783,6 +5784,102 @@
     loadReports();
   }
 
+  /* -------------------------------------------------- test data the owner can clear */
+
+  // only the throwaway accounts I made while building. nothing of his, and nothing of
+  // anyone real, is ever in this list.
+  var TEST_UIDS = [
+    'hcKvlFq6hGdl2i27g8WLWEhsHnC3',
+    'HnG0VjOFBRROuQbqMHk4wr8mIkZ2',
+    'MenX3PLae5Nsx9af7VT0j7mMB1N2'
+  ];
+  var cleanupRows = { reports: [], stories: [], follows: [] };
+
+  function isTestUid(uid) { return !!uid && TEST_UIDS.indexOf(uid) !== -1; }
+
+  function openCleanup() {
+    showView('cleanup');
+    loadCleanup();
+  }
+
+  async function loadCleanup() {
+    var list = $('#cleanup-list');
+    if (!list) return;
+    cleanupRows = { reports: [], stories: [], follows: [] };
+    if (isOwner() && fb && fb.ready) {
+      try {
+        var reps = await fb.listReports(80);
+        cleanupRows.reports = (reps || []).filter(function (r) { return isTestUid(r.byUid); });
+      } catch (e) { cleanupRows.reports = []; }
+      try {
+        var stories = await fb.listStories(60);
+        cleanupRows.stories = (stories || []).filter(function (x) { return isTestUid(x.uid); });
+      } catch (e) { cleanupRows.stories = []; }
+      try {
+        var follows = await fb.listFollowerRows(me.uid);
+        cleanupRows.follows = (follows || []).filter(function (f) { return isTestUid(f.follower); });
+      } catch (e) { cleanupRows.follows = []; }
+    }
+    renderCleanup();
+  }
+
+  function renderCleanup() {
+    var list = $('#cleanup-list');
+    var empty = $('#cleanup-empty');
+    if (!list) return;
+    var total = cleanupRows.reports.length + cleanupRows.stories.length + cleanupRows.follows.length;
+    var countEl = $('#set-cleanup-count');
+    if (countEl) countEl.textContent = total ? String(total) : '';
+    if (empty) empty.hidden = total > 0;
+    list.innerHTML = '';
+    var groups = [
+      { key: 'reports', label: 'بلاغات', one: 'بلاغ' },
+      { key: 'stories', label: 'ستوريهات', one: 'ستوري' },
+      { key: 'follows', label: 'متابعات', one: 'متابعة' }
+    ];
+    groups.forEach(function (g) {
+      var rows = cleanupRows[g.key];
+      if (!rows.length) return;
+      var box = document.createElement('div');
+      box.className = 'cleanup__group';
+      var head = document.createElement('div');
+      head.className = 'cleanup__head';
+      head.textContent = g.label + ' — ' + rows.length;
+      box.appendChild(head);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn--ghost btn--sm cleanup__btn';
+      btn.textContent = 'امسح ' + rows.length + ' ' + g.one;
+      btn.addEventListener('click', function () { runCleanup(g.key, rows); });
+      box.appendChild(btn);
+      list.appendChild(box);
+    });
+  }
+
+  async function runCleanup(key, rows) {
+    if (!isOwner() || !me) return;
+    askConfirm('تنظيف بيانات التجربة', 'هيمسح ' + rows.length + ' صف من حسابات التجربة بس. متأكد؟', 'امسح', async function () {
+      var ok = 0, no = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        try {
+          if (key === 'reports') await fb.deleteReport(r.id);
+          else if (key === 'stories') await fb.deleteStory(r.id);
+          else if (key === 'follows') await fb.setFollow(r.follower, me.uid, false);
+          ok++;
+        } catch (e) {
+          no++;
+          try { console.warn('[yanfa3] test row delete refused', key, r.id, e && (e.code || e.message)); } catch (x) { }
+        }
+      }
+      toast(no
+        ? ('اتمسح ' + ok + ' — و' + no + ' القواعد رفضت تمسحهم، محتاجين الكونسول')
+        : ('اتمسح ' + ok + ' صف من بيانات التجربة'));
+      loadCleanup();
+      loadReports();
+    });
+  }
+
   /* ------------------------------------------------------------ first open */
 
   var obStep = 1;
@@ -6180,6 +6277,10 @@
     });
     var rep = $('#set-reports');
     if (rep) rep.addEventListener('click', openReports);
+    var clean = $('#set-cleanup');
+    if (clean) clean.addEventListener('click', openCleanup);
+    var cleanBack = $('#cleanup-back');
+    if (cleanBack) cleanBack.addEventListener('click', function () { showView('settings'); });
     var rback = $('#reports-back');
     if (rback) rback.addEventListener('click', function () { showView('settings'); });
     var out = $('#set-signout');

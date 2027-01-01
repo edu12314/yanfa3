@@ -219,6 +219,28 @@ async function getFollowState(uid, target) {
   } catch (e) { return false; }
 }
 
+async function deleteStory(storyId) {
+  if (!db || !storyId) throw new Error('no-db');
+  await deleteDoc(doc(db, 'stories', storyId));
+  return true;
+}
+
+async function deleteReport(reportId) {
+  if (!db || !reportId) throw new Error('no-db');
+  await deleteDoc(doc(db, 'reports', reportId));
+  return true;
+}
+
+// the follow rows that point at this account, so the owner screen can offer to clear
+// the ones a test account left behind
+async function listFollowerRows(uid) {
+  if (!db || !uid) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'follows'), where('followee', '==', uid), limit(200)));
+    return snap.docs.map((d) => Object.assign({ id: d.id }, d.data() || {}));
+  } catch (e) { return []; }
+}
+
 // every account this uid follows, read from that uid's own follow documents
 async function listFollowing(uid) {
   if (!db || !uid) return [];
@@ -513,6 +535,9 @@ window.FB = {
   setFollow,
   getFollowState,
   listFollowing,
+  deleteStory,
+  deleteReport,
+  listFollowerRows,
   countFollowers,
   countFollowing,
   addVideoView,
