@@ -31,7 +31,7 @@
     data: {
       likes: {}, saves: {}, comments: {}, follows: {}, uploads: [],
       muted: true, hintSeen: false, introSeen: false, installDismissed: false, installSeen: false,
-      channel: 'Mohammed-Saad'
+      channel: ''
     },
     load: function () {
       try {
@@ -117,6 +117,25 @@
   function initial(text) {
     var t = (text || 'ي').trim();
     return t.charAt(0);
+  }
+
+  /* the signed-in account is the only source of a name, handle and photo */
+  function meName() {
+    if (!me) return '';
+    var n = (me.displayName || '').trim();
+    if (n) return n;
+    if (me.email) return me.email.split('@')[0];
+    return '';
+  }
+
+  function meHandle() {
+    if (!me) return '';
+    if (me.email && me.email.indexOf('@') > 0) return me.email.split('@')[0];
+    return meName().toLowerCase().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '');
+  }
+
+  function mePhoto() {
+    return (me && me.photoURL) ? me.photoURL : '';
   }
 
   function haptic() {
@@ -1102,7 +1121,7 @@
 
     var title = $('#up-title').value.trim();
     if (!title) { $('#up-title').focus(); toast('اكتب عنوان للفيديو'); return; }
-    var channel = ($('#up-channel').value.trim() || store.data.channel).replace(/^@/, '');
+    var channel = ($('#up-channel').value.trim() || store.data.channel || meHandle() || 'قناتي').replace(/^@/, '');
     var cat = ($('#up-cats .chip.is-active') || {}).dataset ? $('#up-cats .chip.is-active').dataset.cat : 'religion';
 
     var id = 'up-' + Date.now().toString(36);
@@ -1221,13 +1240,43 @@
 
   var profileTab = 'saves';
 
+  function renderProfileId() {
+    var signedIn = !!me;
+    var name = signedIn ? (meName() || 'حسابك') : 'زائر';
+    var handle = signedIn ? meHandle() : '';
+
+    var nm = $('#profile-name');
+    if (nm) { nm.textContent = name; nm.setAttribute('dir', 'auto'); }
+
+    var hd = $('#profile-handle');
+    if (hd) {
+      hd.textContent = handle ? '@' + handle : '';
+      hd.hidden = !handle;
+      hd.setAttribute('dir', 'auto');
+    }
+
+    var av = $('#profile-avatar');
+    if (!av) return;
+    av.innerHTML = '';
+    av.className = 'avatar' + (signedIn ? '' : ' avatar--guest');
+    var photo = signedIn ? mePhoto() : '';
+    if (photo) {
+      var img = document.createElement('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = photo;
+      av.classList.add('avatar--photo');
+      av.appendChild(img);
+    } else {
+      av.textContent = initial(name);
+    }
+  }
+
   function renderProfile() {
     $('#stat-uploads').textContent = store.data.uploads.length;
     $('#stat-saves').textContent = store.count('saves');
     $('#stat-likes').textContent = store.count('likes');
-    var ph = $('#profile-handle');
-    ph.textContent = '@' + (store.data.channel || 'Mohammed-Saad');
-    ph.setAttribute('dir', 'auto');
+    renderProfileId();
 
     var items = profileTab === 'saves'
       ? allItems().filter(function (i) { return store.has('saves', i.id); })
@@ -1614,7 +1663,7 @@
             poster: r.poster || '',
             title: r.title || 'بدون عنوان',
             channel: r.authorName || 'مستخدم',
-            avatar: initial(r.authorName || 'م'),
+            avatar: initial(r.authorName || ''),
             category: r.category || 'religion',
             origin: 'remote',
             authorId: r.authorId || '',
@@ -1631,44 +1680,34 @@
     var box = $('#account');
     if (!box) return;
     box.innerHTML = '';
+    // the signed-in line sits next to the header, outside the box; clear it on every render
+    $$('.account__card--inline').forEach(function (n) { n.remove(); });
 
     if (me) {
+      // the header above already shows the photo, name and handle; the card is just the account line
       var card = document.createElement('div');
-      card.className = 'account__card';
+      card.className = 'account__card account__card--inline';
       card.innerHTML =
-        '<div class="account__who">' +
-        '<img class="account__photo" alt="">' +
         '<div class="account__body">' +
-        '<span class="account__title"></span>' +
+        '<span class="account__title">متصل بحسابك</span>' +
         '<span class="account__mail"></span>' +
         '</div>' +
-        '<button class="account__btn is-quiet" id="btn-signout" type="button">خروج</button>' +
-        '</div>';
-      var img = card.querySelector('.account__photo');
-      var name = me.displayName || (me.email ? me.email.split('@')[0] : 'حسابك');
-      if (me.photoURL) {
-        img.src = me.photoURL;
-        img.referrerPolicy = 'no-referrer';
-      } else {
-        img.classList.add('account__photo--initial');
-        img.replaceWith(Object.assign(document.createElement('div'), {
-          className: 'account__photo account__photo--initial', textContent: initial(name)
-        }));
-      }
-      card.querySelector('.account__title').textContent = name;
+        '<button class="account__btn is-quiet" id="btn-signout" type="button">خروج</button>';
       card.querySelector('.account__mail').textContent = me.email || '';
       card.querySelector('#btn-signout').addEventListener('click', async function () {
         await fb.signOutUser();
         toast('خرجت من حسابك');
       });
-      box.appendChild(card);
+      // identity first, then the account line under it
+      var topEl = $('.profile__top');
+      if (topEl && topEl.parentNode) topEl.parentNode.insertBefore(card, topEl.nextSibling);
+      else box.appendChild(card);
 
-      var id = $('#profile-name');
-      if (id) id.textContent = name;
       var note = $('.profile__note');
-      if (note) note.textContent = 'متصل بحسابك — فيديوهاتك ومحفوظاتك بتتحفظ على حسابك.';
+      if (note) note.textContent = 'فيديوهاتك ومحفوظاتك بتتحفظ على حسابك.';
       var top = $('.profile__top');
-      if (top) top.style.display = 'none';
+      if (top) top.style.display = '';
+      renderProfileId();
       return;
     }
 
@@ -1688,6 +1727,7 @@
     if (pnote) pnote.textContent = 'لسه مش داخل بحساب — تقدر تكمل على جهازك، أو تسجّل من فوق.';
     var ptop = $('.profile__top');
     if (ptop) ptop.style.display = '';
+    renderProfileId();
     var btn = out.querySelector('#btn-signin');
     if (btn) {
       btn.addEventListener('click', async function () {
@@ -1859,6 +1899,10 @@
       history.replaceState(null, '', '#' + name);
     }
     if (name === 'profile') renderProfile();
+    if (name === 'upload') {
+      var chIn = $('#up-channel');
+      if (chIn && !chIn.value.trim() && me) chIn.value = meHandle();
+    }
     if (name === 'search') {
       renderSearch();
       setTimeout(function () { var i = $('#search-input'); if (i) i.focus(); }, 260);
