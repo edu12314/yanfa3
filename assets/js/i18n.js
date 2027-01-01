@@ -380,8 +380,16 @@
 
   function isRTL() { return window.Yanfa3Lang !== 'en'; }
 
+  var walking = false;
+
   function walk(root) {
-    if (!root || isRTL()) return;
+    if (!root || isRTL() || walking) return;
+    walking = true;
+    try { walkNode(root); } finally { walking = false; }
+  }
+
+  function walkNode(root) {
+    if (!root) return;
     var node = root;
     if (node.nodeType === 3) {
       var next = tr(node.nodeValue);
@@ -391,6 +399,7 @@
     if (node.nodeType !== 1) return;
     if (SKIP[node.tagName]) return;
     if (node.hasAttribute && node.hasAttribute('data-no-i18n')) return;
+    if (node.getAttribute && node.getAttribute('data-i18n-done') === '1') return;
     if (node.hasAttribute) {
       ['placeholder', 'aria-label', 'title', 'alt'].forEach(function (attr) {
         var v = node.getAttribute(attr);
@@ -404,21 +413,18 @@
         if (iv) { var nv2 = tr(iv); if (nv2 !== iv) node.value = nv2; }
       }
     }
-    for (var c = node.firstChild; c; c = c.nextSibling) walk(c);
+    for (var c = node.firstChild; c; c = c.nextSibling) walkNode(c);
+    if (node.setAttribute) node.setAttribute('data-i18n-done', '1');
   }
 
   var pending = false;
-  var lateTimer = null;
-  function schedule(root) {
-    if (isRTL()) return;
-    clearTimeout(lateTimer);
-    lateTimer = setTimeout(function () { walk(document.body); }, 220);
-    if (pending) return;
+  function schedule() {
+    if (isRTL() || pending) return;
     pending = true;
-    requestAnimationFrame(function () {
+    setTimeout(function () {
       pending = false;
-      walk(root || document.body);
-    });
+      walk(document.body);
+    }, 120);
   }
 
   window.Yanfa3I18n = {
@@ -431,12 +437,10 @@
       var obs = new MutationObserver(function (records) {
         if (isRTL()) return;
         for (var i = 0; i < records.length; i++) {
-          var r = records[i];
-          if (r.type === 'characterData') { schedule(r.target.parentNode); }
-          else if (r.addedNodes && r.addedNodes.length) { schedule(r.target); }
+          if (records[i].addedNodes && records[i].addedNodes.length) { schedule(); return; }
         }
       });
-      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+      obs.observe(document.body, { childList: true, subtree: true });
     }
   };
 })();
