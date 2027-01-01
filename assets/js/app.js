@@ -435,18 +435,21 @@
 
     // the author sits at the top of the rail; a red plus sits on the avatar
     // until you follow them, and then there is no badge at all
+    var mineCard = !!(me && item.authorId && item.authorId === me.uid);
     var owner = document.createElement('button');
     owner.type = 'button';
-    owner.className = 'rail__owner';
-    owner.dataset.act = 'follow';
-    owner.setAttribute('aria-label', 'متابعة ' + (item.displayName || item.channel));
+    owner.className = 'rail__owner' + (mineCard ? ' is-mine' : '');
+    owner.dataset.act = 'owner';
+    owner.setAttribute('aria-label', (mineCard ? 'حسابك — ' : 'حساب ') + (item.displayName || item.channel));
     var ownerAv = document.createElement('span');
     fillAvatar(ownerAv, item.authorPhoto || '', item.displayName || item.channel);
     owner.appendChild(ownerAv);
-    var ownerPlus = document.createElement('span');
-    ownerPlus.className = 'rail__plus';
-    ownerPlus.innerHTML = '<svg class="icon"><use href="#i-plus"></use></svg>';
-    owner.appendChild(ownerPlus);
+    if (!mineCard) {
+      var ownerPlus = document.createElement('span');
+      ownerPlus.className = 'rail__plus';
+      ownerPlus.innerHTML = '<svg class="icon"><use href="#i-plus"></use></svg>';
+      owner.appendChild(ownerPlus);
+    }
     rail.appendChild(owner);
 
     rail.appendChild(railBtn('like', 'i-heart', 'أعجبني', item));
@@ -2174,6 +2177,7 @@
   async function toggleFollow(name) {
     if (!me) { promptSignIn('عشان تتابع حد، سجّل دخولك الأول'); return false; }
     var target = channelUid(name);
+    if (target && target === me.uid) { toast('مش هتقدر تتابع نفسك'); return false; }
     var on = !store.has('follows', name);
     store.toggle('follows', name);          // the local copy keeps the متابعين feed working offline
     syncFollowButtons(name);
@@ -3444,15 +3448,37 @@
     }
 
     if (it.videoId) {
-      var card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'bub__video';
-      card.dataset.vid = it.videoId;
-      card.innerHTML = '<span class="bub__play"><svg class="icon"><use href="#i-play"></use></svg></span>' +
-        '<span class="bub__vtext"><span class="bub__vtitle" dir="auto"></span>' +
-        '<span class="bub__vsub">شوف الفيديو</span></span>';
-      card.querySelector('.bub__vtitle').textContent = maskText(it.text || 'فيديو');
-      row.appendChild(card);
+      var sent = itemById(it.videoId);
+      var wrap = document.createElement('div');
+      wrap.className = 'bub__video';
+      wrap.dataset.vid = it.videoId;
+      if (sent && sent.src) {
+        var vid = document.createElement('video');
+        vid.className = 'bub__vid';
+        vid.setAttribute('playsinline', '');
+        vid.playsInline = true;
+        vid.preload = 'none';
+        vid.loop = true;
+        vid.dataset.vid = it.videoId;
+        if (sent.poster) vid.poster = sent.poster;
+        vid.src = sent.src;
+        wrap.appendChild(vid);
+      }
+      var head = document.createElement('div');
+      head.className = 'bub__vtext';
+      var titleEl = document.createElement('span');
+      titleEl.className = 'bub__vtitle';
+      titleEl.setAttribute('dir', 'auto');
+      titleEl.textContent = maskText(it.text || 'فيديو');
+      head.appendChild(titleEl);
+      wrap.appendChild(head);
+      var jump = document.createElement('button');
+      jump.type = 'button';
+      jump.className = 'bub__jump';
+      jump.dataset.vid = it.videoId;
+      jump.textContent = 'شوفه في الفيد';
+      wrap.appendChild(jump);
+      row.appendChild(wrap);
       row.classList.add('bub--video');
     } else {
       row.appendChild(text);
@@ -3461,11 +3487,16 @@
     return row;
   }
 
+  function itemById(id) {
+    if (!id) return null;
+    return allItems().filter(function (i) {
+      return i.id === id || i.docId === id || ('fb-' + i.docId) === id;
+    })[0] || null;
+  }
+
   function openVideoById(id) {
     if (!id) return;
-    var hit = allItems().filter(function (i) {
-      return i.id === id || i.docId === id || ('fb-' + i.docId) === id;
-    })[0];
+    var hit = itemById(id);
     if (!hit) { toast('الفيديو مش موجود دلوقتي'); return; }
     activeCat = 'all';
     renderCats();
@@ -4413,18 +4444,23 @@
     // feed interactions
     var feedEl = $('#feed');
     feedEl.addEventListener('click', function (e) {
-      var followTap = e.target.closest('[data-act="follow"]');
-      if (followTap) {
+      var ownerTap = e.target.closest('[data-act="owner"]');
+      if (ownerTap) {
         e.preventDefault();
         e.stopPropagation();
-        var card = followTap.closest('.card');
+        var card = ownerTap.closest('.card');
         var it = card && card._item;
         if (!it) return;
-        followTap.classList.add('is-pop');
-        setTimeout(function () { followTap.classList.remove('is-pop'); }, 320);
-        toggleFollow(it.channel).then(function (on) {
-          followTap.classList.toggle('is-following', !!on);
-        });
+        if (e.target.closest('.rail__plus')) {
+          if (me && it.authorId && it.authorId === me.uid) { toast('مش هتقدر تتابع نفسك'); return; }
+          ownerTap.classList.add('is-pop');
+          setTimeout(function () { ownerTap.classList.remove('is-pop'); }, 320);
+          toggleFollow(it.channel).then(function (on) {
+            ownerTap.classList.toggle('is-following', !!on);
+          });
+          return;
+        }
+        openChannel(it.channel);
         return;
       }
       var endBtn = e.target.closest('[data-end]');
@@ -4547,7 +4583,7 @@
       var t = e.target.closest('.tab');
       if (!t) return;
       showView(t.dataset.view);
-      if (t.dataset.view === 'feed') loadStories();
+      if (t.dataset.view === 'messages') loadStories();
       if (t.dataset.view === 'upload') { /* keep editor state */ }
     });
 
@@ -4579,8 +4615,20 @@
     var threadBody = $('#thread-body');
     if (threadBody) {
       threadBody.addEventListener('click', function (e) {
-        var card = e.target.closest('.bub__video');
-        if (card && card.dataset.vid) openVideoById(card.dataset.vid);
+        var jump = e.target.closest('.bub__jump');
+        if (jump && jump.dataset.vid) { openVideoById(jump.dataset.vid); return; }
+        var vid = e.target.closest('.bub__vid');
+        if (!vid) return;
+        try {
+          if (vid.paused) {
+            vid.muted = false;
+            $$('.bub__vid').forEach(function (other) { if (other !== vid) { try { other.pause(); } catch (x) { } } });
+            var p = vid.play();
+            if (p && p.catch) p.catch(function () { toast('مش قادر يشغّل الفيديو هنا'); });
+          } else {
+            vid.pause();
+          }
+        } catch (err) { toast('مش قادر يشغّل الفيديو هنا'); }
       });
     }
 

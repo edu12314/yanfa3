@@ -446,7 +446,7 @@ h1, h2, h3, p { margin: 0; }
 .card__sound {
   position: absolute;
   right: 14px;
-  top: calc(var(--safe-top) + 138px);
+  top: calc(var(--safe-top) + 104px);
   z-index: 6;
   display: inline-flex;
   align-items: center;
@@ -1903,41 +1903,44 @@ h1, h2, h3, p { margin: 0; }
 .bub__flag { display: inline-flex; color: var(--dim-2); opacity: .8; }
 .bub__flag:active { color: var(--gold); }
 
-/* a video someone sent you in a chat */
-.bub--video { padding: 6px 6px 4px; max-width: 86%; }
+/* a video someone sent you in a chat: it plays right there */
+.bub--video { padding: 5px 5px 3px; max-width: 80%; }
 .bub__video {
+  width: 224px;
+  max-width: 100%;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 10px 7px 7px;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #05070a;
   border: 1px solid var(--line-2);
-  border-radius: 13px;
-  background: rgba(10, 14, 18, .35);
-  color: var(--ivory);
-  text-align: start;
-  transition: transform .16s var(--ease);
 }
-.bub__video:active { transform: scale(.98); }
-.bub__play {
-  width: 34px; height: 34px;
-  flex: 0 0 auto;
-  display: grid; place-items: center;
-  border-radius: 50%;
-  background: rgba(217, 178, 95, .18);
-  color: var(--gold);
+.bub__vid {
+  width: 100%;
+  height: 268px;
+  display: block;
+  object-fit: cover;
+  background: #05070a;
 }
-.bub__play .icon { width: 14px; height: 14px; }
-.bub__vtext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bub__vtext { padding: 8px 10px 0; min-width: 0; }
 .bub__vtitle {
-  font-size: 12.5px;
+  display: block;
+  font-size: 12px;
   font-weight: 600;
-  max-width: 168px;
+  color: var(--ivory);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bub__vsub { font-size: 10.5px; color: var(--dim-2); }
+.bub__jump {
+  padding: 5px 10px 9px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold);
+  text-align: start;
+}
 
 .composer {
   position: relative;
@@ -2337,12 +2340,10 @@ h1, h2, h3, p { margin: 0; }
 /* ---------------------------------------------------------------- stories */
 
 .stories {
-  position: absolute;
-  inset-inline: 0;
-  top: calc(var(--safe-top) + 52px);
-  z-index: 26;
-  pointer-events: none;
+  position: relative;
+  z-index: 2;
 }
+.stories--msgs { padding-bottom: 2px; }
 .stories__row {
   display: flex;
   gap: 12px;
