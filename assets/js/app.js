@@ -1820,6 +1820,8 @@
   function renderVisitorProfile() {
     var apk = $('#apk-card');
     if (apk) apk.hidden = true;
+    var acc = $('#account');
+    if (acc) acc.hidden = true;
     renderVisitorId();
     var likes = 0;
     allItems().forEach(function (i) { if (i.authorId === profileOwner) likes += Number(i.likesCount || 0); });
@@ -2251,6 +2253,8 @@
     if (followBtn) followBtn.hidden = true;
     var shareBtnOwn = $('#profile-share');
     if (shareBtnOwn) shareBtnOwn.hidden = !me;
+    var accOwn = $('#account');
+    if (accOwn) accOwn.hidden = false;
     renderApkCard();
     var fol = $('#stat-following');
     if (fol) fol.textContent = store.count('follows');
