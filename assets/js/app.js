@@ -151,11 +151,11 @@
     if (card._player) return card._player;
     var YT = window.YT;
     if (!YT || !YT.Player) return null;
-    var slot = card.querySelector('.yt-slot');
-    if (!slot) return null;
-    slot.innerHTML = '';
+    var frame = card.querySelector('.yt-frame');
+    if (!frame) return null;
+    frame.innerHTML = '';
     var host = document.createElement('div');
-    slot.appendChild(host);
+    frame.appendChild(host);
     var id = card._item.youtubeId;
     card._player = new YT.Player(host, {
       videoId: id,
@@ -189,8 +189,8 @@
       try { card._player.destroy(); } catch (e) { }
       card._player = null;
       card._ready = false;
-      var slot = card.querySelector('.yt-slot');
-      if (slot) slot.innerHTML = '';
+      var frame = card.querySelector('.yt-frame');
+      if (frame) frame.innerHTML = '';
     }
   }
 
@@ -218,6 +218,9 @@
       media.classList.add('is-youtube');
       var slot = document.createElement('div');
       slot.className = 'yt-slot';
+      var frame = document.createElement('div');
+      frame.className = 'yt-frame';
+      slot.appendChild(frame);
       media.appendChild(slot);
     } else {
       var v = document.createElement('video');
@@ -244,10 +247,11 @@
     scrim.className = 'card__scrim';
     el.appendChild(scrim);
 
-    var prog = document.createElement('div');
-    prog.className = 'card__progress';
-    prog.innerHTML = '<i></i>';
-    el.appendChild(prog);
+    var scrub = document.createElement('div');
+    scrub.className = 'scrub';
+    scrub.innerHTML = '<i></i><b></b>';
+    wireScrub(el, scrub);
+    el.appendChild(scrub);
 
     if (item.type === 'upload') {
       var badge = document.createElement('span');
@@ -256,9 +260,11 @@
       el.appendChild(badge);
     }
 
-    var sound = document.createElement('div');
+    var sound = document.createElement('button');
+    sound.type = 'button';
     sound.className = 'card__sound';
-    sound.innerHTML = '<svg class="icon"><use href="#i-sound"></use></svg><span>الصوت شغال</span>';
+    sound.dataset.act = 'sound';
+    sound.innerHTML = '<svg class="icon"><use href="#i-mute"></use></svg><span>اضغط للصوت</span>';
     el.appendChild(sound);
 
     var err = document.createElement('div');
@@ -388,6 +394,7 @@
     card.classList.add('is-active');
     var playOv = card.querySelector('.card__play');
     if (playOv) playOv.classList.remove('is-on');
+    syncSound(card);
     var item = card._item;
 
     if (item.type === 'youtube') {
@@ -423,17 +430,14 @@
     } else if (card._video) {
       try { card._video.pause(); card._video.currentTime = 0; } catch (e) { }
     }
-    var bar = card.querySelector('.card__progress i');
-    if (bar) bar.style.transform = 'scaleX(0)';
+    paintScrub(card, 0);
   }
 
   function startProgress() {
     stopProgress();
     progressTimer = setInterval(function () {
       var card = activeCard;
-      if (!card || document.hidden) return;
-      var bar = card.querySelector('.card__progress i');
-      if (!bar) return;
+      if (!card || document.hidden || card._seeking) return;
       var p = 0;
       if (card._player && card._player.getDuration) {
         try {
@@ -444,7 +448,7 @@
       } else if (card._video && card._video.duration) {
         p = card._video.currentTime / card._video.duration;
       }
-      bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, p)).toFixed(4) + ')';
+      paintScrub(card, Math.max(0, Math.min(1, p)));
     }, 180);
   }
 
@@ -453,6 +457,64 @@
   }
 
   var tapTimer = null;
+
+  function wireScrub(card, el) {
+    function pct(ev) {
+      var r = el.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+    }
+    el.addEventListener('pointerdown', function (ev) {
+      ev.stopPropagation();
+      card._seeking = true;
+      try { el.setPointerCapture(ev.pointerId); } catch (e) { }
+      seekTo(card, pct(ev));
+    });
+    el.addEventListener('pointermove', function (ev) {
+      if (!card._seeking) return;
+      ev.stopPropagation();
+      seekTo(card, pct(ev));
+    });
+    el.addEventListener('pointerup', function () { card._seeking = false; });
+    el.addEventListener('pointercancel', function () { card._seeking = false; });
+    el.addEventListener('click', function (ev) { ev.stopPropagation(); });
+  }
+
+  function duration(card) {
+    if (card._player && card._player.getDuration) {
+      try { return card._player.getDuration() || 0; } catch (e) { return 0; }
+    }
+    if (card._video && card._video.duration) return card._video.duration;
+    return 0;
+  }
+
+  function seekTo(card, p) {
+    var d = duration(card);
+    if (!d) return;
+    if (card._player) { try { card._player.seekTo(p * d, true); } catch (e) { } }
+    else if (card._video) { try { card._video.currentTime = p * d; } catch (e) { } }
+    paintScrub(card, p);
+  }
+
+  function paintScrub(card, p) {
+    var s = card.querySelector('.scrub');
+    if (!s) return;
+    var f = s.querySelector('i');
+    var k = s.querySelector('b');
+    if (f) f.style.width = (p * 100).toFixed(2) + '%';
+    if (k) k.style.left = (p * 100).toFixed(2) + '%';
+  }
+
+  function syncSound(card) {
+    var pill = card.querySelector('.card__sound');
+    if (!pill) return;
+    var muted = store.data.muted;
+    pill.querySelector('use').setAttribute('href', muted ? '#i-mute' : '#i-sound');
+    pill.querySelector('span').textContent = muted ? 'اضغط للصوت' : 'الصوت شغال';
+    pill.classList.toggle('is-urgent', muted);
+    pill.classList.add('is-on');
+    clearTimeout(pill._t);
+    if (!muted) pill._t = setTimeout(function () { pill.classList.remove('is-on'); }, 1400);
+  }
 
   function isPlaying(card) {
     if (card._video) return !card._video.paused;
@@ -497,19 +559,16 @@
     var use = $('#sound-use');
     if (use) use.setAttribute('href', muted ? '#i-mute' : '#i-sound');
     $('#btn-sound').classList.toggle('is-on', !muted);
-    if (!activeCard) return;
-    if (activeCard._player) {
-      try { muted ? activeCard._player.mute() : (activeCard._player.unMute(), activeCard._player.setVolume(100)); } catch (e) { }
-    } else if (activeCard._video) {
-      activeCard._video.muted = muted;
-    }
-    var badge = activeCard.querySelector('.card__sound');
-    if (badge) {
-      badge.querySelector('span').textContent = muted ? 'الصوت مقفول' : 'الصوت شغال';
-      badge.querySelector('use').setAttribute('href', muted ? '#i-mute' : '#i-sound');
-      badge.classList.add('is-on');
-      clearTimeout(badge._t);
-      badge._t = setTimeout(function () { badge.classList.remove('is-on'); }, 1400);
+    if (activeCard) {
+      if (activeCard._player) {
+        try {
+          if (muted) { activeCard._player.mute(); }
+          else { activeCard._player.unMute(); activeCard._player.setVolume(100); }
+        } catch (e) { }
+      } else if (activeCard._video) {
+        activeCard._video.muted = muted;
+      }
+      syncSound(activeCard);
     }
   }
 
@@ -980,6 +1039,13 @@
       }
       var card = e.target.closest('.card');
       if (!card) return;
+
+      var snd = e.target.closest('.card__sound');
+      if (snd) {
+        setMuted(!store.data.muted);
+        if (!store.data.muted) toast('الصوت شغال');
+        return;
+      }
 
       var act = e.target.closest('.act');
       if (act) {

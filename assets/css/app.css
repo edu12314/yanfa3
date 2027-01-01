@@ -224,27 +224,26 @@ h1, h2, h3, p { margin: 0; }
 .card__media video { object-fit: cover; display: block; }
 
 .card__media.is-youtube .yt-slot { overflow: hidden; }
-.card__media.is-youtube .yt-slot iframe,
-.card__media.is-youtube .yt-slot > div {
+
+/* the player is 16:9 with the vertical video pillarboxed in the middle.
+   size it to cover, then scale it past the edges so YouTube's title bar,
+   logo and watch-on-YouTube button fall outside the visible area. */
+.yt-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(1.16);
+  height: 100%;
+  aspect-ratio: 16 / 9;
+}
+.yt-frame iframe,
+.yt-frame > div {
   position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
+  inset: 0 !important;
+  width: 100% !important;
   height: 100% !important;
-  width: auto !important;
-  aspect-ratio: 16 / 9 !important;
-  min-width: 100% !important;
   border: 0 !important;
   pointer-events: none !important;
-}
-
-.card__scrim {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(to top, rgba(4, 6, 9, .90) 0%, rgba(4, 6, 9, .52) 20%, rgba(4, 6, 9, 0) 46%),
-    linear-gradient(to bottom, rgba(4, 6, 9, .55) 0%, rgba(4, 6, 9, 0) 24%);
 }
 
 /* caption block: bottom, reading from the right, clear of the action column */
@@ -252,7 +251,7 @@ h1, h2, h3, p { margin: 0; }
   position: absolute;
   left: 16px;
   right: 84px;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 14px);
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 26px);
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -413,10 +412,19 @@ h1, h2, h3, p { margin: 0; }
   opacity: 0;
   transform: translateY(-4px);
   transition: opacity .25s, transform .25s;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 .card__sound .icon { width: 14px; height: 14px; color: var(--gold); }
 .card__sound.is-on { opacity: 1; transform: none; }
+.card__sound.is-urgent {
+  border-color: rgba(217, 178, 95, .5);
+  animation: soundPulse 2.4s ease-in-out infinite;
+}
+@keyframes soundPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 178, 95, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(217, 178, 95, .10); }
+}
 
 .card__error {
   position: absolute;
@@ -890,6 +898,48 @@ h1, h2, h3, p { margin: 0; }
 .empty b { font-size: 14.5px; color: var(--ivory); font-weight: 700; }
 .empty span { font-size: 12px; line-height: 1.75; max-width: 250px; }
 .empty .btn { margin-top: 10px; width: 168px; height: 42px; font-size: 13.5px; }
+
+
+/* seek bar we own */
+.scrub {
+  position: absolute;
+  left: 16px;
+  right: 78px;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 5px);
+  height: 16px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+}
+.scrub::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(245, 241, 232, .24);
+}
+.scrub i {
+  position: absolute;
+  left: 0;
+  height: 2px;
+  width: 0;
+  border-radius: 2px;
+  background: var(--gold);
+}
+.scrub b {
+  position: absolute;
+  left: 0;
+  width: 10px; height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, .55);
+  transform: scale(.85);
+  transition: transform .15s;
+}
+.scrub:active b { transform: scale(1.25); }
 
 /* ---------------------------------------------------------------- sheet */
 
