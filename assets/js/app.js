@@ -4529,7 +4529,7 @@
   var STORY_MS = 5200;
 
   function storyAlive(s) {
-    if (!s || !s.photo) return false;
+    if (!s || (!s.photo && !s.video)) return false;   // a story is a photo or a recorded video
     var exp = asDate(s.expiresAt);
     return !exp || exp.getTime() > Date.now();
   }
