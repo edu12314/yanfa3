@@ -10,8 +10,8 @@ import {
   browserLocalPersistence
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {
-  getFirestore, collection, addDoc, getDocs, query, orderBy, limit,
-  serverTimestamp
+  getFirestore, collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, doc,
+  query, where, orderBy, limit, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const config = {
@@ -99,6 +99,136 @@ async function addVideo(data) {
   return refDoc.id;
 }
 
+async function getProfile(uid) {
+  if (!db || !uid) return null;
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    return snap.exists() ? snap.data() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function saveProfile(uid, data) {
+  if (!db || !uid) throw new Error('no-db');
+  await setDoc(doc(db, 'users', uid), Object.assign({ updatedAt: serverTimestamp() }, data), { merge: true });
+  return true;
+}
+
+async function getProfiles(uids) {
+  const out = {};
+  const list = Array.from(new Set((uids || []).filter(Boolean)));
+  await Promise.all(list.map(async (uid) => {
+    const p = await getProfile(uid);
+    if (p) out[uid] = p;
+  }));
+  return out;
+}
+
+/* ---- likes: one document per user per video, so the number is the same for everyone ---- */
+async function getLikeState(videoId, uid) {
+  if (!db || !videoId) return { count: 0, mine: false };
+  const snap = await getDocs(collection(db, 'videos', videoId, 'likes'));
+  const ids = snap.docs.map((d) => d.id);
+  return { count: ids.length, mine: uid ? ids.indexOf(uid) >= 0 : false };
+}
+
+async function setLike(videoId, uid, on) {
+  if (!db) throw new Error('no-db');
+  const ref = doc(db, 'videos', videoId, 'likes', uid);
+  if (on) await setDoc(ref, { uid: uid, at: serverTimestamp() });
+  else await deleteDoc(ref);
+  return true;
+}
+
+/* ---- comments ---- */
+async function listComments(videoId, max) {
+  if (!db || !videoId) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'videos', videoId, 'comments'), orderBy('at', 'desc'), limit(max || 60)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    try {
+      const snap = await getDocs(query(collection(db, 'videos', videoId, 'comments'), limit(max || 60)));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    } catch (e2) { return []; }
+  }
+}
+
+async function addComment(videoId, data) {
+  if (!db) throw new Error('no-db');
+  const r = await addDoc(collection(db, 'videos', videoId, 'comments'), Object.assign({ at: serverTimestamp() }, data));
+  return r.id;
+}
+
+/* ---- reposts: one document per user per video, carrying a snapshot of the video ---- */
+function repostId(uid, videoId) { return uid + '_' + videoId; }
+
+async function getRepostState(videoId, uid) {
+  if (!db || !videoId) return { count: 0, mine: false };
+  const snap = await getDocs(query(collection(db, 'reposts'), where('videoId', '==', videoId)));
+  const ids = snap.docs.map((d) => d.id);
+  return { count: ids.length, mine: uid ? ids.indexOf(repostId(uid, videoId)) >= 0 : false };
+}
+
+async function setRepost(videoId, uid, on, snapshot) {
+  if (!db) throw new Error('no-db');
+  const ref = doc(db, 'reposts', repostId(uid, videoId));
+  if (on) await setDoc(ref, Object.assign({ uid: uid, videoId: videoId, at: serverTimestamp() }, snapshot || {}));
+  else await deleteDoc(ref);
+  return true;
+}
+
+async function listReposts(uid) {
+  if (!db || !uid) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'reposts'), where('uid', '==', uid), limit(60)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (e) { return []; }
+}
+
+/* ---- follows ---- */
+async function setFollow(follower, followee, on) {
+  if (!db) throw new Error('no-db');
+  const ref = doc(db, 'follows', follower + '_' + followee);
+  if (on) await setDoc(ref, { follower: follower, followee: followee, at: serverTimestamp() });
+  else await deleteDoc(ref);
+  return true;
+}
+
+async function getFollowState(uid, target) {
+  if (!db || !uid || !target) return false;
+  try {
+    const snap = await getDoc(doc(db, 'follows', uid + '_' + target));
+    return snap.exists();
+  } catch (e) { return false; }
+}
+
+async function countFollowers(uid) {
+  if (!db || !uid) return 0;
+  try {
+    const snap = await getDocs(query(collection(db, 'follows'), where('followee', '==', uid)));
+    return snap.size;
+  } catch (e) { return 0; }
+}
+
+/* ---- the numbers on the profile ---- */
+async function receivedCounts(uid) {
+  const out = { likes: 0, reposts: 0 };
+  if (!db || !uid) return out;
+  try {
+    const mine = await getDocs(query(collection(db, 'videos'), where('authorId', '==', uid), limit(60)));
+    const ids = mine.docs.map((d) => d.id);
+    for (const id of ids) {
+      const ls = await getDocs(collection(db, 'videos', id, 'likes'));
+      out.likes += ls.size;
+    }
+    const reps = await getDocs(query(collection(db, 'reposts'), limit(400)));
+    reps.docs.forEach((d) => { if (ids.indexOf(d.data().videoId) >= 0) out.reposts += 1; });
+  } catch (e) { /* rules or offline */ }
+  return out;
+}
+
 if (auth) getRedirectResult(auth).catch(() => {});
 
 window.FB = {
@@ -109,7 +239,21 @@ window.FB = {
   signOutUser,
   onUser,
   listVideos,
-  addVideo
+  addVideo,
+  getProfile,
+  saveProfile,
+  getProfiles,
+  getLikeState,
+  setLike,
+  listComments,
+  addComment,
+  getRepostState,
+  setRepost,
+  listReposts,
+  setFollow,
+  getFollowState,
+  countFollowers,
+  receivedCounts
 };
 
 window.dispatchEvent(new Event('fb-ready'));

@@ -138,6 +138,54 @@
     return (me && me.photoURL) ? me.photoURL : '';
   }
 
+  /* the name and photo a person chooses, kept per account: Firestore is the
+     record everyone reads, localStorage is this device's copy for offline */
+  var myProfile = null;
+  var profileCache = {};
+  var PROFILE_KEY = 'yanfa3.profiles';
+
+  function profileBook() {
+    try {
+      var raw = localStorage.getItem(PROFILE_KEY);
+      var o = raw ? JSON.parse(raw) : {};
+      return (o && typeof o === 'object') ? o : {};
+    } catch (e) { return {}; }
+  }
+
+  function cacheProfile(uid, p) {
+    if (!uid || !p) return;
+    var book = profileBook();
+    book[uid] = { name: p.name || '', photo: p.photo || '' };
+    var keys = Object.keys(book);
+    if (keys.length > 24) keys.slice(0, keys.length - 24).forEach(function (k) { delete book[k]; });
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(book)); } catch (e) { /* quota */ }
+  }
+
+  function myName() {
+    return (myProfile && myProfile.name) || meName() || '';
+  }
+
+  function myPhoto() {
+    if (myProfile) return myProfile.photo || '';
+    return mePhoto();
+  }
+
+  function fillAvatar(el, photo, letter) {
+    if (!el) return;
+    el.innerHTML = '';
+    el.className = 'avatar';
+    if (photo) {
+      var img = document.createElement('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = photo;
+      el.classList.add('avatar--photo');
+      el.appendChild(img);
+    } else {
+      el.textContent = initial(letter || '');
+    }
+  }
+
   function haptic() {
     if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { } }
   }
@@ -343,11 +391,10 @@
     chan.type = 'button';
     chan.className = 'card__channel';
     var av = document.createElement('span');
-    av.className = 'avatar';
-    av.textContent = item.avatar || initial(item.channel);
+    fillAvatar(av, item.authorPhoto || '', item.displayName || item.channel);
     var cname = document.createElement('span');
     cname.setAttribute('dir', 'auto');
-    cname.textContent = '@' + (item.displayName || item.channel);
+    cname.textContent = item.displayName ? item.displayName : ('@' + item.channel);
     chan.appendChild(av);
     chan.appendChild(cname);
 
@@ -387,6 +434,7 @@
 
     rail.appendChild(railBtn('like', 'i-heart', 'أعجبني', item));
     rail.appendChild(railBtn('comments', 'i-comment', 'تعليقات', item));
+    rail.appendChild(railBtn('repost', 'i-repost', 'ريبوست', item));
     rail.appendChild(railBtn('save', 'i-bookmark', 'حفظ', item));
     rail.appendChild(railBtn('share', 'i-share', 'مشاركة', item));
     if (item.type === 'youtube') rail.appendChild(railBtn('open', 'i-link', 'يوتيوب', item));
@@ -395,6 +443,7 @@
     el._rail = {
       like: rail.querySelector('[data-act="like"]'),
       comments: rail.querySelector('[data-act="comments"]'),
+      repost: rail.querySelector('[data-act="repost"]'),
       save: rail.querySelector('[data-act="save"]')
     };
     syncRail(el);
@@ -416,17 +465,66 @@
   function syncRail(card) {
     if (!card._rail) return;
     var item = card._item;
-    var liked = store.has('likes', item.id);
+    var st = socialFor(item);
+    var liked = st.loaded ? st.liked : (!me && store.has('likes', item.id));
     var saved = store.has('saves', item.id);
     card._rail.like.classList.toggle('is-liked', liked);
     card._rail.save.classList.toggle('is-saved', saved);
 
     var lc = card._rail.like.querySelector('.act__count');
-    lc.textContent = liked ? 'أعجبني' : 'إعجاب';
+    lc.textContent = st.loaded ? fmt(st.likes) : (liked ? 'أعجبني' : 'إعجاب');
 
-    var n = commentsFor(item).length;
+    var n = (sheetComments && sheetItem === item) ? sheetComments.length : commentsFor(item).length;
     card._rail.comments.querySelector('.act__count').textContent = n ? fmt(n) : 'تعليقات';
     card._rail.save.querySelector('.act__count').textContent = saved ? 'محفوظ' : 'حفظ';
+
+    if (card._rail.repost) {
+      card._rail.repost.classList.toggle('is-liked', !!st.reposted);
+      card._rail.repost.querySelector('.act__count').textContent =
+        st.reposts ? fmt(st.reposts) : 'ريبوست';
+    }
+  }
+
+  /* shared numbers: likes, comments, reposts, follows */
+  var social = {};          // video key -> { likes, liked, reposts, reposted }
+  var sheetComments = null; // the open sheet's comments, straight from the record
+
+  function vkey(item) { return item.docId || item.id; }
+
+  function socialFor(item) {
+    var k = vkey(item);
+    if (!social[k]) social[k] = { likes: 0, liked: false, reposts: 0, reposted: false, loaded: false };
+    return social[k];
+  }
+
+  async function syncSocial(item, card) {
+    if (!fb || !fb.ready || !item) return;
+    var k = vkey(item);
+    var st = socialFor(item);
+    try {
+      if (fb.getLikeState) {
+        var ls = await fb.getLikeState(k, me ? me.uid : '');
+        st.likes = ls.count;
+        st.liked = !!ls.mine;
+      }
+      if (fb.getRepostState) {
+        var rs = await fb.getRepostState(k, me ? me.uid : '');
+        st.reposts = rs.count;
+        st.reposted = !!rs.mine;
+      }
+      st.loaded = true;
+      if (card) syncRail(card);
+    } catch (e) { /* rules or offline */ }
+  }
+
+  function promptSignIn(line) {
+    toast(line || 'سجّل دخولك الأول');
+    if (fb && fb.ready && fb.signIn) {
+      fb.signIn().then(function (r) {
+        if (r && r.redirect) toast('بنكمل تسجيل الدخول…');
+        else if (!r || !r.ok) toast('مش قادر أسجّل دخولك دلوقتي');
+      }).catch(function () { });
+    }
   }
 
   function commentsFor(item) {
@@ -464,6 +562,7 @@
       if (po) po.classList.add('is-on');
     }
     var item = card._item;
+    syncSocial(item, card);
 
     if (item.type === 'youtube') {
       if (card._player) {
@@ -716,6 +815,61 @@
     }
   }
 
+  async function toggleLike(card) {
+    var item = card._item;
+    var st = socialFor(item);
+    if (!me) { promptSignIn('عشان تعجب بفيديو، سجّل دخولك الأول'); return; }
+    var on = !st.liked;
+    st.liked = on;
+    st.likes = Math.max(0, (st.likes || 0) + (on ? 1 : -1));
+    st.loaded = true;
+    syncRail(card);
+    haptic();
+    if (fb && fb.ready && fb.setLike) {
+      try { await fb.setLike(vkey(item), me.uid, on); }
+      catch (e) {
+        st.liked = !on;
+        st.likes = Math.max(0, (st.likes || 0) + (on ? -1 : 1));
+        syncRail(card);
+        toast('الإعجاب مش راضي يتسجّل دلوقتي');
+        return;
+      }
+    }
+    if (on) toast('الإعجاب اتسجّل');
+  }
+
+  async function toggleRepost(card) {
+    var item = card._item;
+    var st = socialFor(item);
+    if (!me) { promptSignIn('عشان تعمل ريبوست، سجّل دخولك الأول'); return; }
+    var on = !st.reposted;
+    st.reposted = on;
+    st.reposts = Math.max(0, (st.reposts || 0) + (on ? 1 : -1));
+    st.loaded = true;
+    syncRail(card);
+    haptic();
+    if (fb && fb.ready && fb.setRepost) {
+      try {
+        await fb.setRepost(vkey(item), me.uid, on, {
+          title: item.title || '',
+          src: item.src || '',
+          poster: item.poster || '',
+          category: item.category || '',
+          authorName: item.displayName || item.channel || '',
+          authorId: item.authorId || ''
+        });
+      } catch (e) {
+        st.reposted = !on;
+        st.reposts = Math.max(0, (st.reposts || 0) + (on ? -1 : 1));
+        syncRail(card);
+        toast('الريبوست مش راضي يتسجّل دلوقتي');
+        return;
+      }
+    }
+    toast(on ? 'الريبوست اتحفظ على حسابك' : 'اتشال الريبوست');
+    if (profileTab === 'reposts' && currentView === 'profile') renderProfile();
+  }
+
   function likeBurst(card, ev) {
     var r = card.getBoundingClientRect();
     var b = document.createElement('div');
@@ -725,10 +879,8 @@
     b.innerHTML = '<svg class="icon"><use href="#i-heart"></use></svg>';
     card.appendChild(b);
     setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 800);
-    if (!store.has('likes', card._item.id)) {
-      store.toggle('likes', card._item.id);
-      syncRail(card);
-    }
+    if (me && !socialFor(card._item).liked) toggleLike(card);
+    else if (!me) promptSignIn('عشان تعجب بفيديو، سجّل دخولك الأول');
     haptic();
   }
 
@@ -753,7 +905,11 @@
 
   /* ------------------------------------------------------------------ feed */
 
-  function allItems() { return uploadItems.concat(FEED.items, remoteItems); }
+  function publicUploads() {
+    return uploadItems.filter(function (i) { return i.visibility !== 'private'; });
+  }
+
+  function allItems() { return publicUploads().concat(FEED.items, remoteItems); }
 
   function itemsFor(cat) {
     var all = allItems();
@@ -765,7 +921,7 @@
   function channels() {
     var map = {};
     allItems().forEach(function (i) {
-      if (!map[i.channel]) map[i.channel] = { name: i.channel, display: i.displayName || i.channel, items: [], avatar: i.avatar || initial(i.channel) };
+      if (!map[i.channel]) map[i.channel] = { name: i.channel, display: i.displayName || i.channel, items: [], avatar: i.avatar || initial(i.channel), photo: i.authorPhoto || '' };
       map[i.channel].items.push(i);
     });
     return Object.keys(map).map(function (k) { return map[k]; });
@@ -784,8 +940,11 @@
     });
   }
 
+  var feedOwner = null;
+
   function renderFeed(scrollToId) {
     var feedEl = $('#feed');
+    feedOwner = me ? me.uid : '';
     if (observer) { observer.disconnect(); observer = null; }
     stopProgress();
     activeCard = null;
@@ -909,11 +1068,24 @@
 
   var sheetItem = null;
 
-  function openSheet(item) {
+  async function openSheet(item) {
     sheetItem = item;
     var sheet = $('#sheet');
     var scrim = $('#sheet-scrim');
+    sheetComments = null;
     renderComments();
+    if (fb && fb.ready && fb.listComments) {
+      try {
+        var rows = await fb.listComments(vkey(item));
+        if (sheetItem !== item) return;
+        sheetComments = rows.map(function (c) {
+          return { name: c.name || 'مستخدم', photo: c.photo || '', text: c.text || '', uid: c.uid || '' };
+        });
+        renderComments();
+        var card = $('#feed').querySelector('[data-id="' + item.id + '"]');
+        if (card) syncRail(card);
+      } catch (e) { /* offline: keep what is on the device */ }
+    }
     scrim.hidden = false;
     sheet.hidden = false;
     requestAnimationFrame(function () {
@@ -937,7 +1109,7 @@
   function renderComments() {
     if (!sheetItem) return;
     var listEl = $('#sheet-list');
-    var all = commentsFor(sheetItem);
+    var all = sheetComments ? sheetComments : commentsFor(sheetItem);
     $('#sheet-count').textContent = all.length ? '(' + fmt(all.length) + ')' : '';
     listEl.innerHTML = '';
     if (!all.length) {
@@ -952,7 +1124,16 @@
       row.className = 'cmt';
       var av = document.createElement('span');
       av.className = 'cmt__av';
-      av.textContent = initial(c.name);
+      if (c.photo) {
+        var avImg = document.createElement('img');
+        avImg.alt = '';
+        avImg.referrerPolicy = 'no-referrer';
+        avImg.src = c.photo;
+        av.style.overflow = 'hidden';
+        av.appendChild(avImg);
+      } else {
+        av.textContent = initial(c.name);
+      }
       var body = document.createElement('div');
       body.className = 'cmt__body';
       var name = document.createElement('span');
@@ -1017,6 +1198,7 @@
     if (sc) { sc.value = '0'; sc.max = '100'; }
     $('#btn-publish').disabled = false;
     $('#file-input').value = '';
+    setVisibility('public');
   }
 
   function readMeta(video) {
@@ -1080,7 +1262,7 @@
     var url = URL.createObjectURL(file);
     var preview = $('#preview');
     preview.src = url;
-    pending = { file: file, url: url, duration: 0, poster: '' };
+    pending = { file: file, url: url, duration: 0, poster: '', visibility: 'public' };
 
     $('#dropzone').hidden = true;
     $('#editor').hidden = false;
@@ -1106,6 +1288,24 @@
     var m = Math.floor(s / 60);
     var r = s % 60;
     return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  function setVisibility(v) {
+    var isPrivate = v === 'private';
+    if (pending) pending.visibility = isPrivate ? 'private' : 'public';
+    $$('#up-vis .chip').forEach(function (c) {
+      var on = c.dataset.vis === (isPrivate ? 'private' : 'public');
+      c.classList.toggle('is-active', on);
+      c.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    var note = $('#up-vis-note');
+    if (note) {
+      note.textContent = isPrivate
+        ? 'الخاص بيفضل على تليفونك — محدش يشوفه غيرك.'
+        : 'العام بيظهر لكل الناس في الفيد.';
+    }
+    var btn = $('#btn-publish');
+    if (btn) btn.textContent = isPrivate ? 'احفظ على تليفونك' : 'انشر في الفيد';
   }
 
   async function publish() {
@@ -1140,6 +1340,38 @@
     var originalLabel = btn.textContent;
     btn.disabled = true;
 
+    // private: nothing leaves the phone. no upload, no record, just this device and this account
+    if (pending.visibility === 'private') {
+      rec.visibility = 'private';
+      rec.uid = me ? me.uid : '';
+      var okLocal = false;
+      try {
+        await DB.put(rec);
+        store.data.uploads.unshift({
+          id: id, title: title, channel: channel, category: cat,
+          duration: rec.duration, ts: rec.ts, visibility: 'private', uid: rec.uid
+        });
+        store.data.channel = channel;
+        store.save();
+        await hydrateUploads();
+        okLocal = true;
+      } catch (e) { okLocal = false; }
+
+      btn.disabled = false;
+      btn.textContent = originalLabel;
+      if (!okLocal) { toast('مش قادر أحفظ الفيديو على الجهاز'); return; }
+
+      resetEditor();
+      activeCat = 'all';
+      renderCats();
+      profileTab = 'uploads';
+      $$('#profile-tabs .seg').forEach(function (b) { b.classList.toggle('is-active', b.dataset.tab === 'uploads'); });
+      showView('profile');
+      renderProfile();
+      toast('الفيديو اتحفظ على تليفونك — محدش تاني بيشوفه');
+      return;
+    }
+
     var src = '';
     var upErr = '';
 
@@ -1164,7 +1396,8 @@
         try {
           await fb.addVideo({
             authorId: me.uid,
-            authorName: me.displayName || (me.email || '').split('@')[0],
+            authorName: myName() || meHandle(),
+            authorPhoto: myPhoto(),
             title: title,
             src: src,
             poster: rec.poster || '',
@@ -1221,6 +1454,10 @@
     store.data.uploads.forEach(function (meta) {
       var rec = byId[meta.id];
       if (!rec || !rec.blob) return;
+      var priv = (meta.visibility || rec.visibility) === 'private';
+      var owner = meta.uid || rec.uid || '';
+      // a private video belongs to the account that saved it: signed out, or another account, it stays hidden
+      if (priv && (!me || !owner || owner !== me.uid)) return;
       uploadItems.push({
         id: meta.id,
         type: 'upload',
@@ -1231,6 +1468,8 @@
         ts: meta.ts,
         poster: rec.poster || '',
         src: URL.createObjectURL(rec.blob),
+        visibility: priv ? 'private' : 'public',
+        uid: owner,
         comments: []
       });
     });
@@ -1242,8 +1481,10 @@
 
   function renderProfileId() {
     var signedIn = !!me;
-    var name = signedIn ? (meName() || 'حسابك') : 'زائر';
+    var name = signedIn ? (myName() || 'حسابك') : 'زائر';
     var handle = signedIn ? meHandle() : '';
+    var editBtn = $('#profile-edit');
+    if (editBtn) editBtn.hidden = !signedIn;
 
     var nm = $('#profile-name');
     if (nm) { nm.textContent = name; nm.setAttribute('dir', 'auto'); }
@@ -1257,31 +1498,141 @@
 
     var av = $('#profile-avatar');
     if (!av) return;
-    av.innerHTML = '';
-    av.className = 'avatar' + (signedIn ? '' : ' avatar--guest');
-    var photo = signedIn ? mePhoto() : '';
-    if (photo) {
-      var img = document.createElement('img');
-      img.alt = '';
-      img.referrerPolicy = 'no-referrer';
-      img.src = photo;
-      av.classList.add('avatar--photo');
-      av.appendChild(img);
-    } else {
-      av.textContent = initial(name);
+    fillAvatar(av, signedIn ? myPhoto() : '', name);
+    if (!signedIn) av.classList.add('avatar--guest');
+  }
+
+  var editPhoto = null;
+
+  function openEditSheet() {
+    if (!me) return;
+    editPhoto = myPhoto() || '';
+    fillAvatar($('#edit-avatar'), editPhoto, myName());
+    $('#edit-name').value = myName() || '';
+    var sheet = $('#edit-sheet');
+    var scrim = $('#edit-scrim');
+    scrim.hidden = false;
+    sheet.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
+  }
+
+  function closeEditSheet() {
+    var sheet = $('#edit-sheet');
+    var scrim = $('#edit-scrim');
+    if (!sheet || sheet.hidden) return;
+    sheet.classList.remove('is-on');
+    scrim.classList.remove('is-on');
+    setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 240);
+  }
+
+  // a small square is all an avatar needs; keep the stored copy light
+  function shrinkImage(file, size) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          var ctx = c.getContext('2d');
+          var side = Math.min(img.width, img.height) || size;
+          ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+          var out = c.toDataURL('image/jpeg', 0.82);
+          URL.revokeObjectURL(url);
+          resolve(out);
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          reject(e);
+        }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('img')); };
+      img.src = url;
+    });
+  }
+
+  async function saveProfileEdit() {
+    if (!me) return;
+    var name = ($('#edit-name').value || '').trim().slice(0, 24);
+    if (!name) { toast('اكتب اسمك الأول'); $('#edit-name').focus(); return; }
+    var btn = $('#edit-save');
+    btn.disabled = true;
+    var saved = await saveMyProfile(name, editPhoto || '');
+    btn.disabled = false;
+    closeEditSheet();
+    renderProfileId();
+    refreshAuthors();
+    if (currentView === 'profile') renderProfile();
+    toast(saved ? 'الاسم والصورة اتحدّثوا' : 'اتحفظ على جهازك — هيظهر هنا على طول');
+  }
+
+  var myReposts = [];
+
+  function setStat(id, n) {
+    var el = $('#' + id);
+    if (el) el.textContent = fmt(n || 0);
+  }
+
+  async function loadProfileCounts() {
+    if (!me || !fb || !fb.ready) {
+      setStat('stat-likes', 0); setStat('stat-reposts', 0); setStat('stat-followers', 0);
+      return;
     }
+    try {
+      if (fb.receivedCounts) {
+        var c = await fb.receivedCounts(me.uid);
+        setStat('stat-likes', c.likes);
+        setStat('stat-reposts', c.reposts);
+      }
+      if (fb.countFollowers) setStat('stat-followers', await fb.countFollowers(me.uid));
+    } catch (e) { /* rules or offline */ }
+  }
+
+  async function loadMyReposts() {
+    if (!me || !fb || !fb.ready || !fb.listReposts) { myReposts = []; return; }
+    try {
+      var rows = await fb.listReposts(me.uid);
+      myReposts = rows.filter(function (r) { return r && r.src; }).map(function (r) {
+        return {
+          id: 'rp-' + r.videoId,
+          type: 'file',
+          src: r.src,
+          poster: r.poster || '',
+          title: r.title || 'بدون عنوان',
+          channel: r.authorName || 'مستخدم',
+          displayName: r.authorName || '',
+          avatar: initial(r.authorName || ''),
+          authorId: r.authorId || '',
+          category: r.category || 'religion',
+          origin: 'remote',
+          tags: [],
+          comments: []
+        };
+      });
+    } catch (e) { myReposts = []; }
   }
 
   function renderProfile() {
     renderApkCard();
     $('#stat-uploads').textContent = store.data.uploads.length;
     $('#stat-saves').textContent = store.count('saves');
-    $('#stat-likes').textContent = store.count('likes');
+    setStat('stat-likes', 0); setStat('stat-reposts', 0); setStat('stat-followers', 0);
     renderProfileId();
+    loadProfileCounts();
 
-    var items = profileTab === 'saves'
-      ? allItems().filter(function (i) { return store.has('saves', i.id); })
-      : uploadItems.concat(me ? remoteItems.filter(function (i) { return i.authorId === me.uid; }) : []);
+    var items;
+    if (profileTab === 'saves') {
+      items = allItems().filter(function (i) { return store.has('saves', i.id); });
+    } else if (profileTab === 'reposts') {
+      items = myReposts.slice();
+      loadMyReposts().then(function () {
+        if (profileTab === 'reposts' && currentView === 'profile') renderProfile();
+      });
+    } else {
+      items = uploadItems.concat(me ? remoteItems.filter(function (i) { return i.authorId === me.uid; }) : []);
+    }
 
     var grid = $('#profile-grid');
     var empty = $('#profile-empty');
@@ -1290,11 +1641,19 @@
     if (!items.length) {
       grid.hidden = true;
       empty.hidden = false;
-      $('#empty-title').textContent = profileTab === 'saves' ? 'مفيش محفوظات لسه' : 'مفيش فيديوهات رفعتها لسه';
-      $('#empty-text').textContent = profileTab === 'saves'
-        ? 'دوس على أيقونة الحفظ في أي فيديو، وهتلاقيه هنا.'
-        : 'ارفع فيديو من جهازك وهيتحفظ هنا ويظهر في الفيد.';
-      $('#empty-cta').textContent = profileTab === 'saves' ? 'روح للفيد' : 'ارفع فيديو';
+      if (profileTab === 'saves') {
+        $('#empty-title').textContent = 'مفيش محفوظات لسه';
+        $('#empty-text').textContent = 'دوس على أيقونة الحفظ في أي فيديو، وهتلاقيه هنا.';
+        $('#empty-cta').textContent = 'روح للفيد';
+      } else if (profileTab === 'reposts') {
+        $('#empty-title').textContent = 'مفيش ريبوستات لسه';
+        $('#empty-text').textContent = 'لما تعمل ريبوست لفيديو، هيتجمع هنا على حسابك.';
+        $('#empty-cta').textContent = 'روح للفيد';
+      } else {
+        $('#empty-title').textContent = 'مفيش فيديوهات رفعتها لسه';
+        $('#empty-text').textContent = 'ارفع فيديو من جهازك وبيظهر هنا وفي الفيد.';
+        $('#empty-cta').textContent = 'ارفع فيديو';
+      }
       return;
     }
 
@@ -1313,6 +1672,12 @@
       var shade = document.createElement('span');
       shade.className = 'tile__shade';
       shade.textContent = item.title;
+      if (item.visibility === 'private') {
+        var lock = document.createElement('span');
+        lock.className = 'tile__private';
+        lock.innerHTML = '<svg class="icon"><use href="#i-lock"></use></svg>خاص';
+        tile.appendChild(lock);
+      }
       var badge = document.createElement('span');
       badge.className = 'tile__badge';
       badge.textContent = catLabel(item.category);
@@ -1338,12 +1703,29 @@
 
   var channelName = null;
 
-  function toggleFollow(name) {
-    var on = store.toggle('follows', name);
-    if (on) toast('بقيت متابع ' + name);
-    else toast('شيلت المتابعة');
+  function channelUid(name) {
+    var hit = allItems().filter(function (i) { return i.channel === name && i.authorId; })[0];
+    return hit ? hit.authorId : '';
+  }
+
+  async function toggleFollow(name) {
+    if (!me) { promptSignIn('عشان تتابع حد، سجّل دخولك الأول'); return false; }
+    var target = channelUid(name);
+    var on = !store.has('follows', name);
+    store.toggle('follows', name);          // the local copy keeps the متابعين feed working offline
     syncFollowButtons(name);
     if (activeCat === 'following') renderFeed();
+    if (fb && fb.ready && fb.setFollow && target) {
+      try { await fb.setFollow(me.uid, target, on); }
+      catch (e) {
+        store.toggle('follows', name);
+        syncFollowButtons(name);
+        toast('المتابعة مش راضية تتسجّل دلوقتي');
+        return false;
+      }
+    }
+    toast(on ? 'بقيت متابع ' + name : 'شيلت المتابعة');
+    if (currentView === 'profile') loadProfileCounts();
     return on;
   }
 
@@ -1368,7 +1750,7 @@
     grid.innerHTML = '';
     if (!ch) return;
 
-    $('#chan-avatar').textContent = ch.avatar;
+    fillAvatar($('#chan-avatar'), ch.photo, ch.display || ch.name);
     $('#chan-name').textContent = ch.display || ch.name;
     $('#chan-meta').textContent = ch.items.length + ' فيديو' + (store.has('follows', ch.name) ? ' · متابَع' : '');
     var btn = $('#chan-follow');
@@ -1575,13 +1957,13 @@
   }
 
   function upMessage(status, code) {
-    if (!status) return 'مش قادر أوصل للسيرفر — اتأكد من النت وجرب تاني';
+    if (!status) return 'مش قادر أوصل — اتأكد من النت وجرب تاني';
     if (status === 413) return 'الفيديو أكبر من ٩٥ ميجا';
     if (status === 415) return 'الملف ده مش فيديو';
     if (status === 411) return 'المتصفح مش بعت حجم الملف — جرب تاني';
     if (status === 400) return 'اكتب عنوان للفيديو واختار قسم';
     if (status === 403) return 'الرفع مش مسموح من المكان ده';
-    if (status === 503) return 'الرفع لسه مش متظبط على السيرفر';
+    if (status === 503) return 'الرفع مش شغال دلوقتي — جرب تاني بعد شوية';
     if (status === 502) return 'جيتهاب رفض الرفع — جرب تاني';
     if (code === 'too_large') return 'الفيديو أكبر من ٩٥ ميجا';
     if (code === 'not_a_video') return 'الملف ده مش فيديو';
@@ -1636,10 +2018,18 @@
       fb.onUser(function (u) {
         var was = me;
         me = u;
+        if (u) loadMyProfile(); else myProfile = null;
+        // a different account sees different likes, comments and reposts
+        social = {};
+        sheetComments = null;
         renderAccount();
         if (!!was !== !!u) {
+          hydrateUploads().then(function () {
+            if (currentView === 'profile') renderProfile();
+            else if (currentView === 'feed') renderFeed();
+            else if (currentView === 'channel') renderChannel();
+          });
           loadRemote();
-          if (currentView === 'profile') renderProfile();
         }
       });
       loadRemote();
@@ -1664,7 +2054,9 @@
             poster: r.poster || '',
             title: r.title || 'بدون عنوان',
             channel: r.authorName || 'مستخدم',
+            displayName: r.authorName || '',
             avatar: initial(r.authorName || ''),
+            authorPhoto: r.authorPhoto || '',
             category: r.category || 'religion',
             origin: 'remote',
             authorId: r.authorId || '',
@@ -1672,9 +2064,66 @@
             comments: []
           };
         });
+      if (fb && fb.ready && fb.getProfiles) {
+        var uids = remoteItems.map(function (i) { return i.authorId; });
+        var profs = {};
+        try { profs = await fb.getProfiles(uids); } catch (e) { profs = {}; }
+        Object.keys(profs).forEach(function (uid) {
+          var p = profs[uid];
+          profileCache[uid] = { name: p.name || '', photo: p.photo || '' };
+          cacheProfile(uid, profileCache[uid]);
+        });
+      }
+      refreshAuthors();
       if (currentView === 'feed' && !activeCard) renderFeed();
       if (currentView === 'profile') renderProfile();
     } catch (e) { /* offline or rules */ }
+  }
+
+  async function loadMyProfile() {
+    if (!me) { myProfile = null; return; }
+    var uid = me.uid;
+    var cached = profileBook()[uid];
+    myProfile = cached ? { name: cached.name || '', photo: cached.photo || '' } : { name: meName(), photo: mePhoto() };
+    profileCache[uid] = myProfile;
+
+    if (fb && fb.ready && fb.getProfile) {
+      var remote = null;
+      try { remote = await fb.getProfile(uid); } catch (e) { remote = null; }
+      if (remote) {
+        myProfile = { name: remote.name || meName(), photo: remote.photo || '' };
+        cacheProfile(uid, myProfile);
+        profileCache[uid] = myProfile;
+      } else if (!cached) {
+        // first sign-in on this account: seed the record from the account itself
+        try { await fb.saveProfile(uid, { name: myProfile.name, photo: myProfile.photo }); } catch (e) { /* rules or offline */ }
+      }
+    }
+    renderProfileId();
+    refreshAuthors();
+  }
+
+  async function saveMyProfile(name, photo) {
+    if (!me) return false;
+    myProfile = { name: name, photo: photo };
+    profileCache[me.uid] = myProfile;
+    cacheProfile(me.uid, myProfile);
+    var saved = false;
+    if (fb && fb.ready && fb.saveProfile) {
+      try { await fb.saveProfile(me.uid, { name: name, photo: photo }); saved = true; } catch (e) { saved = false; }
+    }
+    return saved;
+  }
+
+  // videos read the uploader's current name and photo, falling back to the snapshot on the video
+  function refreshAuthors() {
+    remoteItems.forEach(function (i) {
+      var p = i.authorId ? profileCache[i.authorId] : null;
+      if (!p) return;
+      if (p.name) i.displayName = p.name;
+      i.authorPhoto = p.photo || '';
+    });
+    if (currentView === 'feed' && !document.querySelector('#sheet:not([hidden])')) renderFeed();
   }
 
   function renderAccount() {
@@ -1705,7 +2154,7 @@
       else box.appendChild(card);
 
       var note = $('.profile__note');
-      if (note) note.textContent = 'فيديوهاتك ومحفوظاتك بتتحفظ على حسابك.';
+      if (note) note.textContent = 'فيديوهاتك اللي تنشرها بتظهر لكل الناس.';
       var top = $('.profile__top');
       if (top) top.style.display = '';
       renderProfileId();
@@ -1719,13 +2168,13 @@
       '<span class="account__title">سجّل دخولك</span>' +
       '<span class="account__note">' +
       (fb && fb.ready
-        ? 'تحفظ فيديوهاتك على حسابك وتشوف اللي الناس رفعته.'
+        ? 'انشر فيديوهاتك وشوف اللي الناس رفعته.'
         : 'الحساب مش متاح دلوقتي. كل حاجة شغالة على جهازك.') +
       '</span>' +
       '</div>' +
       (fb && fb.ready ? '<button class="account__btn" id="btn-signin" type="button">كمّل بجوجل</button>' : '');
     var pnote = $('.profile__note');
-    if (pnote) pnote.textContent = 'لسه مش داخل بحساب — تقدر تكمل على جهازك، أو تسجّل من فوق.';
+    if (pnote) pnote.textContent = 'لسه مش داخل بحساب — تقدر تتفرج وتحفظ، والنشر محتاج تسجيل من فوق.';
     var ptop = $('.profile__top');
     if (ptop) ptop.style.display = '';
     renderProfileId();
@@ -1887,6 +2336,7 @@
     }
     if (name === 'feed') {
       var feedEl = $('#feed');
+      if (feedOwner !== (me ? me.uid : '')) renderFeed();
       if (!activeCard && feedEl) {
         var first = feedEl.querySelector('.card');
         if (first) activate(first);
@@ -1988,15 +2438,14 @@
         var item = card._item;
         var kind = act.dataset.act;
         if (kind === 'like') {
-          var liked = store.toggle('likes', item.id);
-          syncRail(card);
-          haptic();
-          if (liked) toast('اتضاف لإعجاباتك');
+          toggleLike(card);
+        } else if (kind === 'repost') {
+          toggleRepost(card);
         } else if (kind === 'save') {
           var saved = store.toggle('saves', item.id);
           syncRail(card);
           haptic();
-          toast(saved ? 'اتحفظ — هتلاقيه في حسابي' : 'اتشال من المحفوظات');
+          toast(saved ? 'اتحفظ — هتلاقيه في المحفوظات' : 'اتشال من المحفوظات');
         } else if (kind === 'comments') {
           openSheet(item);
         } else if (kind === 'share') {
@@ -2047,17 +2496,56 @@
     // comments sheet
     $('#sheet-close').addEventListener('click', closeSheet);
     $('#sheet-scrim').addEventListener('click', closeSheet);
-    $('#comment-form').addEventListener('submit', function (e) {
+
+    // name and photo
+    $('#up-vis').addEventListener('click', function (e) {
+      var b = e.target.closest('.chip');
+      if (!b) return;
+      setVisibility(b.dataset.vis);
+    });
+    $('#profile-edit').addEventListener('click', openEditSheet);
+    $('#edit-cancel').addEventListener('click', closeEditSheet);
+    $('#edit-scrim').addEventListener('click', closeEditSheet);
+    $('#edit-save').addEventListener('click', saveProfileEdit);
+    $('#edit-photo-btn').addEventListener('click', function () { $('#edit-photo-input').click(); });
+    $('#edit-photo-input').addEventListener('change', async function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      if (f.type && f.type.indexOf('image/') !== 0) { toast('اختار صورة'); return; }
+      try {
+        editPhoto = await shrinkImage(f, 160);
+        fillAvatar($('#edit-avatar'), editPhoto, ($('#edit-name').value || '').trim() || myName());
+      } catch (e) { toast('مش قادر أقرا الصورة دي'); }
+      this.value = '';
+    });
+    $('#edit-name').addEventListener('input', function () {
+      fillAvatar($('#edit-avatar'), editPhoto, this.value.trim() || myName());
+    });
+    $('#comment-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       var input = $('#comment-input');
       var text = input.value.trim();
       if (!text || !sheetItem) return;
-      store.addComment(sheetItem.id, text);
+      if (!me) { promptSignIn('عشان تكتب تعليق، سجّل دخولك الأول'); return; }
+      var item = sheetItem;
       input.value = '';
+      var mine = { name: myName() || meHandle() || 'مستخدم', photo: myPhoto(), text: text, uid: me.uid };
+      if (fb && fb.ready && fb.addComment) {
+        try {
+          await fb.addComment(vkey(item), { uid: me.uid, name: mine.name, photo: mine.photo, text: text });
+        } catch (err) {
+          input.value = text;
+          toast('التعليق مش راضي ينزل دلوقتي');
+          return;
+        }
+      } else {
+        store.addComment(item.id, text);
+      }
+      sheetComments = [mine].concat(sheetComments || []);
       renderComments();
-      var card = $('#feed').querySelector('[data-id="' + sheetItem.id + '"]');
+      var card = $('#feed').querySelector('[data-id="' + item.id + '"]');
       if (card) syncRail(card);
-      toast('التعليق اتنشر');
+      toast('اتضاف تعليقك');
     });
 
     // upload
@@ -2114,8 +2602,8 @@
       openItem(tile.dataset.id);
     });
     $('#empty-cta').addEventListener('click', function () {
-      if (profileTab === 'saves') showView('feed');
-      else showView('upload');
+      if (profileTab === 'uploads') showView('upload');
+      else showView('feed');
     });
 
     // keep playback honest when the tab is backgrounded
