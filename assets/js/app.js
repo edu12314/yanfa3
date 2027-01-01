@@ -6085,7 +6085,7 @@
     if (!box) return;
     box.addEventListener('click', function (e) {
       var page = e.target.closest('[data-ob-page]');
-      if (page) { openPage(page.dataset.obPage); return; }
+      if (page) { openPage(page.dataset.obPage, true); return; }
     });
     $$('#onboard [data-ob-next]').forEach(function (b) {
       b.addEventListener('click', function () { obShow(Number(b.dataset.obNext) + 1); });
@@ -6279,9 +6279,16 @@
     });
   }
 
-  function openPage(key) {
+  var pageBackToOnboard = false;
+
+  function openPage(key, fromOnboard) {
     var page = PAGES[key];
     if (!page) return;
+    // the consent step sits above every view, so a page opened from it would be hidden
+    // behind the overlay: step aside, and come back when he taps back
+    pageBackToOnboard = !!fromOnboard;
+    var obBox = $('#onboard');
+    if (obBox) obBox.style.display = pageBackToOnboard ? 'none' : '';
     var en = store.data.lang === 'en';
     var t = $('#page-title');
     if (t) t.textContent = (en && page.titleEn) ? page.titleEn : page.title;
@@ -6297,7 +6304,16 @@
     var back = $('#settings-back');
     if (back) back.addEventListener('click', openOwnProfile);
     var pback = $('#page-back');
-    if (pback) pback.addEventListener('click', function () { showView('settings'); });
+    if (pback) pback.addEventListener('click', function () {
+      if (pageBackToOnboard) {
+        pageBackToOnboard = false;
+        var obBox = $('#onboard');
+        if (obBox) obBox.style.display = '';
+        showView('feed');      // the first-open overlay is still up, on the consent step
+        return;
+      }
+      showView('settings');
+    });
     var edit = $('#settings-edit');
     if (edit) edit.addEventListener('click', openEditSheet);
     var sin = $('#settings-signin');
