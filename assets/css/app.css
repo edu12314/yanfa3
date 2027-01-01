@@ -2792,6 +2792,7 @@ html[data-theme="ivory"] {
   --line: rgba(23, 26, 29, .14); --line-2: rgba(23, 26, 29, .07);
   --bar: rgba(247, 242, 231, .96); --bar-fade: rgba(247, 242, 231, .86);
   --art-1: #c9a15a; --art-2: #7fa8c9; --art-3: #e6d3ae;
+  --shadow: rgba(60, 45, 25, .18);
 }
 html[data-theme="midnight"] {
   color-scheme: dark;
@@ -2832,6 +2833,7 @@ html[data-theme="sand"] {
   --line: rgba(36, 26, 16, .16); --line-2: rgba(36, 26, 16, .08);
   --bar: rgba(243, 231, 211, .96); --bar-fade: rgba(243, 231, 211, .86);
   --art-1: #c9954f; --art-2: #8fb0a0; --art-3: #e0c49a;
+  --shadow: rgba(70, 50, 25, .20);
 }
 html[data-theme="slate"] {
   color-scheme: dark;
@@ -2852,6 +2854,7 @@ html[data-theme="rose"] {
   --line: rgba(42, 20, 24, .14); --line-2: rgba(42, 20, 24, .07);
   --bar: rgba(253, 241, 242, .96); --bar-fade: rgba(253, 241, 242, .86);
   --art-1: #d97f95; --art-2: #c9a8d9; --art-3: #f2c9d2;
+  --shadow: rgba(70, 30, 40, .18);
 }
 html[data-theme="violet"] {
   color-scheme: dark;
@@ -3154,7 +3157,7 @@ html.theming .plainpage {
   }
   .app {
     z-index: 1;
-    box-shadow: 0 0 0 1px var(--line-2), 0 40px 120px rgba(0, 0, 0, .5);
+    box-shadow: 0 0 0 1px var(--line-2), 0 40px 120px var(--shadow, rgba(0, 0, 0, .5));
   }
 }
 

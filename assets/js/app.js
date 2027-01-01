@@ -18,6 +18,7 @@
   var remoteItems = [];
   var fb = null;
   var me = null;
+  var anonUid = '';      // a visitor's anonymous identity, used only to count a view
   var list = [];
   var activeCat = 'all';
   var searchCat = 'all';   // the chip picked on the search page
@@ -688,8 +689,8 @@
     return String(d.getFullYear()) + m + day;
   }
 
-  function countViewFor(item) {
-    if (!me || !item) return;
+  async function countViewFor(item) {
+    if (!item) return;
     var id = vkey(item);
     if (!id) return;
     var day = dayKey();
@@ -698,9 +699,14 @@
     if (store.data.viewed[stamp]) return;
     store.data.viewed[stamp] = true;
     store.save();
-    if (fb && fb.ready && fb.addVideoView) {
-      fb.addVideoView(id, me.uid, day).catch(function () { });
+    if (!fb || !fb.ready || !fb.addVideoView) return;
+    var uid = me ? me.uid : anonUid;
+    if (!uid && fb.ensureAnonUser) {
+      try { uid = await fb.ensureAnonUser(); } catch (e) { uid = ''; }
+      if (uid) anonUid = uid;
     }
+    if (!uid) return;
+    fb.addVideoView(id, uid, day).catch(function () { });
   }
 
   function activate(card) {
@@ -1355,7 +1361,9 @@
       body.className = 'cmt__body';
       var name = document.createElement('span');
       name.className = 'cmt__name';
-      name.textContent = c.name;
+      // a rename should show on old comments too, so ask who this person is now
+      var live = c.uid ? personOf(c.uid) : null;
+      name.textContent = (live && live.name && live.name !== 'مستخدم') ? live.name : c.name;
       var text = document.createElement('span');
       text.className = 'cmt__text';
       text.textContent = c.text;
@@ -2814,6 +2822,8 @@
       if (!fb || !fb.ready) { renderAccount(); return; }
       fb.onUser(function (u) {
         var was = me;
+        // an anonymous session exists only so a view can be counted; it is not an account
+        if (u && u.isAnonymous) { anonUid = u.uid || ''; return; }
         me = u;
         if (u) loadMyProfile(); else myProfile = null;
         // a different account sees different likes, comments and reposts

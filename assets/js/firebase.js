@@ -7,7 +7,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebas
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
   getRedirectResult, signOut, onAuthStateChanged, setPersistence,
-  browserLocalPersistence
+  browserLocalPersistence, signInAnonymously
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {
   getFirestore, collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, doc,
@@ -225,6 +225,19 @@ async function countFollowers(uid) {
     const snap = await getDocs(query(collection(db, 'follows'), where('followee', '==', uid)));
     return snap.size;
   } catch (e) { return 0; }
+}
+
+/* a visitor who is not signed in still needs an identity to count a view, and
+   the project has anonymous sign-in enabled for exactly this */
+async function ensureAnonUser() {
+  if (!auth) return '';
+  if (auth.currentUser && auth.currentUser.uid) return auth.currentUser.uid;
+  try {
+    const cred = await signInAnonymously(auth);
+    return (cred && cred.user && cred.user.uid) || '';
+  } catch (e) {
+    return '';
+  }
 }
 
 /* ---- one view document per person per video ---- */
@@ -480,6 +493,7 @@ window.FB = {
   countFollowers,
   countFollowing,
   addVideoView,
+  ensureAnonUser,
   countVideoViews,
   receivedCounts,
   listUsers,
