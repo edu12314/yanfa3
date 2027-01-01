@@ -16,6 +16,7 @@
     'بحث': 'Search',
     'مسح': 'Clear',
     'متابعة': 'Follow',
+    'إلغاء المتابعة': 'Unfollow',
     'متابَع': 'Following',
     'متابعين': 'Followers',
     'متابَعين': 'Following',

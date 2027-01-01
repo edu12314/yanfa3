@@ -1725,8 +1725,7 @@
       renderCats();
       profileTab = 'uploads';
       $$('#profile-tabs .seg').forEach(function (b) { b.classList.toggle('is-active', b.dataset.tab === 'uploads'); });
-      showView('profile');
-      renderProfile();
+      openOwnProfile();
       toast('الفيديو اتحفظ على تليفونك — محدش تاني بيشوفه');
       return;
     }
@@ -1925,7 +1924,7 @@
     var views = document.createElement('span');
     views.className = 'tile__views';
     views.hidden = true;
-    views.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg><span></span>';
+    views.innerHTML = '<svg class="icon"><use href="#i-eye"></use></svg><span></span>';
     tile.appendChild(img);
     tile.appendChild(shade);
     tile.appendChild(views);
@@ -1935,11 +1934,13 @@
   }
 
   function renderProfileId() {
+    // this writes the signed-in account's name, photo and buttons; it must never run
+    // while the page is showing someone else
+    if (!isOwnProfile()) return;
     var signedIn = !!me;
     var name = signedIn ? (myName() || 'حسابك') : 'زائر';
     var handle = signedIn ? meHandle() : '';
-    var editBtn = $('#profile-edit');
-    if (editBtn) editBtn.hidden = !signedIn;
+    renderProfileActions();
 
     var nm = $('#profile-name');
     if (nm) { nm.textContent = name; nm.setAttribute('dir', 'auto'); }
@@ -2189,6 +2190,7 @@
   }
 
   async function loadProfileCounts() {
+    if (!isOwnProfile()) return;
     if (!me || !fb || !fb.ready) {
       setStat('stat-likes', 0); setStat('stat-reposts', 0); setStat('stat-followers', 0);
       return;
@@ -2196,10 +2198,14 @@
     try {
       if (fb.receivedCounts) {
         var c = await fb.receivedCounts(me.uid);
+        if (!isOwnProfile()) return;
         setStat('stat-likes', c.likes);
         setStat('stat-reposts', c.reposts);
       }
-      if (fb.countFollowers) setStat('stat-followers', await fb.countFollowers(me.uid));
+      if (fb.countFollowers) {
+        var n = await fb.countFollowers(me.uid);
+        if (isOwnProfile()) setStat('stat-followers', n);
+      }
     } catch (e) { /* rules or offline */ }
   }
 
@@ -2231,13 +2237,63 @@
   var ownerProfile = null;    // the other person's users document
   var ownerReposts = [];
 
+  // Who the profile page is about. One decision, made here and nowhere else: the page is
+  // yours unless it is carrying someone else's uid, and it is only theirs when that uid
+  // differs from the account signed in on this device.
+  function isOwnProfile() {
+    if (!profileOwner) return true;                 // '' is this device's own page, signed in or guest
+    return !!me && profileOwner === me.uid;         // the one comparison: viewed uid vs signed-in uid
+  }
+
   function viewingOther() {
-    return !!(profileOwner && me && profileOwner !== me.uid) || !!(profileOwner && !me);
+    return !isOwnProfile();
+  }
+
+  // The only place that decides which profile buttons exist. Edit belongs to your own
+  // page, follow belongs to someone else's, and the two can never both be on.
+  function renderProfileActions() {
+    var own = isOwnProfile();
+    var edit = $('#profile-edit');
+    var share = $('#profile-share');
+    var followBtn = $('#profile-follow');
+    if (edit) edit.hidden = !(own && !!me);
+    if (share) share.hidden = !(own && !!me);
+    if (!followBtn) return;
+    if (own) {
+      followBtn.hidden = true;
+      followBtn.dataset.channel = '';
+      followBtn.classList.remove('is-on');
+      followBtn.textContent = T('متابعة');
+      return;
+    }
+    var ch = channelOfUid(profileOwner);
+    var on = !!(ch && store.has('follows', ch));
+    followBtn.hidden = false;
+    followBtn.dataset.channel = ch || '';
+    followBtn.classList.toggle('is-on', on);
+    followBtn.textContent = T(on ? 'إلغاء المتابعة' : 'متابعة');
+  }
+
+  // text set by script goes through the same lookup the page text does
+  function T(s) {
+    try {
+      if (window.Yanfa3I18n && window.Yanfa3I18n.tr) return window.Yanfa3I18n.tr(s);
+    } catch (e) { /* no language layer */ }
+    return s;
+  }
+
+  // every way into your own page goes through here, so a person you looked at before
+  // can never be left behind as the profile being shown
+  function openOwnProfile() {
+    profileOwner = '';
+    ownerProfile = null;
+    ownerReposts = [];
+    showView('profile');
   }
 
   async function openProfileOf(uid) {
     if (!uid) return;
-    if (me && uid === me.uid) { profileOwner = ''; ownerProfile = null; showView('profile'); return; }
+    if (me && uid === me.uid) { openOwnProfile(); return; }
     profileOwner = uid;
     ownerProfile = null;
     ownerReposts = [];
@@ -2268,19 +2324,7 @@
     var href = raw && !/^https?:\/\//i.test(raw) ? 'https://' + raw : raw;
     if (lnk) { lnk.textContent = raw.replace(/^https?:\/\//i, ''); lnk.href = href || '#'; lnk.hidden = !raw; }
 
-    var edit = $('#profile-edit');
-    if (edit) edit.hidden = true;
-    var followBtn = $('#profile-follow');
-    if (followBtn) {
-      followBtn.hidden = false;
-      var ch = channelOfUid(profileOwner);
-      var on = !!(ch && store.has('follows', ch));
-      followBtn.textContent = on ? 'إلغاء المتابعة' : 'متابعة';
-      followBtn.dataset.channel = ch || '';
-      followBtn.classList.toggle('is-on', on);
-    }
-    var shareBtn = $('#profile-share');
-    if (shareBtn) shareBtn.hidden = true;
+    renderProfileActions();
   }
 
   function channelOfUid(uid) {
@@ -2297,17 +2341,16 @@
       return;
     }
     profileOwner = '';
-    var followBtn = $('#profile-follow');
-    if (followBtn) followBtn.hidden = true;
-    var shareBtnOwn = $('#profile-share');
-    if (shareBtnOwn) shareBtnOwn.hidden = !me;
+    renderProfileActions();
     var accOwn = $('#account');
     if (accOwn) accOwn.hidden = true;
     renderApkCard();
     var fol = $('#stat-following');
     if (fol) fol.textContent = store.count('follows');
     if (me && fb && fb.ready && fb.countFollowing) {
-      fb.countFollowing(me.uid).then(function (n) { setStat('stat-following', n); }).catch(function () { });
+      fb.countFollowing(me.uid).then(function (n) {
+        if (isOwnProfile()) setStat('stat-following', n);
+      }).catch(function () { });
     }
     setStat('stat-likes', 0);
     setStat('stat-followers', 0);
@@ -4624,7 +4667,7 @@
 
   function wireSettings() {
     var back = $('#settings-back');
-    if (back) back.addEventListener('click', function () { showView('profile'); });
+    if (back) back.addEventListener('click', openOwnProfile);
     var pback = $('#page-back');
     if (pback) pback.addEventListener('click', function () { showView('settings'); });
     var edit = $('#settings-edit');
@@ -4757,7 +4800,7 @@
         if (act2 === 'top') feedEl.scrollTo({ top: 0, behavior: 'smooth' });
         else if (act2 === 'upload') showView('upload');
         else if (act2 === 'all') { activeCat = 'all'; renderCats(); renderFeed(); }
-        else showView('profile');
+        else openOwnProfile();
         return;
       }
       var card = e.target.closest('.card');
@@ -4986,7 +5029,10 @@
     });
     $('#profile-edit').addEventListener('click', openEditSheet);
     var avaBtn = $('#profile-avatar-btn');
-    if (avaBtn) avaBtn.addEventListener('click', function () { if (me) openEditSheet(); else promptSignIn('سجّل دخولك عشان تعدّل حسابك'); });
+    if (avaBtn) avaBtn.addEventListener('click', function () {
+      if (!isOwnProfile()) return;                       // someone else's photo is not an edit button
+      if (me) openEditSheet(); else promptSignIn('سجّل دخولك عشان تعدّل حسابك');
+    });
     var shareBtn = $('#profile-share');
     if (shareBtn) shareBtn.addEventListener('click', openProfileLink);
     var followBtn = $('#profile-follow');
@@ -4995,7 +5041,7 @@
       if (!ch) { toast('مش لاقي القناة دي'); return; }
       var on = await toggleFollow(ch);
       if (on === false) return;
-      followBtn.textContent = on ? 'إلغاء المتابعة' : 'متابعة';
+      followBtn.textContent = T(on ? 'إلغاء المتابعة' : 'متابعة');
       followBtn.classList.toggle('is-on', !!on);
     });
     var linkClose = $('#link-close');
