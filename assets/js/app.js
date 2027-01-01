@@ -3464,6 +3464,8 @@
       convReady = true;
       convError = '';
       if (currentView === 'messages') paintConversations();
+      var openSheet = $('#share-sheet');
+      if (openSheet && !openSheet.hidden && !shareSheetItem) renderSharePeople();
       if (currentView === 'thread' && threadId) {
         var hit = conversations.filter(function (c) { return c.id === threadId; })[0];
         if (hit) { threadConv = hit; paintThreadHead(); }
