@@ -1651,12 +1651,35 @@
     setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 240);
   }
 
-  // a small square is all an avatar needs; keep the stored copy light
+  // a small square is all an avatar needs; keep the stored copy light.
+  // some Android pickers hand back a HEIC or a file the browser cannot decode,
+  // so if decoding fails we still keep a small file as-is rather than losing the photo
+  function readAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result || '')); };
+      fr.onerror = function () { reject(new Error('read')); };
+      fr.readAsDataURL(file);
+    });
+  }
+
   function shrinkImage(file, size) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file);
       var img = new Image();
+      var settled = false;
+
+      function fallback(reason) {
+        if (settled) return;
+        settled = true;
+        try { URL.revokeObjectURL(url); } catch (e) { }
+        var looksImage = file.type && file.type.indexOf('image/') === 0;
+        if (!looksImage || (file.size && file.size > 400 * 1024)) { reject(new Error(reason || 'not-image')); return; }
+        readAsDataUrl(file).then(resolve).catch(function () { reject(new Error('read')); });
+      }
+
       img.onload = function () {
+        if (settled) return;
         try {
           var c = document.createElement('canvas');
           c.width = size; c.height = size;
@@ -1664,14 +1687,16 @@
           var side = Math.min(img.width, img.height) || size;
           ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
           var out = c.toDataURL('image/jpeg', 0.82);
-          URL.revokeObjectURL(url);
+          settled = true;
+          try { URL.revokeObjectURL(url); } catch (e) { }
+          if (!out || out.length < 200) { fallback('empty'); return; }
           resolve(out);
         } catch (e) {
-          URL.revokeObjectURL(url);
-          reject(e);
+          fallback('draw');
         }
       };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('img')); };
+      img.onerror = function () { fallback('decode'); };
+      setTimeout(function () { if (!settled) fallback('slow'); }, 4000);
       img.src = url;
     });
   }
@@ -2733,7 +2758,9 @@
       try {
         editPhoto = await shrinkImage(f, 160);
         fillAvatar($('#edit-avatar'), editPhoto, ($('#edit-name').value || '').trim() || myName());
-      } catch (e) { toast('مش قادر أقرا الصورة دي'); }
+      } catch (e) {
+        toast('الصورة دي مش قابلة للاستخدام — جرّب صورة تانية من المعرض');
+      }
       this.value = '';
     });
     $('#edit-name').addEventListener('input', function () {
