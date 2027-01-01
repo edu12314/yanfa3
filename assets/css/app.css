@@ -2767,3 +2767,200 @@ html[data-theme="light"] body { background: var(--ink); color: var(--ivory); }
 .notifrow__line { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notifrow__time { flex: 0 0 auto; font-size: 11px; color: var(--dim-2); }
 .notifempty { margin: 40px 12px; text-align: center; font-size: 13px; line-height: 1.8; color: var(--dim); }
+
+/* ==========================================================================
+   Themes: ten full variable sets. Every screen reads these, so a theme is one
+   block here and nothing else changes.
+   ========================================================================== */
+
+html[data-theme="night"] {
+  color-scheme: dark;
+  --ink: #0a0d11; --ink-2: #0e1319; --ink-3: #151d25;
+  --ivory: #f5f1e8; --dim: #a8b0b8; --dim-2: #78828c;
+  --gold: #d9b25f; --gold-2: #c1973f; --gold-soft: rgba(217, 178, 95, .14);
+  --jade: #2fb08c;
+  --line: rgba(245, 241, 232, .10); --line-2: rgba(245, 241, 232, .06);
+}
+html[data-theme="ivory"] {
+  color-scheme: light;
+  --ink: #f7f2e7; --ink-2: #fffdf6; --ink-3: #efe7d6;
+  --ivory: #171a1d; --dim: #5a6068; --dim-2: #83898f;
+  --gold: #a8791f; --gold-2: #8d6417; --gold-soft: rgba(168, 121, 31, .13);
+  --jade: #1c7f66;
+  --line: rgba(23, 26, 29, .14); --line-2: rgba(23, 26, 29, .07);
+}
+html[data-theme="midnight"] {
+  color-scheme: dark;
+  --ink: #08101f; --ink-2: #0c1729; --ink-3: #122036;
+  --ivory: #eaf1fb; --dim: #9fb0c6; --dim-2: #6f8099;
+  --gold: #7fb0ff; --gold-2: #5b8ce0; --gold-soft: rgba(127, 176, 255, .16);
+  --jade: #35c9a3;
+  --line: rgba(234, 241, 251, .12); --line-2: rgba(234, 241, 251, .07);
+}
+html[data-theme="forest"] {
+  color-scheme: dark;
+  --ink: #06120e; --ink-2: #0a1a14; --ink-3: #10251c;
+  --ivory: #e9f6ef; --dim: #9cb8aa; --dim-2: #6e8b7d;
+  --gold: #6fd6a8; --gold-2: #46b587; --gold-soft: rgba(111, 214, 168, .16);
+  --jade: #35c9a3;
+  --line: rgba(233, 246, 239, .12); --line-2: rgba(233, 246, 239, .07);
+}
+html[data-theme="burgundy"] {
+  color-scheme: dark;
+  --ink: #140609; --ink-2: #1c0a0f; --ink-3: #261017;
+  --ivory: #fbeef0; --dim: #c3a2a8; --dim-2: #94737a;
+  --gold: #e79f9f; --gold-2: #c67b7b; --gold-soft: rgba(231, 159, 159, .16);
+  --jade: #58b79a;
+  --line: rgba(251, 238, 240, .12); --line-2: rgba(251, 238, 240, .07);
+}
+html[data-theme="sand"] {
+  color-scheme: light;
+  --ink: #f3e7d3; --ink-2: #fbf3e4; --ink-3: #e8d9c0;
+  --ivory: #241a10; --dim: #6a5741; --dim-2: #8d7a62;
+  --gold: #9a6a1f; --gold-2: #7d5416; --gold-soft: rgba(154, 106, 31, .14);
+  --jade: #1f7f66;
+  --line: rgba(36, 26, 16, .16); --line-2: rgba(36, 26, 16, .08);
+}
+html[data-theme="slate"] {
+  color-scheme: dark;
+  --ink: #1b2027; --ink-2: #222932; --ink-3: #2b333d;
+  --ivory: #eef2f6; --dim: #a6b1bd; --dim-2: #7c8794;
+  --gold: #c9cfd6; --gold-2: #a9b2bb; --gold-soft: rgba(201, 207, 214, .16);
+  --jade: #4fb59c;
+  --line: rgba(238, 242, 246, .12); --line-2: rgba(238, 242, 246, .07);
+}
+html[data-theme="rose"] {
+  color-scheme: light;
+  --ink: #fdf1f2; --ink-2: #fff8f9; --ink-3: #f6e3e6;
+  --ivory: #2a1418; --dim: #6f4a52; --dim-2: #96707a;
+  --gold: #b34b62; --gold-2: #94394e; --gold-soft: rgba(179, 75, 98, .12);
+  --jade: #1f7f66;
+  --line: rgba(42, 20, 24, .14); --line-2: rgba(42, 20, 24, .07);
+}
+html[data-theme="violet"] {
+  color-scheme: dark;
+  --ink: #0d0916; --ink-2: #140f22; --ink-3: #1d1630;
+  --ivory: #f1ecff; --dim: #b3a8cf; --dim-2: #857aa4;
+  --gold: #b79bff; --gold-2: #9578e0; --gold-soft: rgba(183, 155, 255, .16);
+  --jade: #4fd0c0;
+  --line: rgba(241, 236, 255, .12); --line-2: rgba(241, 236, 255, .07);
+}
+html[data-theme="neon"] {
+  color-scheme: dark;
+  --ink: #04060a; --ink-2: #070b12; --ink-3: #0b1220;
+  --ivory: #f2fbff; --dim: #93b3c4; --dim-2: #65808f;
+  --gold: #39ffd0; --gold-2: #17e0b0; --gold-soft: rgba(57, 255, 208, .16);
+  --jade: #39ffd0;
+  --line: rgba(242, 251, 255, .14); --line-2: rgba(242, 251, 255, .08);
+}
+
+/* the picker sheet and the confirm box */
+.sheet--pick { height: auto; max-height: 78%; }
+.picklist { padding: 6px 8px calc(var(--safe-bottom) + 12px); overflow-y: auto; }
+.pickrow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px;
+  border-radius: 13px;
+  color: var(--ivory);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: start;
+}
+.pickrow + .pickrow { margin-top: 2px; }
+.pickrow:active { background: rgba(245, 241, 232, .07); }
+.pickrow__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pickrow__swatch {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .18);
+}
+.pickrow__tick { flex: 0 0 auto; width: 18px; height: 18px; color: var(--gold); opacity: 0; }
+.pickrow__tick .icon { width: 18px; height: 18px; stroke-width: 2.2; }
+.pickrow.is-on { background: var(--gold-soft); }
+.pickrow.is-on .pickrow__tick { opacity: 1; }
+.pickrow.is-on .pickrow__label { color: var(--gold); }
+
+.scrim--strong { background: rgba(0, 0, 0, .55); }
+.confirm {
+  position: absolute;
+  z-index: 70;
+  inset-inline: 22px;
+  top: 50%;
+  transform: translateY(-46%) scale(.96);
+  opacity: 0;
+  padding: 20px 18px 16px;
+  border-radius: 20px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  transition: opacity .2s var(--ease), transform .24s var(--ease);
+  max-width: 380px;
+  margin-inline: auto;
+}
+.confirm.is-on { opacity: 1; transform: translateY(-50%) scale(1); }
+.confirm h2 { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+.confirm p { font-size: 12.5px; line-height: 1.75; color: var(--dim); }
+.confirm__actions { display: flex; gap: 8px; margin-top: 16px; }
+.confirm__actions .btn { flex: 1 1 0; }
+
+/* rows: the value sits at the end every time, and nothing clips at 360 */
+.setrow__value { flex: 0 0 auto; text-align: end; white-space: nowrap; }
+.setrow__label { min-width: 0; }
+.set-signout { margin-top: 22px; }
+
+@media (max-width: 380px) {
+  .page-body { padding-inline: 14px; }
+  .setrow { padding: 13px 12px; gap: 10px; font-size: 13px; }
+  .setrow__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .setrow__value { max-width: 54%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  .setgroup__title { padding: 11px 12px 5px; }
+  .setcard { padding: 12px; gap: 10px; }
+  .setcard__btn { font-size: 11.5px; padding: 7px 10px; }
+  .set-signout { margin-top: 16px; }
+  .confirm { inset-inline: 14px; }
+}
+
+/* ==========================================================================
+   Motion: quick and quiet. Screens ease in, sheets settle, taps answer.
+   ========================================================================== */
+
+@keyframes yf-view-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+.view.is-active { animation: yf-view-in .22s var(--ease) both; }
+
+button { transition: transform .13s var(--ease), background-color .18s ease, color .18s ease, border-color .18s ease; }
+button:active { transform: scale(.982); }
+.setrow:active { transform: scale(.994); }
+.pickrow:active { transform: scale(.99); }
+.tab:active { transform: scale(.94); }
+
+/* switching theme fades the surfaces instead of snapping them */
+html.theming body,
+html.theming .topbar,
+html.theming #tabbar,
+html.theming .setgroup,
+html.theming .setcard,
+html.theming .setrow,
+html.theming .sheet,
+html.theming .notifrow,
+html.theming .btn,
+html.theming .seg,
+html.theming .field input,
+html.theming .plainpage {
+  transition: background-color .38s ease, color .38s ease, border-color .38s ease, box-shadow .38s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view.is-active { animation: none; }
+  button, button:active, .setrow:active, .pickrow:active, .tab:active { transition: none; transform: none; }
+  html.theming body, html.theming .sheet { transition: none; }
+}

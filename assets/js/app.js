@@ -4801,9 +4801,32 @@
     });
   }
 
-  function applyTheme() {
-    var t = store.data.theme === 'light' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', t);
+  // ten themes, each a full set of the same variables, so every screen picks it up
+  var THEMES = [
+    { id: 'night', name: 'ليلي', ink: '#0a0d11', gold: '#d9b25f' },
+    { id: 'ivory', name: 'عاجي', ink: '#f7f2e7', gold: '#a8791f' },
+    { id: 'midnight', name: 'أزرق ليلي', ink: '#08101f', gold: '#7fb0ff' },
+    { id: 'forest', name: 'أخضر', ink: '#06120e', gold: '#6fd6a8' },
+    { id: 'burgundy', name: 'نبيتي', ink: '#140609', gold: '#e79f9f' },
+    { id: 'sand', name: 'رملي', ink: '#f3e7d3', gold: '#9a6a1f' },
+    { id: 'slate', name: 'رمادي', ink: '#1b2027', gold: '#c9cfd6' },
+    { id: 'rose', name: 'وردي', ink: '#fdf1f2', gold: '#b34b62' },
+    { id: 'violet', name: 'بنفسجي', ink: '#0d0916', gold: '#b79bff' },
+    { id: 'neon', name: 'نيون', ink: '#04060a', gold: '#39ffd0' }
+  ];
+
+  function themeById(id) {
+    for (var i = 0; i < THEMES.length; i++) { if (THEMES[i].id === id) return THEMES[i]; }
+    return THEMES[0];
+  }
+
+  function applyTheme(animate) {
+    var id = themeById(store.data.theme).id;
+    if (animate) {
+      document.documentElement.classList.add('theming');
+      setTimeout(function () { document.documentElement.classList.remove('theming'); }, 460);
+    }
+    document.documentElement.setAttribute('data-theme', id);
   }
 
   function applyLang() {
@@ -5005,7 +5028,7 @@
     var snd = $('#set-sound-value');
     if (snd) snd.textContent = store.data.muted ? 'مكتوم' : 'مفتوح';
     var thm = $('#set-theme-value');
-    if (thm) thm.textContent = store.data.theme === 'light' ? 'فاتح' : 'داكن';
+    if (thm) thm.textContent = T(themeById(store.data.theme).name);
   }
 
   function toggleLang() {
@@ -5019,6 +5042,133 @@
     store.save();
     applyTheme();
     renderSettings();
+  }
+
+  /* ------------------------------------------------------- picker + confirm */
+
+  function openPicker(title, options, currentId, onPick) {
+    var sheet = $('#pick-sheet');
+    var scrim = $('#pick-scrim');
+    var list = $('#pick-list');
+    var head = $('#pick-title');
+    if (!sheet || !list) return;
+    if (head) head.textContent = title;
+    list.innerHTML = '';
+    options.forEach(function (o) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'pickrow' + (o.id === currentId ? ' is-on' : '');
+      row.dataset.id = o.id;
+      if (o.swatch) {
+        var sw = document.createElement('span');
+        sw.className = 'pickrow__swatch';
+        sw.style.background = o.swatch;
+        row.appendChild(sw);
+      }
+      var label = document.createElement('span');
+      label.className = 'pickrow__label';
+      label.textContent = o.label;
+      row.appendChild(label);
+      var tick = document.createElement('span');
+      tick.className = 'pickrow__tick';
+      tick.innerHTML = '<svg class="icon"><use href="#i-check"></use></svg>';
+      row.appendChild(tick);
+      row.addEventListener('click', function () {
+        closePicker();
+        if (onPick) onPick(o.id);
+      });
+      list.appendChild(row);
+    });
+    scrim.hidden = false;
+    sheet.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
+  }
+
+  function closePicker() {
+    var sheet = $('#pick-sheet');
+    var scrim = $('#pick-scrim');
+    if (!sheet || sheet.hidden) return;
+    sheet.classList.remove('is-on');
+    scrim.classList.remove('is-on');
+    setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 260);
+  }
+
+  function askConfirm(title, text, yesLabel, onYes) {
+    var box = $('#confirm-box');
+    var scrim = $('#confirm-scrim');
+    if (!box) return;
+    $('#confirm-title').textContent = title;
+    $('#confirm-text').textContent = text;
+    $('#confirm-yes').textContent = yesLabel;
+    scrim.hidden = false;
+    box.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      box.classList.add('is-on');
+    });
+    var yes = $('#confirm-yes');
+    var no = $('#confirm-no');
+    function done(run) {
+      box.classList.remove('is-on');
+      scrim.classList.remove('is-on');
+      setTimeout(function () { box.hidden = true; scrim.hidden = true; }, 240);
+      yes.removeEventListener('click', onYesClick);
+      no.removeEventListener('click', onNoClick);
+      if (run) onYes();
+    }
+    function onYesClick() { done(true); }
+    function onNoClick() { done(false); }
+    yes.addEventListener('click', onYesClick);
+    no.addEventListener('click', onNoClick);
+  }
+
+  function pickLang() {
+    openPicker('اللغة', [
+      { id: 'ar', label: 'العربية' },
+      { id: 'en', label: 'English' }
+    ], store.data.lang === 'en' ? 'en' : 'ar', function (id) {
+      store.data.lang = id;
+      store.save();
+      applyLang();
+      renderSettings();
+    });
+  }
+
+  function pickSound() {
+    openPicker('الصوت', [
+      { id: 'on', label: 'مفتوح' },
+      { id: 'off', label: 'مكتوم' }
+    ], store.data.muted ? 'off' : 'on', function (id) {
+      store.data.muted = id === 'off';
+      store.save();
+      var pill = $('#btn-sound');
+      if (pill) pill.textContent = store.data.muted ? 'اضغط للصوت' : 'الصوت شغال';
+      $$('video').forEach(function (v) { v.muted = !!store.data.muted; });
+      renderSettings();
+    });
+  }
+
+  function pickTheme() {
+    var opts = THEMES.map(function (t) {
+      return { id: t.id, label: t.name, swatch: 'linear-gradient(135deg, ' + t.ink + ' 0 52%, ' + t.gold + ' 52% 100%)' };
+    });
+    openPicker('المظهر', opts, themeById(store.data.theme).id, function (id) {
+      store.data.theme = id;
+      store.save();
+      applyTheme(true);
+      renderSettings();
+    });
+  }
+
+  function askSignOut() {
+    askConfirm('خروج من الحساب', 'متأكد إنك عايز تخرج من الحساب؟ هترجع تاني في أي وقت لما تسجّل دخول.', 'خروج', async function () {
+      try { await fb.signOutUser(); } catch (e) { }
+      toast('خرجت من الحساب');
+      showView('feed');
+    });
   }
 
   function openPage(key) {
@@ -5051,29 +5201,20 @@
       else if (!r || !r.ok) toast('مش قادر أسجّل دخولك دلوقتي');
     });
     var lang = $('#set-lang');
-    if (lang) lang.addEventListener('click', toggleLang);
+    if (lang) lang.addEventListener('click', pickLang);
     var sound = $('#set-sound');
-    if (sound) sound.addEventListener('click', function () {
-      store.data.muted = !store.data.muted;
-      store.save();
-      var pill = $('#btn-sound');
-      if (pill) pill.textContent = store.data.muted ? 'اضغط للصوت' : 'الصوت شغال';
-      $$('video').forEach(function (v) { v.muted = !!store.data.muted; });
-      renderSettings();
-    });
+    if (sound) sound.addEventListener('click', pickSound);
     var theme = $('#set-theme');
-    if (theme) theme.addEventListener('click', toggleTheme);
+    if (theme) theme.addEventListener('click', pickTheme);
+    var pickScrim = $('#pick-scrim');
+    if (pickScrim) pickScrim.addEventListener('click', closePicker);
     var pages = $('#view-settings');
     if (pages) pages.addEventListener('click', function (e) {
       var row = e.target.closest('[data-page]');
       if (row) openPage(row.dataset.page);
     });
     var out = $('#set-signout');
-    if (out) out.addEventListener('click', async function () {
-      try { await fb.signOutUser(); } catch (e) { }
-      toast('خرجت من الحساب');
-      showView('feed');
-    });
+    if (out) out.addEventListener('click', askSignOut);
   }
 
   /* ---------------------------------------------------------------- wiring */

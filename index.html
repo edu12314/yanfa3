@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/fonts.css?v=67">
-<link rel="stylesheet" href="assets/css/app.css?v=67">
+<link rel="stylesheet" href="assets/css/fonts.css?v=68">
+<link rel="stylesheet" href="assets/css/app.css?v=68">
 </head>
 <body>
 
@@ -462,6 +462,26 @@
     </div>
   </section>
 
+  <!-- ============ PICKER + CONFIRM ============ -->
+  <div class="scrim" id="pick-scrim" hidden></div>
+  <section class="sheet sheet--pick" id="pick-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="pick-title">
+    <div class="sheet__grip"></div>
+    <header class="sheet__head">
+      <h2 id="pick-title">اختيار</h2>
+    </header>
+    <div class="picklist" id="pick-list"></div>
+  </section>
+
+  <div class="scrim scrim--strong" id="confirm-scrim" hidden></div>
+  <div class="confirm" id="confirm-box" hidden role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">تأكيد</h2>
+    <p id="confirm-text"></p>
+    <div class="confirm__actions">
+      <button class="btn btn--danger" id="confirm-yes" type="button">خروج</button>
+      <button class="btn btn--ghost" id="confirm-no" type="button">إلغاء</button>
+    </div>
+  </div>
+
   <!-- ============ PUBLISHED ============ -->
   <div class="scrim" id="pub-scrim" hidden></div>
   <section class="sheet" id="pub-sheet" hidden aria-label="الفيديو اتنشر" role="dialog" aria-modal="true">
@@ -639,10 +659,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="assets/js/profanity.global.js?v=67"></script>
-<script src="assets/js/profanity.js?v=67"></script>
-<script type="module" src="assets/js/firebase.js?v=67"></script>
-<script src="assets/js/i18n.js?v=67"></script>
-<script src="assets/js/app.js?v=67"></script>
+<script src="assets/js/profanity.global.js?v=68"></script>
+<script src="assets/js/profanity.js?v=68"></script>
+<script type="module" src="assets/js/firebase.js?v=68"></script>
+<script src="assets/js/i18n.js?v=68"></script>
+<script src="assets/js/app.js?v=68"></script>
 </body>
 </html>
