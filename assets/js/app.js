@@ -209,7 +209,7 @@
   function cacheProfile(uid, p) {
     if (!uid || !p) return;
     var book = profileBook();
-    book[uid] = { name: p.name || '', photo: p.photo || '' };
+    book[uid] = { name: p.name || '', photo: p.photo || '', verified: !!p.verified };
     var keys = Object.keys(book);
     if (keys.length > 24) keys.slice(0, keys.length - 24).forEach(function (k) { delete book[k]; });
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(book)); } catch (e) { /* quota */ }
@@ -1347,7 +1347,7 @@
           try {
             var profs = await fb.getProfiles(uids);
             Object.keys(profs).forEach(function (u) {
-              profileCache[u] = { name: profs[u].name || '', photo: profs[u].photo || '' };
+              profileCache[u] = { name: profs[u].name || '', photo: profs[u].photo || '', verified: !!profs[u].verified };
               cacheProfile(u, profileCache[u]);
             });
           } catch (e) { /* fall back to what the comment carries */ }
@@ -3158,7 +3158,7 @@
         try { profs = await fb.getProfiles(uids); } catch (e) { profs = {}; }
         Object.keys(profs).forEach(function (uid) {
           var p = profs[uid];
-          profileCache[uid] = { name: p.name || '', photo: p.photo || '' };
+          profileCache[uid] = { name: p.name || '', photo: p.photo || '', verified: !!p.verified };
           cacheProfile(uid, profileCache[uid]);
         });
       }
@@ -3173,14 +3173,14 @@
     if (!me) { myProfile = null; return; }
     var uid = me.uid;
     var cached = profileBook()[uid];
-    myProfile = cached ? { name: cached.name || '', photo: cached.photo || '' } : { name: meName(), photo: mePhoto() };
+    myProfile = cached ? { name: cached.name || '', photo: cached.photo || '', verified: !!cached.verified } : { name: meName(), photo: mePhoto() };
     profileCache[uid] = myProfile;
 
     if (fb && fb.ready && fb.getProfile) {
       var remote = null;
       try { remote = await fb.getProfile(uid); } catch (e) { remote = null; }
       if (remote) {
-        myProfile = { name: remote.name || meName(), photo: remote.photo || '' };
+        myProfile = { name: remote.name || meName(), photo: remote.photo || '', verified: !!remote.verified };
         cacheProfile(uid, myProfile);
         profileCache[uid] = myProfile;
       } else if (!cached) {
@@ -3615,7 +3615,7 @@
       usersBook = book;
       Object.keys(book).forEach(function (uid) {
         var p = { name: book[uid].name || '', photo: book[uid].photo || '' };
-        if (p.name || p.photo) { profileCache[uid] = p; cacheProfile(uid, p); }
+        if (p.name || p.photo || p.verified) { profileCache[uid] = p; cacheProfile(uid, p); }
       });
       if (me && book[me.uid]) myUsername = book[me.uid].username || book[me.uid].usernameLower || '';
     } catch (e) { usersBook = usersBook || {}; }
@@ -5656,7 +5656,7 @@
           var profs = (await fb.getProfiles(notifRows.map(function (r) { return r.uid; }))) || {};
           Object.keys(profs).forEach(function (u) {
             var p = profs[u] || {};
-            if (!profileCache[u]) profileCache[u] = { name: p.name || '', photo: p.photo || '' };
+            if (!profileCache[u]) profileCache[u] = { name: p.name || '', photo: p.photo || '', verified: !!p.verified };
           });
         } catch (e) { /* names fall back to the id */ }
       }
