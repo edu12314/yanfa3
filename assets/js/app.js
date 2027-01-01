@@ -1318,8 +1318,8 @@
     if (!me) { closeShareSheet(); promptSignIn('عشان تبعت فيديو، سجّل دخولك الأول'); return; }
     if (!it || !uid) return;
     if (!fb || !fb.ready) { toast('الرسائل محتاجة اتصال'); return; }
-    var link = shareLink(it);
-    if (!link) { toast('مش لاقي لينك للفيديو ده'); return; }
+    var vid = vkey(it);
+    if (!vid) { toast('مش لاقي الفيديو ده'); return; }
     var cid = [me.uid, uid].sort().join('_');
     var existing = conversations.filter(function (c) { return c.id === cid; })[0] || null;
     if (!existing) {
@@ -1334,10 +1334,10 @@
         if (!again) { toast(msgFailLine('فتح محادثة', msgFail('open chat', e))); return; }
       }
     }
-    var text = ((it.title || 'فيديو على ينفع') + '\n' + link).slice(0, 1000);
+    var title = (it.title || 'فيديو على ينفع').slice(0, 400);
     try {
-      await fb.sendMessage(cid, { uid: me.uid, text: text, flagged: false });
-      await fb.touchConversation(cid, text, me.uid);
+      await fb.sendMessage(cid, { uid: me.uid, text: title, videoId: vid, kind: 'video', flagged: false });
+      await fb.touchConversation(cid, title, me.uid);
       closeShareSheet();
       toast('اتبعتت في الرسائل');
     } catch (e) {
@@ -3280,18 +3280,43 @@
       meta.appendChild(flag);
     }
 
-    row.appendChild(text);
+    if (it.videoId) {
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'bub__video';
+      card.dataset.vid = it.videoId;
+      card.innerHTML = '<span class="bub__play"><svg class="icon"><use href="#i-play"></use></svg></span>' +
+        '<span class="bub__vtext"><span class="bub__vtitle" dir="auto"></span>' +
+        '<span class="bub__vsub">شوف الفيديو</span></span>';
+      card.querySelector('.bub__vtitle').textContent = maskText(it.text || 'فيديو');
+      row.appendChild(card);
+      row.classList.add('bub--video');
+    } else {
+      row.appendChild(text);
+    }
     row.appendChild(meta);
     return row;
+  }
+
+  function openVideoById(id) {
+    if (!id) return;
+    var hit = allItems().filter(function (i) {
+      return i.id === id || i.docId === id || ('fb-' + i.docId) === id;
+    })[0];
+    if (!hit) { toast('الفيديو مش موجود دلوقتي'); return; }
+    activeCat = 'all';
+    renderCats();
+    showView('feed');
+    renderFeed(hit.id);
   }
 
   function renderThread() {
     var body = $('#thread-body');
     if (!body) return;
     var items = (threadRows || []).map(function (m) {
-      return { key: m.id, uid: m.uid || '', text: m.text || '', at: m.at, state: 'sent' };
+      return { key: m.id, uid: m.uid || '', text: m.text || '', videoId: m.videoId || '', at: m.at, state: 'sent' };
     }).concat(threadPending.map(function (p) {
-      return { key: '', uid: me ? me.uid : '', text: p.text, pendingAt: p.at, state: p.state };
+      return { key: '', uid: me ? me.uid : '', text: p.text, videoId: p.videoId || '', pendingAt: p.at, state: p.state };
     }));
 
     body.innerHTML = '';
@@ -4062,6 +4087,14 @@
         if (link) copyLink(link);
       });
     }
+    var threadBody = $('#thread-body');
+    if (threadBody) {
+      threadBody.addEventListener('click', function (e) {
+        var card = e.target.closest('.bub__video');
+        if (card && card.dataset.vid) openVideoById(card.dataset.vid);
+      });
+    }
+
     var shareClose = $('#share-close');
     if (shareClose) shareClose.addEventListener('click', closeShareSheet);
     var sharePeopleBox = $('#share-people');
