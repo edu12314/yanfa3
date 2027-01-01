@@ -32,57 +32,5 @@
       "label": "طبخ"
     }
   ],
-  "items": [
-    {
-      "id": "rel-v01",
-      "type": "file",
-      "src": "https://github.com/edu12314/public-videos/releases/download/videos-v1/v01.mp4",
-      "poster": "assets/poster/v01.jpg",
-      "title": "ومن جاهد فإنما يجاهد لنفسه",
-      "channel": "Mohammed-Saad",
-      "authorId": "dcGtOHH4XkWvPzwf0rYoSseIh3w2",
-      "displayName": "Eto-Edu",
-      "avatar": "م",
-      "category": "religion",
-      "audio": "الصوت الأصلي — Eto-Edu",
-      "tags": [
-        "#قرآن"
-      ],
-      "comments": []
-    },
-    {
-      "id": "rel-v02",
-      "type": "file",
-      "src": "https://github.com/edu12314/public-videos/releases/download/videos-v1/v02.mp4",
-      "poster": "assets/poster/v02.jpg",
-      "title": "أكبر ساعة في العالم — مكة",
-      "channel": "Mohammed-Saad",
-      "authorId": "dcGtOHH4XkWvPzwf0rYoSseIh3w2",
-      "displayName": "Eto-Edu",
-      "avatar": "م",
-      "category": "religion",
-      "audio": "الصوت الأصلي — Eto-Edu",
-      "tags": [
-        "#مكة"
-      ],
-      "comments": []
-    },
-    {
-      "id": "rel-v03",
-      "type": "file",
-      "src": "https://github.com/edu12314/public-videos/releases/download/videos-v1/v03.mp4",
-      "poster": "assets/poster/v03.jpg",
-      "title": "ينفعنا… ينفعك",
-      "channel": "Mohammed-Saad",
-      "authorId": "dcGtOHH4XkWvPzwf0rYoSseIh3w2",
-      "displayName": "Eto-Edu",
-      "avatar": "م",
-      "category": "religion",
-      "audio": "الصوت الأصلي — Eto-Edu",
-      "tags": [
-        "#ينفع"
-      ],
-      "comments": []
-    }
-  ]
+  "items": []
 }
