@@ -11,7 +11,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {
   getFirestore, collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, doc,
-  query, where, orderBy, limit, serverTimestamp, onSnapshot
+  query, where, orderBy, limit, serverTimestamp, onSnapshot, Timestamp
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const config = {
@@ -347,6 +347,35 @@ async function deleteConversation(cid) {
 }
 
 /* the report lands in the admin inbox; only the admin uid may read it */
+/* ---- stories: a photo that lives 24 hours, plus one view document per viewer */
+
+function storyExpiry(hours) {
+  return Timestamp.fromMillis(Date.now() + (hours || 24) * 3600 * 1000);
+}
+
+async function createStory(data) {
+  if (!db) throw new Error('no-db');
+  const r = await addDoc(collection(db, 'stories'), Object.assign({ at: serverTimestamp() }, data));
+  return r.id;
+}
+
+async function listStories(max) {
+  if (!db) return [];
+  const snap = await getDocs(query(collection(db, 'stories'), orderBy('at', 'desc'), limit(max || 60)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+async function markStorySeen(storyId, viewerUid) {
+  if (!db || !storyId || !viewerUid) return;
+  await setDoc(doc(db, 'stories', storyId, 'views', viewerUid), { at: serverTimestamp() });
+}
+
+async function listStoryViews(storyId, max) {
+  if (!db) return [];
+  const snap = await getDocs(query(collection(db, 'stories', storyId, 'views'), limit(max || 60)));
+  return snap.docs.map((d) => d.id);
+}
+
 async function addReport(data) {
   if (!db) throw new Error('no-db');
   const r = await addDoc(collection(db, 'reports'), Object.assign({ at: serverTimestamp() }, data));
@@ -389,6 +418,11 @@ window.FB = {
   watchMessages,
   sendMessage,
   addReport,
+  createStory,
+  listStories,
+  markStorySeen,
+  listStoryViews,
+  storyExpiry,
   createGroupDoc,
   setConversationFields,
   deleteConversation

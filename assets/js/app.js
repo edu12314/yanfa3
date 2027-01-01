@@ -2419,9 +2419,11 @@
             else if (currentView === 'channel') renderChannel();
           });
           loadRemote();
+          loadStories();
         }
       });
       loadRemote();
+      loadStories();
     }
     if (window.FB) go();
     else window.addEventListener('fb-ready', go, { once: true });
@@ -3948,6 +3950,300 @@
     if (close) close.addEventListener('click', closeGroupSheet);
   }
 
+  /* --------------------------------------------------------------- stories */
+
+  var storyGroups = [];      // [{ uid, name, photo, items, rank, newest }]
+  var storySeen = {};        // storyId -> true
+  var storyQueue = [];       // [{ g, s }] in viewing order
+  var storyAt = 0;
+  var storyTimer = null;
+  var STORY_MS = 5200;
+
+  function storyAlive(s) {
+    if (!s || !s.photo) return false;
+    var exp = asDate(s.expiresAt);
+    return !exp || exp.getTime() > Date.now();
+  }
+
+  function storyAgo(ts) {
+    var d = asDate(ts);
+    if (!d) return '';
+    var mins = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (mins < 1) return 'دلوقتي';
+    if (mins < 60) return 'من ' + mins + ' دقيقة';
+    var hrs = Math.floor(mins / 60);
+    if (hrs < 24) return 'من ' + hrs + ' ساعة';
+    return 'من ' + Math.floor(hrs / 24) + ' يوم';
+  }
+
+  function followedUids() {
+    var out = {};
+    allItems().forEach(function (i) {
+      if (i.authorId && store.has('follows', i.channel)) out[i.authorId] = true;
+    });
+    return out;
+  }
+
+  async function loadStories() {
+    if (!fb || !fb.ready) { renderStories(); return; }
+    try {
+      var rows = await fb.listStories(60);
+      var byUid = {};
+      var order = [];
+      (rows || []).filter(storyAlive).forEach(function (s) {
+        if (!s.uid) return;
+        if (!byUid[s.uid]) { byUid[s.uid] = { uid: s.uid, items: [] }; order.push(s.uid); }
+        byUid[s.uid].items.push(s);
+      });
+      var followed = followedUids();
+      storyGroups = order.map(function (uid) {
+        var g = byUid[uid];
+        g.items.sort(function (a, b) { return (asDate(b.at) || 0) - (asDate(a.at) || 0); });
+        var p = personOf(uid);
+        g.name = p.name;
+        g.photo = p.photo;
+        g.rank = (me && uid === me.uid) ? 0 : (followed[uid] ? 1 : 2);
+        g.newest = asDate(g.items[0].at) || 0;
+        return g;
+      });
+      storyGroups.sort(function (a, b) { return a.rank - b.rank || b.newest - a.newest; });
+    } catch (e) {
+      storyGroups = storyGroups || [];
+    }
+    renderStories();
+    refreshStorySeen();
+  }
+
+  // what he has already watched, so a ring only stays lit while something in it is new
+  async function refreshStorySeen() {
+    if (!me || !fb || !fb.ready) return;
+    var todo = [];
+    storyGroups.forEach(function (g) {
+      g.items.forEach(function (s) { if (s.id && !storySeen[s.id]) todo.push(s); });
+    });
+    todo = todo.slice(0, 40);
+    var changed = false;
+    for (var i = 0; i < todo.length; i++) {
+      try {
+        var ids = await fb.listStoryViews(todo[i].id, 60);
+        if (ids && ids.indexOf(me.uid) >= 0) { storySeen[todo[i].id] = true; changed = true; }
+      } catch (e) { /* a story he cannot read views for stays lit */ }
+    }
+    if (changed) renderStories();
+  }
+
+  function groupHasNew(g) {
+    return g.items.some(function (s) { return !storySeen[s.id]; });
+  }
+
+  function storyRing(photo, name, extra) {
+    var ring = document.createElement('span');
+    ring.className = 'scell__ring' + (extra || '');
+    var av = document.createElement('span');
+    av.className = 'scell__av';
+    if (photo) {
+      var img = document.createElement('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = photo;
+      av.appendChild(img);
+    } else {
+      av.textContent = initial(name || '');
+    }
+    ring.appendChild(av);
+    return ring;
+  }
+
+  function storyCell(g) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'scell';
+    b.dataset.uid = g.uid;
+    var ring = storyRing(g.photo, g.name, groupHasNew(g) ? '' : ' is-seen');
+    b.appendChild(ring);
+    var n = document.createElement('span');
+    n.className = 'scell__name';
+    n.setAttribute('dir', 'auto');
+    n.textContent = g.name;
+    b.appendChild(n);
+    return b;
+  }
+
+  function storyCellMine(g) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'scell scell--mine';
+    if (g) b.dataset.uid = g.uid; else b.dataset.add = '1';
+    var ring = storyRing(myPhoto(), myName(), g ? (groupHasNew(g) ? '' : ' is-seen') : ' is-add');
+    var plus = document.createElement('span');
+    plus.className = 'scell__plus';
+    plus.innerHTML = '<svg class="icon"><use href="#i-plus"></use></svg>';
+    ring.appendChild(plus);
+    b.appendChild(ring);
+    var n = document.createElement('span');
+    n.className = 'scell__name';
+    n.textContent = 'ستوريك';
+    b.appendChild(n);
+    return b;
+  }
+
+  function renderStories() {
+    var box = $('#stories');
+    var row = $('#stories-row');
+    if (!box || !row) return;
+    row.innerHTML = '';
+    var mine = null;
+    storyGroups.forEach(function (g) { if (me && g.uid === me.uid) mine = g; });
+    if (me) row.appendChild(storyCellMine(mine));
+    storyGroups.forEach(function (g) {
+      if (me && g.uid === me.uid) return;
+      row.appendChild(storyCell(g));
+    });
+    box.hidden = !(me || storyGroups.length);
+  }
+
+  function openStories(uid) {
+    var start = 0;
+    for (var i = 0; i < storyGroups.length; i++) {
+      if (storyGroups[i].uid === uid) { start = i; break; }
+    }
+    storyQueue = [];
+    for (var k = 0; k < storyGroups.length; k++) {
+      var g = storyGroups[(start + k) % storyGroups.length];
+      g.items.forEach(function (s) { storyQueue.push({ g: g, s: s }); });
+    }
+    if (!storyQueue.length) return;
+    var view = $('#story-view');
+    if (!view) return;
+    view.hidden = false;
+    requestAnimationFrame(function () { view.classList.add('is-on'); });
+    showStory(0);
+  }
+
+  function showStory(i) {
+    if (i < 0 || i >= storyQueue.length) { closeStories(); return; }
+    storyAt = i;
+    var cell = storyQueue[i];
+    var s = cell.s;
+    var g = cell.g;
+    var img = $('#sv-img');
+    if (img) img.src = s.photo;
+    var nameEl = $('#sv-name');
+    if (nameEl) nameEl.textContent = g.name;
+    var timeEl = $('#sv-time');
+    if (timeEl) timeEl.textContent = storyAgo(s.at);
+    fillAvatar($('#sv-avatar'), g.photo, g.name);
+
+    var bars = $('#sv-bars');
+    if (bars) {
+      bars.innerHTML = '';
+      var cur = -1;
+      g.items.forEach(function (item, idx) { if (item.id === s.id) cur = idx; });
+      g.items.forEach(function (item, idx) {
+        var bar = document.createElement('span');
+        bar.className = 'sv__bar';
+        var fill = document.createElement('span');
+        fill.className = 'sv__fill';
+        if (idx < cur) fill.style.width = '100%';
+        else if (idx === cur) {
+          fill.classList.add('is-running');
+          fill.style.animationDuration = STORY_MS + 'ms';
+        }
+        bar.appendChild(fill);
+        bars.appendChild(bar);
+      });
+    }
+    markStorySeen(s);
+    clearTimeout(storyTimer);
+    storyTimer = setTimeout(function () { showStory(storyAt + 1); }, STORY_MS);
+  }
+
+  function markStorySeen(s) {
+    if (!me || !s || !s.id || storySeen[s.id]) return;
+    storySeen[s.id] = true;
+    if (fb && fb.ready) {
+      try { fb.markStorySeen(s.id, me.uid).catch(function () { }); } catch (e) { }
+    }
+    renderStories();
+  }
+
+  function closeStories() {
+    clearTimeout(storyTimer);
+    storyTimer = null;
+    var view = $('#story-view');
+    if (!view) return;
+    view.classList.remove('is-on');
+    setTimeout(function () {
+      view.hidden = true;
+      var img = $('#sv-img');
+      if (img) img.removeAttribute('src');
+    }, 220);
+  }
+
+  // a story photo only needs to be phone-sized; long edge capped, JPEG, well under the rule's limit
+  function shrinkStory(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var max = 1080;
+        var scale = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
+        var w = Math.max(1, Math.round((img.width || max) * scale));
+        var h = Math.max(1, Math.round((img.height || max) * scale));
+        var c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        try { URL.revokeObjectURL(url); } catch (e) { }
+        var q = 0.74;
+        var out = c.toDataURL('image/jpeg', q);
+        while (out.length > 700000 && q > 0.4) {
+          q -= 0.1;
+          out = c.toDataURL('image/jpeg', q);
+        }
+        if (out.length > 860000) {
+          var c2 = document.createElement('canvas');
+          var s2 = 720 / Math.max(w, h);
+          c2.width = Math.max(1, Math.round(w * s2));
+          c2.height = Math.max(1, Math.round(h * s2));
+          c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height);
+          out = c2.toDataURL('image/jpeg', 0.6);
+        }
+        if (!out || out.length < 200) { reject(new Error('empty')); return; }
+        resolve(out);
+      };
+      img.onerror = function () {
+        try { URL.revokeObjectURL(url); } catch (e) { }
+        reject(new Error('decode'));
+      };
+      img.src = url;
+    });
+  }
+
+  async function addStoryFile(file) {
+    if (!me) { promptSignIn('عشان تنشر ستوري، سجّل دخولك الأول'); return; }
+    if (!file) return;
+    if (file.type && file.type.indexOf('image/') !== 0) { toast('الستوري صورة — اختار صورة من المعرض'); return; }
+    if (!fb || !fb.ready) { toast('الستوري محتاج اتصال'); return; }
+    toast('بنجهز الستوري...');
+    try {
+      var photo = await shrinkStory(file);
+      await fb.createStory({
+        uid: me.uid,
+        name: myName() || '',
+        photo: photo,
+        expiresAt: fb.storyExpiry(24)
+      });
+      toast('الستوري اتنشر — هيختفي بعد ٢٤ ساعة');
+      await loadStories();
+      var mine = null;
+      storyGroups.forEach(function (g) { if (me && g.uid === me.uid) mine = g; });
+      if (mine) openStories(mine.uid);
+    } catch (e) {
+      toast(msgFailLine('نشر الستوري', msgFail('story', e)));
+    }
+  }
+
   /* ---------------------------------------------------------------- wiring */
 
   function wire() {
@@ -4116,11 +4412,41 @@
       });
     }
 
+    // stories
+    var storiesRow = $('#stories-row');
+    if (storiesRow) {
+      storiesRow.addEventListener('click', function (e) {
+        var cell = e.target.closest('.scell');
+        if (!cell) return;
+        if (cell.dataset.add || (cell.classList.contains('scell--mine') && !cell.dataset.uid)) {
+          var input = $('#story-input');
+          if (input) input.click();
+          return;
+        }
+        if (cell.dataset.uid) openStories(cell.dataset.uid);
+      });
+    }
+    var storyInput = $('#story-input');
+    if (storyInput) {
+      storyInput.addEventListener('change', async function () {
+        var f = this.files && this.files[0];
+        this.value = '';
+        if (f) await addStoryFile(f);
+      });
+    }
+    var svClose = $('#sv-close');
+    if (svClose) svClose.addEventListener('click', closeStories);
+    var svNext = $('#sv-next');
+    if (svNext) svNext.addEventListener('click', function () { showStory(storyAt + 1); });
+    var svPrev = $('#sv-prev');
+    if (svPrev) svPrev.addEventListener('click', function () { showStory(storyAt - 1); });
+
     // tabbar
     $('#tabbar').addEventListener('click', function (e) {
       var t = e.target.closest('.tab');
       if (!t) return;
       showView(t.dataset.view);
+      if (t.dataset.view === 'feed') loadStories();
       if (t.dataset.view === 'upload') { /* keep editor state */ }
     });
 

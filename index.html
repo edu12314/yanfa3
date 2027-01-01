@@ -63,6 +63,10 @@
       </div>
     </header>
 
+    <div class="stories" id="stories" hidden>
+      <div class="stories__row" id="stories-row"></div>
+    </div>
+
     <div class="feed" id="feed" tabindex="-1"></div>
 
     <div class="swipe-hint" id="swipe-hint">
@@ -297,6 +301,25 @@
   </section>
 
   <!-- ============ TABBAR ============ -->
+  <!-- ============ STORY VIEWER ============ -->
+  <div class="sv" id="story-view" hidden role="dialog" aria-modal="true" aria-label="ستوري">
+    <div class="sv__bars" id="sv-bars"></div>
+    <header class="sv__head">
+      <span class="sv__who">
+        <span class="avatar avatar--xs" id="sv-avatar"></span>
+        <span class="sv__name" id="sv-name" dir="auto"></span>
+        <span class="sv__time" id="sv-time"></span>
+      </span>
+      <button class="iconbtn" id="sv-close" type="button" aria-label="إغلاق">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
+    </header>
+    <img class="sv__img" id="sv-img" alt="">
+    <div class="sv__tap sv__tap--prev" id="sv-prev" aria-hidden="true"></div>
+    <div class="sv__tap sv__tap--next" id="sv-next" aria-hidden="true"></div>
+  </div>
+  <input type="file" id="story-input" accept="image/*" hidden>
+
   <nav class="tabbar" id="tabbar" aria-label="التنقل">
     <button class="tab is-active" data-view="feed" type="button">
       <svg class="icon"><use href="#i-home"></use></svg><span>الرئيسية</span>
