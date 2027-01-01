@@ -4649,6 +4649,7 @@
   var storyQueue = [];       // [{ g, s }] in viewing order
   var storyAt = 0;
   var storyTimer = null;
+  var storySoundTimer = null;   // keeps a video story's own sound on while it plays
   var STORY_MS = 5200;
 
   function storyAlive(s) {
@@ -4847,6 +4848,7 @@
         vid.removeAttribute('src');
       }
       if (img) { img.hidden = false; img.src = s.photo; }
+      if (storySoundTimer) { clearInterval(storySoundTimer); storySoundTimer = null; }
     }
     var nameEl = $('#sv-name');
     if (nameEl) nameEl.textContent = g.name;
@@ -4888,6 +4890,15 @@
       // the story's own sound: nothing else in the app may leave it silent
       vid.onloadeddata = function () { vid.muted = false; vid.volume = 1; };
       vid.oncanplay = function () { vid.muted = false; vid.volume = 1; if (vid.paused) { var r = vid.play(); if (r && r.catch) r.catch(function () { }); } };
+      // a story is his own voice: while it is open, nothing leaves it silent
+      if (storySoundTimer) clearInterval(storySoundTimer);
+      storySoundTimer = setInterval(function () {
+        var v = $('#sv-video');
+        if (!v || v.hidden) { clearInterval(storySoundTimer); storySoundTimer = null; return; }
+        if (v.muted) v.muted = false;
+        if (v.volume !== 1) v.volume = 1;
+        if (v.paused && v.readyState >= 2) { var p2 = v.play(); if (p2 && p2.catch) p2.catch(function () { }); }
+      }, 500);
       if (vid.readyState >= 1) stretch();
     } else {
       storyTimer = setTimeout(function () { showStory(storyAt + 1); }, STORY_MS);
@@ -4906,6 +4917,7 @@
   function closeStories() {
     clearTimeout(storyTimer);
     storyTimer = null;
+    if (storySoundTimer) { clearInterval(storySoundTimer); storySoundTimer = null; }
     var view = $('#story-view');
     if (!view) return;
     view.classList.remove('is-on');
