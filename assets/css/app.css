@@ -2781,6 +2781,7 @@ html[data-theme="night"] {
   --jade: #2fb08c;
   --line: rgba(245, 241, 232, .10); --line-2: rgba(245, 241, 232, .06);
   --bar: rgba(10, 13, 17, .96); --bar-fade: rgba(6, 8, 11, .74);
+  --art-1: #d9b25f; --art-2: #2f6f8f; --art-3: #1b2340;
 }
 html[data-theme="ivory"] {
   color-scheme: light;
@@ -2790,6 +2791,7 @@ html[data-theme="ivory"] {
   --jade: #1c7f66;
   --line: rgba(23, 26, 29, .14); --line-2: rgba(23, 26, 29, .07);
   --bar: rgba(247, 242, 231, .96); --bar-fade: rgba(247, 242, 231, .86);
+  --art-1: #c9a15a; --art-2: #7fa8c9; --art-3: #e6d3ae;
 }
 html[data-theme="midnight"] {
   color-scheme: dark;
@@ -2799,6 +2801,7 @@ html[data-theme="midnight"] {
   --jade: #35c9a3;
   --line: rgba(234, 241, 251, .12); --line-2: rgba(234, 241, 251, .07);
   --bar: rgba(8, 16, 31, .96); --bar-fade: rgba(8, 16, 31, .80);
+  --art-1: #7fb0ff; --art-2: #3a5bd9; --art-3: #122a55;
 }
 html[data-theme="forest"] {
   color-scheme: dark;
@@ -2808,6 +2811,7 @@ html[data-theme="forest"] {
   --jade: #35c9a3;
   --line: rgba(233, 246, 239, .12); --line-2: rgba(233, 246, 239, .07);
   --bar: rgba(6, 18, 14, .96); --bar-fade: rgba(6, 18, 14, .80);
+  --art-1: #6fd6a8; --art-2: #2f8f6a; --art-3: #0f3b2c;
 }
 html[data-theme="burgundy"] {
   color-scheme: dark;
@@ -2817,6 +2821,7 @@ html[data-theme="burgundy"] {
   --jade: #58b79a;
   --line: rgba(251, 238, 240, .12); --line-2: rgba(251, 238, 240, .07);
   --bar: rgba(20, 6, 9, .96); --bar-fade: rgba(20, 6, 9, .80);
+  --art-1: #e79f9f; --art-2: #8f2f45; --art-3: #3a1020;
 }
 html[data-theme="sand"] {
   color-scheme: light;
@@ -2826,6 +2831,7 @@ html[data-theme="sand"] {
   --jade: #1f7f66;
   --line: rgba(36, 26, 16, .16); --line-2: rgba(36, 26, 16, .08);
   --bar: rgba(243, 231, 211, .96); --bar-fade: rgba(243, 231, 211, .86);
+  --art-1: #c9954f; --art-2: #8fb0a0; --art-3: #e0c49a;
 }
 html[data-theme="slate"] {
   color-scheme: dark;
@@ -2835,6 +2841,7 @@ html[data-theme="slate"] {
   --jade: #4fb59c;
   --line: rgba(238, 242, 246, .12); --line-2: rgba(238, 242, 246, .07);
   --bar: rgba(27, 32, 39, .96); --bar-fade: rgba(27, 32, 39, .80);
+  --art-1: #c9cfd6; --art-2: #5d7f9f; --art-3: #39434f;
 }
 html[data-theme="rose"] {
   color-scheme: light;
@@ -2844,6 +2851,7 @@ html[data-theme="rose"] {
   --jade: #1f7f66;
   --line: rgba(42, 20, 24, .14); --line-2: rgba(42, 20, 24, .07);
   --bar: rgba(253, 241, 242, .96); --bar-fade: rgba(253, 241, 242, .86);
+  --art-1: #d97f95; --art-2: #c9a8d9; --art-3: #f2c9d2;
 }
 html[data-theme="violet"] {
   color-scheme: dark;
@@ -2853,6 +2861,7 @@ html[data-theme="violet"] {
   --jade: #4fd0c0;
   --line: rgba(241, 236, 255, .12); --line-2: rgba(241, 236, 255, .07);
   --bar: rgba(13, 9, 22, .96); --bar-fade: rgba(13, 9, 22, .80);
+  --art-1: #b79bff; --art-2: #6a4fd0; --art-3: #2a1d4f;
 }
 html[data-theme="neon"] {
   color-scheme: dark;
@@ -2862,6 +2871,7 @@ html[data-theme="neon"] {
   --jade: #39ffd0;
   --line: rgba(242, 251, 255, .14); --line-2: rgba(242, 251, 255, .08);
   --bar: rgba(4, 6, 10, .96); --bar-fade: rgba(4, 6, 10, .82);
+  --art-1: #39ffd0; --art-2: #2f7dff; --art-3: #0a2a3a;
 }
 
 /* the picker sheet and the confirm box */
@@ -3106,3 +3116,63 @@ html.theming .plainpage {
 .card__end p { font-size: 12.5px; line-height: 1.8; color: rgba(245, 241, 232, .72); }
 .card__end-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 6px; }
 .card__end-actions .btn { width: 100%; }
+
+
+/* ==========================================================================
+   Desktop artwork. One continuous backdrop behind everything, edge to edge,
+   with the app column floating on top of it. No image files: two soft light
+   layers drawn with gradients and moved with transforms only, so it costs
+   nothing to load and almost nothing to run. Paused when the tab is hidden.
+   ========================================================================== */
+
+@media (min-width: 900px) {
+  body::before,
+  body::after {
+    content: "";
+    position: fixed;
+    inset: -12vh -8vw;
+    z-index: 0;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    will-change: transform, opacity;
+  }
+  body::before {
+    background-image:
+      radial-gradient(26% 30% at 14% 28%, color-mix(in srgb, var(--art-1) 42%, transparent), transparent 70%),
+      radial-gradient(30% 34% at 84% 22%, color-mix(in srgb, var(--art-2) 38%, transparent), transparent 72%),
+      radial-gradient(34% 40% at 22% 80%, color-mix(in srgb, var(--art-3) 44%, transparent), transparent 74%),
+      radial-gradient(30% 34% at 78% 74%, color-mix(in srgb, var(--art-2) 34%, transparent), transparent 72%),
+      radial-gradient(22% 26% at 50% 12%, color-mix(in srgb, var(--art-1) 26%, transparent), transparent 70%);
+    animation: yf-art-drift-a 38s ease-in-out infinite alternate;
+  }
+  body::after {
+    background-image:
+      radial-gradient(40% 46% at 50% 52%, color-mix(in srgb, var(--art-3) 30%, transparent), transparent 76%),
+      radial-gradient(26% 30% at 34% 16%, color-mix(in srgb, var(--art-2) 26%, transparent), transparent 72%),
+      radial-gradient(28% 32% at 66% 86%, color-mix(in srgb, var(--art-1) 30%, transparent), transparent 72%);
+    animation: yf-art-drift-b 47s ease-in-out infinite alternate;
+  }
+  .app {
+    z-index: 1;
+    box-shadow: 0 0 0 1px var(--line-2), 0 40px 120px rgba(0, 0, 0, .5);
+  }
+}
+
+@keyframes yf-art-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: .8; }
+  50%  { opacity: 1; }
+  to   { transform: translate3d(2.5vw, -3.5vh, 0) scale(1.1); opacity: .88; }
+}
+@keyframes yf-art-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.08); opacity: .88; }
+  50%  { opacity: 1; }
+  to   { transform: translate3d(-2.5vw, 4vh, 0) scale(1); opacity: .8; }
+}
+
+/* the tab is in the background: stop paying for the animation */
+html.is-hidden body::before,
+html.is-hidden body::after { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after { animation: none; }
+}
