@@ -2176,6 +2176,135 @@
     });
   }
 
+  /* ------------------------------------------------------------ photo crop */
+
+  var cropState = null;
+
+  function openCrop(file, onDone) {
+    var box = $('#crop');
+    var img = $('#crop-img');
+    var stage = $('#crop-stage');
+    var zoom = $('#crop-zoom');
+    if (!box || !img || !stage) { onDone(''); return; }
+    var url = URL.createObjectURL(file);
+    img.onload = function () {
+      var frame = stage.querySelector('.crop__frame');
+      var side = frame ? frame.getBoundingClientRect().width : Math.min(stage.clientWidth, stage.clientHeight);
+      var cover = Math.max(side / img.naturalWidth, side / img.naturalHeight);
+      cropState = {
+        side: side,
+        base: cover,
+        scale: 1,
+        x: 0,
+        y: 0,
+        w: img.naturalWidth,
+        h: img.naturalHeight,
+        url: url
+      };
+      zoom.value = '1';
+      paintCrop();
+      box.hidden = false;
+      document.documentElement.classList.add('cropping');
+    };
+    img.onerror = function () {
+      try { URL.revokeObjectURL(url); } catch (e) { }
+      onDone('');
+    };
+    img.src = url;
+    cropState = cropState || {};
+    cropState.done = onDone;
+  }
+
+  function paintCrop() {
+    var img = $('#crop-img');
+    if (!img || !cropState || !cropState.base) return;
+    var s = cropState.base * cropState.scale;
+    img.style.width = (cropState.w * s) + 'px';
+    img.style.height = (cropState.h * s) + 'px';
+    img.style.marginLeft = (-cropState.w * s / 2) + 'px';
+    img.style.marginTop = (-cropState.h * s / 2) + 'px';
+    img.style.transform = 'translate(' + cropState.x + 'px,' + cropState.y + 'px)';
+    clampCrop();
+    img.style.transform = 'translate(' + cropState.x + 'px,' + cropState.y + 'px)';
+  }
+
+  function clampCrop() {
+    if (!cropState || !cropState.base) return;
+    var s = cropState.base * cropState.scale;
+    var half = cropState.side / 2;
+    var maxX = Math.max(0, (cropState.w * s / 2) - half);
+    var maxY = Math.max(0, (cropState.h * s / 2) - half);
+    cropState.x = Math.min(maxX, Math.max(-maxX, cropState.x));
+    cropState.y = Math.min(maxY, Math.max(-maxY, cropState.y));
+  }
+
+  function closeCrop() {
+    var box = $('#crop');
+    if (box) box.hidden = true;
+    document.documentElement.classList.remove('cropping');
+    if (cropState && cropState.url) { try { URL.revokeObjectURL(cropState.url); } catch (e) { } }
+    cropState = null;
+  }
+
+  function finishCrop() {
+    if (!cropState) return;
+    var st = cropState;
+    var done = st.done;
+    try {
+      var s = st.base * st.scale;
+      var half = st.side / 2;
+      // the part of the picture under the square window, in source pixels
+      var srcX = (st.w / 2) - ((half - st.x) / s);
+      var srcY = (st.h / 2) - ((half - st.y) / s);
+      var srcSide = st.side / s;
+      var c = document.createElement('canvas');
+      c.width = 160;
+      c.height = 160;
+      var ctx = c.getContext('2d');
+      var img = $('#crop-img');
+      ctx.drawImage(img, srcX, srcY, srcSide, srcSide, 0, 0, 160, 160);
+      var out = c.toDataURL('image/jpeg', 0.82);
+      closeCrop();
+      if (done) done(out);
+    } catch (e) {
+      closeCrop();
+      if (done) done('');
+    }
+  }
+
+  function wireCrop() {
+    var box = $('#crop');
+    if (!box) return;
+    var stage = $('#crop-stage');
+    var zoom = $('#crop-zoom');
+    var dragging = null;
+    stage.addEventListener('pointerdown', function (e) {
+      if (!cropState) return;
+      dragging = { x: e.clientX, y: e.clientY, ox: cropState.x, oy: cropState.y };
+      try { stage.setPointerCapture(e.pointerId); } catch (x) { }
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!dragging || !cropState) return;
+      cropState.x = dragging.ox + (e.clientX - dragging.x);
+      cropState.y = dragging.oy + (e.clientY - dragging.y);
+      paintCrop();
+    });
+    stage.addEventListener('pointerup', function () { dragging = null; });
+    stage.addEventListener('pointercancel', function () { dragging = null; });
+    if (zoom) zoom.addEventListener('input', function () {
+      if (!cropState) return;
+      cropState.scale = Number(zoom.value) || 1;
+      paintCrop();
+    });
+    var use = $('#crop-use');
+    if (use) use.addEventListener('click', finishCrop);
+    var cancel = $('#crop-cancel');
+    if (cancel) cancel.addEventListener('click', function () {
+      closeCrop();
+      if (cropState && cropState.done) { /* nothing to hand back */ }
+    });
+  }
+
   function shrinkImage(file, size) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file);
@@ -5455,10 +5584,11 @@
       var f = this.files && this.files[0];
       if (!f) return;
       if (f.type && f.type.indexOf('image/') !== 0) { toast('اختار صورة'); return; }
-      try {
-        obPhoto = await shrinkImage(f, 160);
+      openCrop(f, function (dataUrl) {
+        if (!dataUrl) { toast('الصورة مش راضية تتقرا'); return; }
+        obPhoto = dataUrl;
         fillAvatar($('#ob-avatar'), obPhoto, obName || 'ينفع');
-      } catch (e) { toast('الصورة مش راضية تتقرا'); }
+      });
     });
     var fin = $('#ob-finish');
     if (fin) fin.addEventListener('click', obFinish);
@@ -5652,6 +5782,7 @@
     wireMessages();
     wireSettings();
     wireOnboard();
+    wireCrop();
 
     // channel
     $('#chan-back').addEventListener('click', function () { showView('feed'); });
@@ -6026,8 +6157,11 @@
       if (!f) return;
       if (f.type && f.type.indexOf('image/') !== 0) { toast('اختار صورة'); return; }
       try {
-        editPhoto = await shrinkImage(f, 160);
-        fillAvatar($('#edit-avatar'), editPhoto, ($('#edit-name').value || '').trim() || myName());
+        openCrop(f, function (dataUrl) {
+          if (!dataUrl) { toast('الصورة مش راضية تتقرا'); return; }
+          editPhoto = dataUrl;
+          fillAvatar($('#edit-avatar'), editPhoto, ($('#edit-name').value || '').trim() || myName());
+        });
       } catch (e) {
         toast('الصورة دي مش قابلة للاستخدام — جرّب صورة تانية من المعرض');
       }

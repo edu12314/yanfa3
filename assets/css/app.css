@@ -3179,3 +3179,74 @@ html.is-hidden body::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   body::before, body::after { animation: none; }
 }
+
+
+/* ==========================================================================
+   Photo crop: a square window over the picture, drag to move, slide to zoom.
+   ========================================================================== */
+
+.crop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  background: #05070a;
+  animation: yf-view-in .2s var(--ease) both;
+}
+.crop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(var(--safe-top) + 12px) 16px 10px;
+  color: #f5f1e8;
+}
+.crop__title { font-size: 13.5px; font-weight: 700; }
+.crop__cancel,
+.crop__use {
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: #f5f1e8;
+}
+.crop__use { color: var(--gold); }
+.crop__stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.crop__stage:active { cursor: grabbing; }
+.crop__img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: center center;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.crop__frame {
+  position: relative;
+  width: min(82vw, 340px);
+  height: min(82vw, 340px);
+  border-radius: 18px;
+  box-shadow: 0 0 0 2px rgba(245, 241, 232, .9), 0 0 0 9999px rgba(5, 7, 10, .72);
+  pointer-events: none;
+}
+.crop__zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px calc(var(--safe-bottom) + 20px);
+  color: rgba(245, 241, 232, .7);
+}
+.crop__zoom .icon { width: 18px; height: 18px; flex: 0 0 auto; }
+.crop__zoom input { flex: 1 1 auto; accent-color: var(--gold); }
