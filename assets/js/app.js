@@ -30,7 +30,7 @@
   var store = {
     data: {
       likes: {}, saves: {}, comments: {}, follows: {}, uploads: [],
-      muted: true, hintSeen: false, introSeen: false, installDismissed: false, installSeen: false,
+      muted: true, hintSeen: false, introSeen: false,
       channel: ''
     },
     load: function () {
@@ -1273,7 +1273,7 @@
   }
 
   function renderProfile() {
-    renderInstallCard();
+    renderApkCard();
     $('#stat-uploads').textContent = store.data.uploads.length;
     $('#stat-saves').textContent = store.count('saves');
     $('#stat-likes').textContent = store.count('likes');
@@ -1841,13 +1841,9 @@
     store.data.introSeen = true;
     store.save();
     setTimeout(function () { el.hidden = true; }, 360);
-    setTimeout(maybeOfferInstall, 1200);
   }
 
-  /* ---------------------------------------------------------------- install */
-
-  var deferredPrompt = null;
-  var installAsked = false;
+  /* -------------------------------------------------------------- download */
 
   function isStandalone() {
     if (window.navigator.standalone === true) return true;
@@ -1857,90 +1853,10 @@
     });
   }
 
-  function isIOS() {
-    var ua = navigator.userAgent || '';
-    return /iPad|iPhone|iPod/.test(ua) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  }
-
-  // the profile card: the native prompt where the browser offers one,
-  // the share-then-add-home instruction on iOS, nothing anywhere else
-  function renderInstallCard() {
-    var apkCard = $('#apk-card');
-    if (isStandalone()) {
-      if (apkCard) apkCard.hidden = true;
-    } else if (apkCard) {
-      apkCard.hidden = false;
-    }
-
-    var card = $('#install-card');
-    if (!card) return;
-    var btn = $('#install-card-btn');
-    var txt = $('#install-card-text');
-
-    if (isStandalone()) { card.hidden = true; return; }
-
-    if (deferredPrompt && !installAsked) {
-      txt.textContent = 'افتحه من الشاشة الرئيسية زي أي تطبيق، وبيفتح على طول.';
-      btn.hidden = false;
-      card.hidden = false;
-      return;
-    }
-
-    if (isIOS()) {
-      txt.innerHTML = '<svg class="icon"><use href="#i-share-ios"></use></svg>دوس على المشاركة تحت، وبعدها "أضف إلى الشاشة الرئيسية".';
-      btn.hidden = true;
-      card.hidden = false;
-      return;
-    }
-
-    card.hidden = true;
-  }
-
-  function askInstall() {
-    if (!deferredPrompt) return;
-    var p = deferredPrompt;
-    deferredPrompt = null;
-    installAsked = true;
-    try {
-      p.prompt();
-      if (p.userChoice && p.userChoice.then) p.userChoice.then(renderInstallCard).catch(function () { });
-    } catch (e) { }
-    setTimeout(renderInstallCard, 400);
-  }
-
-  function maybeOfferInstall() {
-    if (store.data.installDismissed || store.data.installSeen) return;
-    var el = $('#install');
-    if (!el || !el.hidden) return;
-
-    var ua = navigator.userAgent || '';
-    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var standalone = window.navigator.standalone === true ||
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-    if (standalone) return;
-
-    if (deferredPrompt) {
-      $('#install-text').textContent = 'تفتحه من الشاشة الرئيسية زي أي تطبيق.';
-      $('#install-btn').hidden = false;
-      el.hidden = false;
-      store.data.installSeen = true;
-      store.save();
-    } else if (isIOS) {
-      $('#install-text').innerHTML = '<svg class="icon"><use href="#i-share-ios"></use></svg>دوس على المشاركة تحت، وبعدها "أضف إلى الشاشة الرئيسية".';
-      $('#install-btn').hidden = true;
-      el.hidden = false;
-      store.data.installSeen = true;
-      store.save();
-    }
-  }
-
-  function dismissInstall() {
-    store.data.installDismissed = true;
-    store.save();
-    var el = $('#install');
-    el.classList.add('is-out');
-    setTimeout(function () { el.hidden = true; }, 260);
+  // the download card is for people who do not have the app yet
+  function renderApkCard() {
+    var card = $('#apk-card');
+    if (card) card.hidden = isStandalone();
   }
 
   /* ----------------------------------------------------------------- views */
@@ -2014,28 +1930,9 @@
       openItem(row.dataset.id);
     });
 
-    // first run + install
+    // first run
     $('#intro-start').addEventListener('click', closeIntro);
-    $('#install-btn').addEventListener('click', function () {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        deferredPrompt = null;
-      }
-      dismissInstall();
-    });
-    $('#install-close').addEventListener('click', dismissInstall);
-    window.addEventListener('beforeinstallprompt', function (e) {
-      e.preventDefault();
-      deferredPrompt = e;
-      renderInstallCard();
-      if (store.data.introSeen) maybeOfferInstall();
-    });
-    window.addEventListener('appinstalled', function () {
-      deferredPrompt = null;
-      renderInstallCard();
-      dismissInstall();
-    });
-    $('#install-card-btn').addEventListener('click', askInstall);
+
     var apkLink = $('#apk-download');
     if (apkLink) {
       // one attribute to fill in: data-apk holds the file address, href follows it
@@ -2052,10 +1949,10 @@
     if (window.matchMedia) {
       ['standalone', 'fullscreen', 'minimal-ui'].forEach(function (m) {
         var mq = window.matchMedia('(display-mode: ' + m + ')');
-        if (mq.addEventListener) mq.addEventListener('change', renderInstallCard);
+        if (mq.addEventListener) mq.addEventListener('change', renderApkCard);
       });
     }
-    renderInstallCard();
+    renderApkCard();
 
     // category tabs
     $('#cats').addEventListener('click', function (e) {

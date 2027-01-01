@@ -37,7 +37,6 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5 16 12l-7 7"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10m0 0 4.2-4.2M12 14 7.8 9.8M5 19.5h14"/></symbol>
-  <symbol id="i-share-ios" viewBox="0 0 24 24"><path d="M12 15V4M8.5 7.5 12 4l3.5 3.5"/><path d="M6 12v7a1.6 1.6 0 0 0 1.6 1.6h8.8A1.6 1.6 0 0 0 18 19v-7"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.2V6.4l9-1.9v10.6"/><circle cx="6.8" cy="17.4" r="2.3"/><circle cx="15.8" cy="15.4" r="2.3"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.2h5V7M7 7l.8 12.2h8.4L17 7"/></symbol>
 </svg>
@@ -214,15 +213,6 @@
       <a class="installcard__btn" id="apk-download" href="#" data-apk="" download="yanfa3.apk" rel="noopener">تحميل</a>
     </div>
 
-    <div class="installcard" id="install-card" hidden>
-      <span class="installcard__icon"><svg class="icon"><use href="#i-install"></use></svg></span>
-      <div class="installcard__body">
-        <b>ثبّت التطبيق</b>
-        <span id="install-card-text">افتحه من الشاشة الرئيسية زي أي تطبيق.</span>
-      </div>
-      <button class="installcard__btn" id="install-card-btn" type="button">تثبيت</button>
-    </div>
-
     <div class="segmented" id="profile-tabs" role="tablist">
       <button class="seg is-active" data-tab="saves" role="tab" type="button">المحفوظات</button>
       <button class="seg" data-tab="uploads" role="tab" type="button">المرفوعات</button>
@@ -281,18 +271,6 @@
       <p class="intro__not">مش سكرول بلا آخر. كل فيديو له فايدة، ولما تخلص هتعرف إنك خلصت.</p>
       <button class="btn btn--primary" id="intro-start" type="button">يلا نبدأ</button>
     </div>
-  </div>
-
-  <!-- ============ INSTALL ============ -->
-  <div class="install" id="install" hidden>
-    <div class="install__body">
-      <b>ثبّت ينفع على جهازك</b>
-      <span id="install-text">تفتحه من الشاشة الرئيسية زي أي تطبيق.</span>
-    </div>
-    <button class="install__btn" id="install-btn" type="button">تثبيت</button>
-    <button class="install__close" id="install-close" type="button" aria-label="إغلاق">
-      <svg class="icon"><use href="#i-close"></use></svg>
-    </button>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
