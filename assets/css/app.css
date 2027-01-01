@@ -2150,9 +2150,9 @@ h1, h2, h3, p { margin: 0; }
 }
 .rail__plus {
   position: absolute;
-  inset-inline-start: 50%;
-  bottom: -8px;
-  transform: translateX(-50%);
+  left: 50%;
+  margin-left: -10px;          /* half the badge: centred in both directions */
+  bottom: -10px;               /* half over the photo, half below it */
   width: 20px; height: 20px;
   display: grid; place-items: center;
   border-radius: 50%;
@@ -2164,7 +2164,7 @@ h1, h2, h3, p { margin: 0; }
 .rail__plus .icon { width: 12px; height: 12px; stroke-width: 3; }
 .rail__owner.is-following .rail__plus {
   opacity: 0;
-  transform: translateX(-50%) scale(.3);
+  transform: scale(.3);
 }
 
 /* ------------------------------------------------------------ share sheet */
