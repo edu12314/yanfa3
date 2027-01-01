@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/fonts.css?v=44">
-<link rel="stylesheet" href="assets/css/app.css?v=44">
+<link rel="stylesheet" href="assets/css/fonts.css?v=45">
+<link rel="stylesheet" href="assets/css/app.css?v=45">
 </head>
 <body>
 
@@ -45,6 +45,7 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.4 3.6 3.9 10.4l6.5 2.9 2.9 6.5z"/><path d="M10.4 13.3 20.4 3.6"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6.2 20.4V4.2h10.2l-1.7 4 1.7 4H6.2"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.9v4.4l2.7 1.7"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-hide" viewBox="0 0 24 24"><path d="M4 12s3-5.6 8-5.6S20 12 20 12s-3 5.6-8 5.6S4 12 4 12z"/><path d="m5.5 18.5 13-13"/></symbol>
   <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9.2" cy="8.6" r="3.1"/><path d="M3.6 19.6c.6-3 3-4.9 5.6-4.9s5 1.9 5.6 4.9"/><circle cx="17.2" cy="9.6" r="2.3"/><path d="M15.9 15c2 .3 3.6 1.8 4 4.1"/></symbol>
 </svg>
@@ -100,6 +101,79 @@
 
 
   <!-- ============ CHANNEL ============ -->
+  <section class="view view--page view--settings" id="view-settings" aria-label="الإعدادات">
+    <header class="sethead">
+      <button class="sethead__back" id="settings-back" type="button" aria-label="رجوع">
+        <svg class="icon"><use href="#i-back"></use></svg>
+      </button>
+      <h1>الإعدادات</h1>
+    </header>
+    <div class="page-body">
+      <div class="setcard">
+        <span class="avatar avatar--lg" id="settings-avatar" aria-hidden="true"></span>
+        <div class="setcard__id">
+          <b id="settings-name" dir="auto"></b>
+          <span id="settings-handle" dir="auto"></span>
+        </div>
+        <button class="btn btn--ghost setcard__btn" id="settings-edit" type="button">تعديل الحساب</button>
+      </div>
+
+      <div class="setgroup">
+        <div class="setgroup__title">الإعدادات</div>
+        <button class="setrow" id="set-lang" type="button">
+          <span class="setrow__label">اللغة</span>
+          <span class="setrow__value" id="set-lang-value">العربية</span>
+        </button>
+        <button class="setrow" id="set-sound" type="button">
+          <span class="setrow__label">الصوت</span>
+          <span class="setrow__value" id="set-sound-value">مفتوح</span>
+        </button>
+        <button class="setrow" id="set-theme" type="button">
+          <span class="setrow__label">المظهر</span>
+          <span class="setrow__value" id="set-theme-value">داكن</span>
+        </button>
+      </div>
+
+      <div class="setgroup">
+        <div class="setgroup__title">التطبيق</div>
+        <a class="setrow" id="set-download" href="https://github.com/edu12314/yanfa3/releases/download/android-v1/yanfa3.apk" download="yanfa3.apk" rel="noopener">
+          <span class="setrow__label">حمّل التطبيق</span>
+          <span class="setrow__value">أندرويد</span>
+        </a>
+      </div>
+
+      <div class="setgroup">
+        <div class="setgroup__title">صفحات</div>
+        <button class="setrow" data-page="about" type="button">
+          <span class="setrow__label">عن ينفع</span>
+          <span class="setrow__chev">‹</span>
+        </button>
+        <button class="setrow" data-page="privacy" type="button">
+          <span class="setrow__label">الخصوصية</span>
+          <span class="setrow__chev">‹</span>
+        </button>
+        <button class="setrow" data-page="terms" type="button">
+          <span class="setrow__label">شروط الاستخدام</span>
+          <span class="setrow__chev">‹</span>
+        </button>
+      </div>
+
+      <button class="btn btn--danger set-signout" id="set-signout" type="button">خروج من الحساب</button>
+    </div>
+  </section>
+
+  <section class="view view--page view--plain" id="view-page" aria-label="صفحة">
+    <header class="sethead">
+      <button class="sethead__back" id="page-back" type="button" aria-label="رجوع">
+        <svg class="icon"><use href="#i-back"></use></svg>
+      </button>
+      <h1 id="page-title"></h1>
+    </header>
+    <div class="page-body">
+      <div class="plainpage" id="page-body"></div>
+    </div>
+  </section>
+
   <section class="view view--page" id="view-channel" aria-label="القناة">
     <header class="chan">
       <button class="chan__back" id="chan-back" type="button" aria-label="رجوع">
@@ -224,6 +298,11 @@
         <button class="btn btn--primary profile__btn" id="profile-edit" type="button" hidden>تعديل الحساب</button>
         <button class="btn btn--ghost profile__btn" id="profile-share" type="button">لينك الحساب</button>
       </div>
+      <button class="profilerow" id="profile-settings" type="button">
+        <span class="profilerow__ico"><svg class="icon"><use href="#i-gear"></use></svg></span>
+        <span class="profilerow__label">الإعدادات</span>
+        <span class="profilerow__chev">‹</span>
+      </button>
     </header>
 
     <div class="installcard" id="apk-card">
@@ -540,9 +619,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="assets/js/profanity.global.js?v=44"></script>
-<script src="assets/js/profanity.js?v=44"></script>
-<script type="module" src="assets/js/firebase.js?v=44"></script>
-<script src="assets/js/app.js?v=44"></script>
+<script src="assets/js/profanity.global.js?v=45"></script>
+<script src="assets/js/profanity.js?v=45"></script>
+<script type="module" src="assets/js/firebase.js?v=45"></script>
+<script src="assets/js/app.js?v=45"></script>
 </body>
 </html>

@@ -2885,6 +2885,7 @@
       history.replaceState(null, '', wantHash);
     }
     if (name === 'profile') renderProfile();
+    if (name === 'settings') renderSettings();
     if (name === 'upload') {
       var chIn = $('#up-channel');
       if (chIn && !chIn.value.trim() && me) chIn.value = meHandle();
@@ -4413,11 +4414,121 @@
     }
   }
 
+  /* --------------------------------------------------------------- settings */
+
+  var PAGES = {
+    about: {
+      title: 'عن ينفع',
+      body: 'ينفع تطبيق فيديوهات قصيرة للcontent اللي بيفيد: دين، علم، مهارات، وحاجات تتعلمها في دقيقة.\n\nالفيديو بيطلع لكل الناس في الفيد، والتفاعل بيبقى على حسابك. تقدر تحفظ، تعمل ريبوست، تتابع اللي بتحبه، وتبعت فيديو لحد في رسالة.\n\nالتطبيق لسه في أول طريقه، وكل حاجة بتتحسن على طول.'
+    },
+    privacy: {
+      title: 'الخصوصية',
+      body: 'الاسم والصورة اللي بتكتبهم بيظهروا على حسابك وفيديوهاتك. النبذة والتفاصيل واللينك بيظهروا على صفحتك بس.\n\nالمحفوظات والإعجابات والريبوستات على جهازك، وبتتزامن مع حسابك لما تكون داخل.\n\nالرسائل بتتقرا من طرفك ومن اللي بتحادثه بس. مش بنبيع بياناتك ولا بنشاركها مع حد تالت.\n\nتقدر تخرج من الحساب في أي وقت، ولو عايز حسابك يتمسح كلمنا.'
+    },
+    terms: {
+      title: 'شروط الاستخدام',
+      body: 'اكتب وانشر اللي يرضي ربنا ويفيد الناس. ممنوع التحرش، الإساءة، المحتوى اللي يضر حد، أو أي حاجة مخالفة للقانون.\n\nاللي تنشره مسؤوليتك، ولينا الحق نشيل أي فيديو أو حساب يخالف الكلام ده.\n\nفيه فلتر بيمنع الكلام الخارج على التطبيق، ولو شفت حاجة مخالفة استخدم زر الإبلاغ.'
+    }
+  };
+
+  function applyTheme() {
+    var t = store.data.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  }
+
+  function applyLang() {
+    var en = store.data.lang === 'en';
+    document.documentElement.setAttribute('lang', en ? 'en' : 'ar');
+    document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
+  }
+
+  function renderSettings() {
+    var signedIn = !!me;
+    var name = signedIn ? (myName() || 'حسابك') : 'زائر';
+    var av = $('#settings-avatar');
+    if (av) fillAvatar(av, signedIn ? myPhoto() : '', name);
+    var nm = $('#settings-name');
+    if (nm) { nm.textContent = name; nm.setAttribute('dir', 'auto'); }
+    var hd = $('#settings-handle');
+    if (hd) { var h = signedIn ? meHandle() : ''; hd.textContent = h ? '@' + h : 'مش داخل بحساب'; }
+    var edit = $('#settings-edit');
+    if (edit) edit.hidden = !signedIn;
+    var out = $('#set-signout');
+    if (out) out.hidden = !signedIn;
+
+    var lang = $('#set-lang-value');
+    if (lang) lang.textContent = store.data.lang === 'en' ? 'English' : 'العربية';
+    var snd = $('#set-sound-value');
+    if (snd) snd.textContent = store.data.muted ? 'مكتوم' : 'مفتوح';
+    var thm = $('#set-theme-value');
+    if (thm) thm.textContent = store.data.theme === 'light' ? 'فاتح' : 'داكن';
+  }
+
+  function toggleLang() {
+    store.data.lang = store.data.lang === 'en' ? 'ar' : 'en';
+    store.save();
+    applyLang();
+    renderSettings();
+  }
+
+  function toggleTheme() {
+    store.data.theme = store.data.theme === 'light' ? 'dark' : 'light';
+    store.save();
+    applyTheme();
+    renderSettings();
+  }
+
+  function openPage(key) {
+    var page = PAGES[key];
+    if (!page) return;
+    var t = $('#page-title');
+    if (t) t.textContent = page.title;
+    var b = $('#page-body');
+    if (b) b.textContent = page.body;
+    showView('page');
+  }
+
+  function wireSettings() {
+    var back = $('#settings-back');
+    if (back) back.addEventListener('click', function () { showView('profile'); });
+    var pback = $('#page-back');
+    if (pback) pback.addEventListener('click', function () { showView('settings'); });
+    var edit = $('#settings-edit');
+    if (edit) edit.addEventListener('click', openEditSheet);
+    var lang = $('#set-lang');
+    if (lang) lang.addEventListener('click', toggleLang);
+    var sound = $('#set-sound');
+    if (sound) sound.addEventListener('click', function () {
+      store.data.muted = !store.data.muted;
+      store.save();
+      var pill = $('#btn-sound');
+      if (pill) pill.textContent = store.data.muted ? 'اضغط للصوت' : 'الصوت شغال';
+      $$('video').forEach(function (v) { v.muted = !!store.data.muted; });
+      renderSettings();
+    });
+    var theme = $('#set-theme');
+    if (theme) theme.addEventListener('click', toggleTheme);
+    var pages = $('#view-settings');
+    if (pages) pages.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-page]');
+      if (row) openPage(row.dataset.page);
+    });
+    var out = $('#set-signout');
+    if (out) out.addEventListener('click', async function () {
+      try { await fb.signOutUser(); } catch (e) { }
+      toast('خرجت من الحساب');
+      showView('feed');
+    });
+    var gear = $('#profile-settings');
+    if (gear) gear.addEventListener('click', function () { showView('settings'); });
+  }
+
   /* ---------------------------------------------------------------- wiring */
 
   function wire() {
     // messages
     wireMessages();
+    wireSettings();
 
     // channel
     $('#chan-back').addEventListener('click', function () { showView('feed'); });
@@ -4907,6 +5018,8 @@
   /* ------------------------------------------------------------------ boot */
 
   async function boot() {
+    applyTheme();
+    applyLang();
     store.load();
     setMuted(store.data.muted);
     if (store.data.hintSeen) {
