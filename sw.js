@@ -3,7 +3,7 @@
    runs the newest build; the cache is only the offline fallback. A new worker
    takes over at once and the page reloads once so the fresh code is what runs. */
 
-const CACHE = 'yanfa3-v24';
+const CACHE = 'yanfa3-v25';
 const SHELL = [
   './',
   'index.html',
@@ -11,6 +11,8 @@ const SHELL = [
   'assets/css/fonts.css',
   'assets/js/app.js',
   'assets/js/firebase.js',
+  'assets/js/profanity.js',
+  'assets/js/profanity.global.js',
   'data/feed.json',
   'manifest.webmanifest',
 ];

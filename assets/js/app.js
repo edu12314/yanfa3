@@ -2182,6 +2182,7 @@
         social = {};
         sheetComments = null;
         renderAccount();
+        messagesOnAuth(u);
         if (!!was !== !!u) {
           hydrateUploads().then(function () {
             if (currentView === 'profile') renderProfile();
@@ -2486,6 +2487,8 @@
     if (sheet && !sheet.hidden) closeSheet();
     var edit = $('#edit-sheet');
     if (edit && !edit.hidden) closeEditSheet();
+    var report = $('#report-sheet');
+    if (report && !report.hidden) closeReport();
     var bar = $('#tabbar');
     if (bar) {
       bar.hidden = false;
@@ -2518,8 +2521,9 @@
     $$('#tabbar .tab').forEach(function (t) {
       t.classList.toggle('is-active', t.dataset.view === name);
     });
-    if (location.hash !== '#' + name) {
-      history.replaceState(null, '', '#' + name);
+    var wantHash = (name === 'thread' && threadId) ? ('#thread/' + encodeURIComponent(threadId)) : ('#' + name);
+    if (location.hash !== wantHash) {
+      history.replaceState(null, '', wantHash);
     }
     if (name === 'profile') renderProfile();
     if (name === 'upload') {
@@ -2529,6 +2533,12 @@
     if (name === 'search') {
       renderSearch();
       setTimeout(function () { var i = $('#search-input'); if (i) i.focus(); }, 260);
+    }
+    if (name === 'messages') renderMessages();
+    if (name === 'thread') {
+      paintThreadHead();
+      renderThread();
+      setTimeout(function () { var i = $('#msg-input'); if (i) i.focus(); }, 300);
     }
     if (name === 'feed') {
       var feedEl = $('#feed');
@@ -2541,8 +2551,15 @@
   }
 
   function route() {
-    var h = (location.hash || '#feed').replace('#', '').split('/')[0];
-    if (['feed', 'upload', 'profile', 'search', 'channel'].indexOf(h) === -1) h = 'feed';
+    var parts = (location.hash || '#feed').replace('#', '').split('/');
+    var h = parts[0];
+    if (['feed', 'upload', 'profile', 'search', 'channel', 'messages', 'thread'].indexOf(h) === -1) h = 'feed';
+    if (h === 'thread') {
+      var cid = '';
+      try { cid = decodeURIComponent(parts[1] || ''); } catch (e) { cid = parts[1] || ''; }
+      if (cid && me) { openThread(cid); return; }
+      h = 'messages';
+    }
     showView(h);
   }
 
@@ -2575,9 +2592,744 @@
     return false;
   }
 
+  /* --------------------------------------------------------------- messages */
+
+  var usersBook = null;        // uid -> { uid, name, photo, username }
+  var usersLoaded = false;
+  var conversations = [];      // live rows from the conversations listener
+  var convReady = false;
+  var convError = '';
+  var convUnsub = null;
+  var threadId = '';
+  var threadConv = null;
+  var threadRows = null;       // messages from the server, oldest first
+  var threadPending = [];      // what this device just sent, before it lands
+  var threadUnsub = null;
+  var threadError = '';
+  var reportTarget = null;
+  var reportReason = '';
+  var usernameTried = {};
+  var myUsername = '';
+
+  // the one call site for the word filter; the list lives in profanity.global.js
+  function maskText(t) {
+    var f = window.Yanfa3Filter;
+    if (f && f.mask) { try { return f.mask(t); } catch (e) { return t || ''; } }
+    return t || '';
+  }
+
+  function filterHas(t) {
+    var f = window.Yanfa3Filter;
+    if (f && f.has) { try { return f.has(t); } catch (e) { return false; } }
+    return false;
+  }
+
+  function clockOf(d) {
+    if (!d) return '';
+    var h = d.getHours();
+    var m = d.getMinutes();
+    var h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return h12 + ':' + (m < 10 ? '0' + m : m) + ' ' + (h < 12 ? 'ص' : 'م');
+  }
+
+  function asDate(ts) {
+    if (!ts) return null;
+    if (ts.toDate) { try { return ts.toDate(); } catch (e) { return null; } }
+    if (ts instanceof Date) return ts;
+    var d = new Date(ts);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function msgTime(ts) {
+    var d = asDate(ts);
+    if (!d) return '';
+    var now = new Date();
+    var day = 86400000;
+    var d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var n0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var diff = Math.round((n0 - d0) / day);
+    if (diff === 0) return clockOf(d);
+    if (diff === 1) return 'أمس';
+    if (diff > 1 && diff < 7) {
+      return ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
+    }
+    return d.getDate() + '/' + (d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2);
+  }
+
+  function errCode(e) {
+    var code = (e && (e.code || e.message)) || 'error';
+    return String(code);
+  }
+
+  function msgFail(what, e) {
+    var code = errCode(e);
+    try { console.warn('[yanfa3] ' + what + ' failed:', code, e && e.message); } catch (x) { }
+    return code;
+  }
+
+  function msgFailLine(what, code) {
+    if (code.indexOf('permission-denied') >= 0) return 'مش مسموح دلوقتي — ' + what;
+    if (code.indexOf('unavailable') >= 0) return 'النت واقع، جرّب تاني';
+    return 'مش راضي يتم دلوقتي — ' + what;
+  }
+
+  function msgAvatarEl(photo, letter, extra) {
+    var av = document.createElement('span');
+    av.className = 'avatar' + (extra ? ' ' + extra : '');
+    if (photo) {
+      var img = document.createElement('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = photo;
+      av.classList.add('avatar--photo');
+      av.appendChild(img);
+    } else {
+      av.textContent = initial(letter || '');
+    }
+    return av;
+  }
+
+  async function loadUsers(force) {
+    if (!fb || !fb.ready) return usersBook || {};
+    if (usersLoaded && !force) return usersBook || {};
+    usersLoaded = true;
+    try {
+      var rows = await fb.listUsers(400);
+      var book = {};
+      rows.forEach(function (r) { if (r && r.uid) book[r.uid] = r; });
+      usersBook = book;
+      Object.keys(book).forEach(function (uid) {
+        var p = { name: book[uid].name || '', photo: book[uid].photo || '' };
+        if (p.name || p.photo) { profileCache[uid] = p; cacheProfile(uid, p); }
+      });
+      if (me && book[me.uid]) myUsername = book[me.uid].username || book[me.uid].usernameLower || '';
+    } catch (e) { usersBook = usersBook || {}; }
+    return usersBook || {};
+  }
+
+  function personOf(uid) {
+    if (!uid) return { name: 'مستخدم', photo: '', handle: '' };
+    if (me && uid === me.uid) {
+      return { name: myName() || meHandle() || 'مستخدم', photo: myPhoto() || '', handle: myUsername || '' };
+    }
+    var u = (usersBook && usersBook[uid]) || null;
+    var p = profileCache[uid] || null;
+    return {
+      name: (u && u.name) || (p && p.name) || 'مستخدم',
+      photo: (u && u.photo) || (p && p.photo) || '',
+      handle: (u && (u.username || u.usernameLower)) || ''
+    };
+  }
+
+  function convPeer(conv) {
+    if (!conv || !conv.participants) return '';
+    var mine = me ? me.uid : '';
+    var others = conv.participants.filter(function (p) { return p !== mine; });
+    return others[0] || '';
+  }
+
+  function convTitle(conv) {
+    if (!conv) return 'محادثة';
+    if (conv.kind === 'group') return conv.name || 'مجموعة';
+    return personOf(convPeer(conv)).name;
+  }
+
+  function convWhen(conv) {
+    return msgTime((conv && (conv.lastAt || conv.createdAt)) || null);
+  }
+
+  function byRecent(a, b) {
+    var da = asDate(a.lastAt || a.createdAt);
+    var db2 = asDate(b.lastAt || b.createdAt);
+    var ta = da ? da.getTime() : 0;
+    var tb = db2 ? db2.getTime() : 0;
+    return tb - ta;
+  }
+
+  function sectionLabel(text) {
+    var el = document.createElement('div');
+    el.className = 'section-label';
+    el.textContent = text;
+    return el;
+  }
+
+  function convRow(conv) {
+    var p = conv.kind === 'group'
+      ? { name: conv.name || 'مجموعة', photo: conv.photo || '', handle: '' }
+      : personOf(convPeer(conv));
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'crow';
+    row.dataset.cid = conv.id;
+    row.appendChild(msgAvatarEl(p.photo, p.name, 'avatar--sm'));
+
+    var body = document.createElement('div');
+    body.className = 'crow__body';
+    var top = document.createElement('div');
+    top.className = 'crow__top';
+    var name = document.createElement('b');
+    name.className = 'crow__name';
+    name.setAttribute('dir', 'auto');
+    name.textContent = p.name;
+    var time = document.createElement('span');
+    time.className = 'crow__time';
+    time.textContent = convWhen(conv);
+    top.appendChild(name);
+    top.appendChild(time);
+
+    var last = document.createElement('span');
+    last.className = 'crow__last';
+    last.setAttribute('dir', 'auto');
+    if (conv.lastText) {
+      var line = maskText(conv.lastText);
+      if (conv.lastUid && me && conv.lastUid === me.uid) line = 'أنت: ' + line;
+      last.textContent = line;
+    } else {
+      last.textContent = 'ابدأ المحادثة';
+      last.classList.add('is-empty');
+    }
+
+    body.appendChild(top);
+    body.appendChild(last);
+    row.appendChild(body);
+    return row;
+  }
+
+  function personRow(uid, p) {
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'crow prow';
+    row.dataset.uid = uid;
+    row.appendChild(msgAvatarEl(p.photo, p.name, 'avatar--sm'));
+    var body = document.createElement('div');
+    body.className = 'crow__body';
+    var top = document.createElement('div');
+    top.className = 'crow__top';
+    var name = document.createElement('b');
+    name.className = 'crow__name';
+    name.setAttribute('dir', 'auto');
+    name.textContent = p.name;
+    var hint = document.createElement('span');
+    hint.className = 'prow__hint';
+    hint.textContent = 'مراسلة';
+    top.appendChild(name);
+    top.appendChild(hint);
+    body.appendChild(top);
+    if (p.handle) {
+      var handle = document.createElement('span');
+      handle.className = 'crow__last';
+      handle.setAttribute('dir', 'auto');
+      handle.textContent = '@' + p.handle;
+      body.appendChild(handle);
+    }
+    row.appendChild(body);
+    return row;
+  }
+
+  function renderMessages() {
+    var listEl = $('#msgs-list');
+    var emptyEl = $('#msgs-empty');
+    var gate = $('#msgs-gate');
+    if (!listEl || !gate || !emptyEl) return;
+    gate.innerHTML = '';
+    listEl.innerHTML = '';
+    emptyEl.hidden = true;
+
+    if (!me) {
+      gate.hidden = false;
+      renderGate(gate);
+      return;
+    }
+    gate.hidden = true;
+    if (!usersLoaded) {
+      loadUsers().then(function () { if (currentView === 'messages') paintConversations(); });
+    }
+    paintConversations();
+  }
+
+  function paintConversations() {
+    var listEl = $('#msgs-list');
+    var emptyEl = $('#msgs-empty');
+    var input = $('#msg-search');
+    if (!listEl || !emptyEl) return;
+    var q = norm(input ? input.value : '');
+    listEl.innerHTML = '';
+    emptyEl.hidden = true;
+
+    if (q) { paintSearch(q); return; }
+
+    var rows = conversations.slice().sort(byRecent);
+    if (!rows.length) {
+      emptyEl.hidden = false;
+      var b = emptyEl.querySelector('b');
+      var s = emptyEl.querySelector('span');
+      if (convError) {
+        if (b) b.textContent = 'مش قادر أجيب المحادثات';
+        if (s) s.textContent = 'جرّب تقفل الصفحة وتفتحها تاني.';
+      } else if (!convReady) {
+        if (b) b.textContent = 'لحظة…';
+        if (s) s.textContent = 'بنجيب محادثاتك.';
+      } else {
+        if (b) b.textContent = 'مفيش محادثات لسه';
+        if (s) s.textContent = 'دوّر على حد من فوق وابعتله أول رسالة.';
+      }
+      return;
+    }
+    rows.forEach(function (c) { listEl.appendChild(convRow(c)); });
+  }
+
+  function paintSearch(q) {
+    var listEl = $('#msgs-list');
+    if (!listEl) return;
+    var convs = conversations.filter(function (c) { return norm(convTitle(c)).indexOf(q) !== -1; });
+
+    var people = [];
+    var book = usersBook || {};
+    Object.keys(book).forEach(function (uid) {
+      if (me && uid === me.uid) return;
+      var p = personOf(uid);
+      var handle = norm(p.handle);
+      var name = norm(p.name);
+      if (!name && !handle) return;
+      var hitName = name.indexOf(q) !== -1;
+      var hitHandle = handle && handle.indexOf(q) !== -1;
+      if (!hitName && !hitHandle) return;
+      var score = 0;
+      if (handle && handle === q) score = 3;
+      else if (handle && handle.indexOf(q) === 0) score = 2;
+      else if (name.indexOf(q) === 0) score = 1;
+      people.push({ uid: uid, p: p, score: score });
+    });
+    people.sort(function (a, b) { return b.score - a.score || a.p.name.localeCompare(b.p.name); });
+
+    if (!convs.length && !people.length) {
+      var none = document.createElement('div');
+      none.className = 'crow__none';
+      none.textContent = 'مفيش حد بالاسم ده. جرّب اسم تاني أو يوزر.';
+      listEl.appendChild(none);
+      return;
+    }
+    if (convs.length) {
+      listEl.appendChild(sectionLabel('محادثات'));
+      convs.forEach(function (c) { listEl.appendChild(convRow(c)); });
+    }
+    if (people.length) {
+      listEl.appendChild(sectionLabel('الناس'));
+      people.slice(0, 40).forEach(function (it) { listEl.appendChild(personRow(it.uid, it.p)); });
+    }
+  }
+
+  function renderGate(box) {
+    var card = document.createElement('div');
+    card.className = 'account__card';
+    card.innerHTML =
+      '<div class="account__body">' +
+      '<span class="account__title">الرسائل محتاجة حساب</span>' +
+      '<span class="account__note">سجّل دخولك عشان تشوف محادثاتك وتبعت رسائل.</span>' +
+      '</div>' +
+      ((fb && fb.ready) ? '<button class="account__btn" id="msg-signin" type="button">كمّل بجوجل</button>' : '');
+    box.appendChild(card);
+    var btn = card.querySelector('#msg-signin');
+    if (btn) {
+      btn.addEventListener('click', async function () {
+        btn.disabled = true;
+        var r = await fb.signIn();
+        btn.disabled = false;
+        if (r && r.redirect) toast('بنكمل تسجيل الدخول…');
+        else if (!r || !r.ok) toast('مش قادر أسجّل دخولك دلوقتي');
+      });
+    }
+  }
+
+  /* one username per account, so a person can be found by it; the account's
+     own document is the only one these rules let us write */
+  async function ensureMyUsername() {
+    if (!me || !fb || !fb.ready) return;
+    if (usernameTried[me.uid]) return;
+    usernameTried[me.uid] = true;
+    try {
+      var doc = await fb.getProfile(me.uid);
+      if (doc && (doc.username || doc.usernameLower)) {
+        myUsername = doc.username || doc.usernameLower;
+        return;
+      }
+      var h = (meHandle() || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '');
+      if (!h) return;
+      await fb.saveProfile(me.uid, { username: h, usernameLower: h });
+      myUsername = h;
+      if (usersBook && usersBook[me.uid]) {
+        usersBook[me.uid].username = h;
+        usersBook[me.uid].usernameLower = h;
+      }
+    } catch (e) { /* rules or offline: search by name still works */ }
+  }
+
+  async function startConversation(otherUid) {
+    if (!me) { promptSignIn('عشان تبعت رسالة، سجّل دخولك الأول'); return; }
+    if (!otherUid) return;
+    if (otherUid === me.uid) { toast('ده حسابك أنت'); return; }
+    if (!fb || !fb.ready) { toast('الرسائل محتاجة اتصال'); return; }
+    var cid = [me.uid, otherUid].sort().join('_');
+    var existing = conversations.filter(function (c) { return c.id === cid; })[0] || null;
+    if (!existing) {
+      try { existing = await fb.getConversation(cid); } catch (e) { existing = null; }
+    }
+    if (!existing) {
+      try {
+        await fb.createConversation(cid, { kind: 'direct', ownerUid: me.uid, participants: [me.uid, otherUid] });
+      } catch (e) {
+        var code = msgFail('create conversation', e);
+        var again = null;
+        try { again = await fb.getConversation(cid); } catch (e2) { again = null; }
+        if (!again) { toast(msgFailLine('فتح محادثة جديدة', code)); return; }
+      }
+    }
+    var search = $('#msg-search');
+    if (search) search.value = '';
+    var clear = $('#msg-search-clear');
+    if (clear) clear.hidden = true;
+    openThread(cid);
+  }
+
+  async function openThread(cid) {
+    if (!me) { showView('messages'); return; }
+    threadId = cid;
+    threadConv = conversations.filter(function (c) { return c.id === cid; })[0] || null;
+    threadRows = null;
+    threadPending = [];
+    threadError = '';
+    showView('thread');
+    paintThreadHead();
+    renderThread();
+    if (!threadConv && fb && fb.ready) {
+      try { threadConv = await fb.getConversation(cid); } catch (e) { threadConv = null; }
+      if (currentView === 'thread') paintThreadHead();
+    }
+    if (threadUnsub) { try { threadUnsub(); } catch (e) { } threadUnsub = null; }
+    if (!fb || !fb.ready) { threadError = 'offline'; renderThread(); return; }
+    threadUnsub = fb.watchMessages(cid, function (rows) {
+      threadRows = rows || [];
+      settlePending();
+      if (currentView === 'thread') renderThread();
+    }, function (err) {
+      var code = msgFail('watch messages', err);
+      threadError = code;
+      if (currentView === 'thread') renderThread();
+    });
+  }
+
+  function closeThread() {
+    if (threadUnsub) { try { threadUnsub(); } catch (e) { } threadUnsub = null; }
+    threadId = '';
+    threadConv = null;
+    threadRows = null;
+    threadPending = [];
+    threadError = '';
+  }
+
+  function paintThreadHead() {
+    var p = threadConv
+      ? (threadConv.kind === 'group'
+        ? { name: threadConv.name || 'مجموعة', photo: threadConv.photo || '', handle: '' }
+        : personOf(convPeer(threadConv)))
+      : { name: 'محادثة', photo: '', handle: '' };
+    fillAvatar($('#thread-avatar'), p.photo, p.name);
+    var nameEl = $('#thread-name');
+    if (nameEl) { nameEl.textContent = p.name; nameEl.setAttribute('dir', 'auto'); }
+    var handleEl = $('#thread-handle');
+    if (handleEl) {
+      handleEl.textContent = p.handle ? '@' + p.handle : '';
+      handleEl.hidden = !p.handle;
+    }
+  }
+
+  function settlePending() {
+    if (!threadPending.length || !threadRows) return;
+    var used = {};
+    threadPending = threadPending.filter(function (p) {
+      var hit = threadRows.filter(function (m) {
+        return !used[m.id] && m.uid === (me ? me.uid : '') && (m.text || '') === p.text;
+      })[0];
+      if (hit) { used[hit.id] = true; return false; }
+      return true;
+    });
+  }
+
+  function bubbleEl(it) {
+    var mine = !!(me && it.uid === me.uid);
+    var row = document.createElement('div');
+    row.className = 'bub ' + (mine ? 'bub--mine' : 'bub--theirs');
+
+    var text = document.createElement('span');
+    text.className = 'bub__text';
+    text.setAttribute('dir', 'auto');
+    text.textContent = maskText(it.text || '');
+
+    var meta = document.createElement('span');
+    meta.className = 'bub__meta';
+    var time = document.createElement('span');
+    time.className = 'bub__time';
+    time.textContent = it.pendingAt ? clockOf(it.pendingAt) : clockOf(asDate(it.at));
+    meta.appendChild(time);
+
+    if (mine) {
+      var state = document.createElement('span');
+      var sending = it.state === 'sending';
+      state.className = 'bub__state' + (sending ? ' is-sending' : '');
+      state.setAttribute('title', sending ? 'بتبعت' : 'اتبعتت');
+      state.innerHTML = '<svg class="icon"><use href="#' + (sending ? 'i-clock' : 'i-check') + '"></use></svg>';
+      meta.appendChild(state);
+    } else if (it.key) {
+      var flag = document.createElement('button');
+      flag.type = 'button';
+      flag.className = 'bub__flag';
+      flag.dataset.mid = it.key;
+      flag.setAttribute('aria-label', 'إبلاغ عن الرسالة');
+      flag.innerHTML = '<svg class="icon"><use href="#i-flag"></use></svg>';
+      meta.appendChild(flag);
+    }
+
+    row.appendChild(text);
+    row.appendChild(meta);
+    return row;
+  }
+
+  function renderThread() {
+    var body = $('#thread-body');
+    if (!body) return;
+    var items = (threadRows || []).map(function (m) {
+      return { key: m.id, uid: m.uid || '', text: m.text || '', at: m.at, state: 'sent' };
+    }).concat(threadPending.map(function (p) {
+      return { key: '', uid: me ? me.uid : '', text: p.text, pendingAt: p.at, state: p.state };
+    }));
+
+    body.innerHTML = '';
+    if (!items.length) {
+      var empty = document.createElement('div');
+      empty.className = 'thread__empty';
+      empty.textContent = threadError
+        ? 'مش قادر أجيب الرسائل دلوقتي. جرّب ترجع وتفتح المحادثة تاني.'
+        : 'مفيش رسائل لسه — ابدأ بأول رسالة.';
+      body.appendChild(empty);
+      return;
+    }
+    items.forEach(function (it) { body.appendChild(bubbleEl(it)); });
+    requestAnimationFrame(function () { body.scrollTop = body.scrollHeight; });
+  }
+
+  function updateDraft() {
+    var input = $('#msg-input');
+    var note = $('#msg-preview');
+    if (!input || !note) return;
+    var raw = input.value;
+    var masked = maskText(raw);
+    if (raw.trim() && masked !== raw) {
+      note.hidden = false;
+      note.textContent = 'هيوصل كده: ' + masked;
+    } else {
+      note.hidden = true;
+      note.textContent = '';
+    }
+  }
+
+  async function sendDraft() {
+    var input = $('#msg-input');
+    if (!input || !threadId) return;
+    var raw = input.value.trim().slice(0, 1000);
+    if (!raw) return;
+    if (!me) { promptSignIn('عشان تبعت رسالة، سجّل دخولك الأول'); return; }
+    if (!fb || !fb.ready) { toast('الرسائل محتاجة اتصال'); return; }
+
+    input.value = '';
+    updateDraft();
+    var pending = {
+      id: 'p' + Date.now() + Math.random().toString(16).slice(2, 6),
+      text: raw,
+      at: new Date(),
+      state: 'sending'
+    };
+    threadPending.push(pending);
+    renderThread();
+
+    try {
+      await fb.sendMessage(threadId, { uid: me.uid, text: raw, flagged: filterHas(raw) });
+      pending.state = 'sent';
+      if (currentView === 'thread') renderThread();
+      try {
+        await fb.touchConversation(threadId, raw, me.uid);
+      } catch (e) { msgFail('touch conversation', e); }
+    } catch (e) {
+      var code = msgFail('send message', e);
+      threadPending = threadPending.filter(function (p) { return p.id !== pending.id; });
+      input.value = raw;
+      updateDraft();
+      renderThread();
+      toast(msgFailLine('إرسال الرسالة', code));
+    }
+  }
+
+  function openReport(mid) {
+    var msg = (threadRows || []).filter(function (m) { return m.id === mid; })[0];
+    if (!msg || !me) return;
+    reportTarget = { id: mid, uid: msg.uid || '', text: msg.text || '', conv: threadId };
+    reportReason = '';
+    var quote = $('#report-quote');
+    if (quote) quote.textContent = maskText(msg.text || '');
+    $$('#report-reasons .chip').forEach(function (c) { c.classList.remove('is-active'); });
+    var sheet = $('#report-sheet');
+    var scrim = $('#report-scrim');
+    if (!sheet || !scrim) return;
+    scrim.hidden = false;
+    sheet.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
+  }
+
+  function closeReport() {
+    var sheet = $('#report-sheet');
+    var scrim = $('#report-scrim');
+    if (!sheet || !scrim) return;
+    sheet.classList.remove('is-on');
+    scrim.classList.remove('is-on');
+    setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 260);
+    reportTarget = null;
+    reportReason = '';
+  }
+
+  async function submitReport() {
+    if (!reportTarget || !me) return;
+    if (!reportReason) { toast('اختار سبب الإبلاغ'); return; }
+    var btn = $('#report-send');
+    if (btn) btn.disabled = true;
+    try {
+      await fb.addReport({
+        byUid: me.uid,
+        kind: 'message',
+        reason: reportReason,
+        conversationId: reportTarget.conv,
+        messageId: reportTarget.id,
+        targetUid: reportTarget.uid,
+        text: reportTarget.text,
+        flagged: filterHas(reportTarget.text)
+      });
+      closeReport();
+      toast('وصلنا إبلاغك، شكرًا');
+    } catch (e) {
+      var code = msgFail('create report', e);
+      toast(msgFailLine('تسجيل الإبلاغ', code));
+    }
+    if (btn) btn.disabled = false;
+  }
+
+  // signed in or out: the list follows the account, and stops when it goes
+  function messagesOnAuth(u) {
+    if (convUnsub) { try { convUnsub(); } catch (e) { } convUnsub = null; }
+    conversations = [];
+    convReady = false;
+    convError = '';
+    usersBook = null;
+    usersLoaded = false;
+    myUsername = '';
+    closeThread();
+    if (currentView === 'thread') showView('messages');
+
+    if (!u || !fb || !fb.ready) {
+      if (currentView === 'messages') renderMessages();
+      return;
+    }
+    loadUsers(true).then(function () {
+      if (currentView === 'messages') paintConversations();
+    });
+    ensureMyUsername();
+    convUnsub = fb.watchConversations(u.uid, function (rows) {
+      conversations = rows || [];
+      convReady = true;
+      convError = '';
+      if (currentView === 'messages') paintConversations();
+      if (currentView === 'thread' && threadId) {
+        var hit = conversations.filter(function (c) { return c.id === threadId; })[0];
+        if (hit) { threadConv = hit; paintThreadHead(); }
+      }
+    }, function (err) {
+      convError = msgFail('watch conversations', err);
+      convReady = true;
+      if (currentView === 'messages') renderMessages();
+    });
+    if (currentView === 'messages') renderMessages();
+  }
+
+  function wireMessages() {
+    var search = $('#msg-search');
+    if (search) {
+      search.addEventListener('input', function () {
+        var clear = $('#msg-search-clear');
+        if (clear) clear.hidden = !search.value;
+        paintConversations();
+      });
+    }
+    var clearBtn = $('#msg-search-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        var input = $('#msg-search');
+        if (input) { input.value = ''; input.focus(); }
+        clearBtn.hidden = true;
+        paintConversations();
+      });
+    }
+    var listEl = $('#msgs-list');
+    if (listEl) {
+      listEl.addEventListener('click', function (e) {
+        var person = e.target.closest('.prow');
+        if (person && person.dataset.uid) { startConversation(person.dataset.uid); return; }
+        var conv = e.target.closest('.crow');
+        if (conv && conv.dataset.cid) openThread(conv.dataset.cid);
+      });
+    }
+    var back = $('#thread-back');
+    if (back) back.addEventListener('click', function () { showView('messages'); });
+    var form = $('#msg-form');
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        sendDraft();
+      });
+    }
+    var input = $('#msg-input');
+    if (input) input.addEventListener('input', updateDraft);
+    var body = $('#thread-body');
+    if (body) {
+      body.addEventListener('click', function (e) {
+        var flag = e.target.closest('.bub__flag');
+        if (flag && flag.dataset.mid) openReport(flag.dataset.mid);
+      });
+    }
+    var reasons = $('#report-reasons');
+    if (reasons) {
+      reasons.addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        $$('#report-reasons .chip').forEach(function (c) { c.classList.remove('is-active'); });
+        chip.classList.add('is-active');
+        reportReason = chip.dataset.reason || '';
+      });
+    }
+    var send = $('#report-send');
+    if (send) send.addEventListener('click', submitReport);
+    var cancel = $('#report-cancel');
+    if (cancel) cancel.addEventListener('click', closeReport);
+    var scrim = $('#report-scrim');
+    if (scrim) scrim.addEventListener('click', closeReport);
+  }
+
   /* ---------------------------------------------------------------- wiring */
 
   function wire() {
+    // messages
+    wireMessages();
+
     // channel
     $('#chan-back').addEventListener('click', function () { showView('feed'); });
     $('#chan-follow').addEventListener('click', function () {

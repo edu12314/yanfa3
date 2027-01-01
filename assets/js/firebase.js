@@ -11,7 +11,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {
   getFirestore, collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, doc,
-  query, where, orderBy, limit, serverTimestamp
+  query, where, orderBy, limit, serverTimestamp, onSnapshot
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const config = {
@@ -244,6 +244,90 @@ async function receivedCounts(uid) {
   return out;
 }
 
+/* ---- messages: a conversation document, and its messages underneath ----
+   Every write here matches the published rules: a conversation is created by
+   one of its two participants with ownerUid set to them, and after that only
+   lastText / lastAt / lastUid / unread may change. Messages are create-only. */
+
+async function listUsers(max) {
+  if (!db) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'users'), limit(max || 400)));
+    return snap.docs.map((d) => Object.assign({ uid: d.id }, d.data()));
+  } catch (e) { return []; }
+}
+
+async function listConversations(uid) {
+  if (!db || !uid) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'conversations'), where('participants', 'array-contains', uid), limit(100)));
+    return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+  } catch (e) { return []; }
+}
+
+/* the list has to move on its own: the other side sees a new conversation
+   without reloading. Sorting happens in the client, so no composite index. */
+function watchConversations(uid, onRows, onError) {
+  if (!db || !uid) return function () {};
+  const q = query(collection(db, 'conversations'), where('participants', 'array-contains', uid), limit(100));
+  return onSnapshot(q,
+    (snap) => onRows(snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))),
+    (err) => { if (onError) onError(err); }
+  );
+}
+
+async function getConversation(cid) {
+  if (!db || !cid) return null;
+  try {
+    const snap = await getDoc(doc(db, 'conversations', cid));
+    return snap.exists() ? Object.assign({ id: snap.id }, snap.data()) : null;
+  } catch (e) { return null; }
+}
+
+async function createConversation(cid, data) {
+  if (!db) throw new Error('no-db');
+  await setDoc(doc(db, 'conversations', cid), Object.assign({
+    createdAt: serverTimestamp(),
+    lastAt: serverTimestamp(),
+    lastText: '',
+    lastUid: ''
+  }, data));
+  return cid;
+}
+
+/* only the four fields the rules let a participant touch */
+async function touchConversation(cid, lastText, uid) {
+  if (!db || !cid) throw new Error('no-db');
+  await setDoc(doc(db, 'conversations', cid), {
+    lastText: String(lastText || '').slice(0, 140),
+    lastUid: uid || '',
+    lastAt: serverTimestamp()
+  }, { merge: true });
+  return true;
+}
+
+function watchMessages(cid, onRows, onError) {
+  if (!db || !cid) return function () {};
+  const q = query(collection(db, 'conversations', cid, 'messages'), orderBy('at', 'asc'), limit(300));
+  return onSnapshot(q,
+    (snap) => onRows(snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))),
+    (err) => { if (onError) onError(err); }
+  );
+}
+
+async function sendMessage(cid, data) {
+  if (!db) throw new Error('no-db');
+  const r = await addDoc(collection(db, 'conversations', cid, 'messages'), Object.assign({ at: serverTimestamp() }, data));
+  return r.id;
+}
+
+/* the report lands in the admin inbox; only the admin uid may read it */
+async function addReport(data) {
+  if (!db) throw new Error('no-db');
+  const r = await addDoc(collection(db, 'reports'), Object.assign({ at: serverTimestamp() }, data));
+  return r.id;
+}
+
 if (auth) getRedirectResult(auth).catch(() => {});
 
 window.FB = {
@@ -270,7 +354,16 @@ window.FB = {
   setFollow,
   getFollowState,
   countFollowers,
-  receivedCounts
+  receivedCounts,
+  listUsers,
+  listConversations,
+  watchConversations,
+  getConversation,
+  createConversation,
+  touchConversation,
+  watchMessages,
+  sendMessage,
+  addReport
 };
 
 window.dispatchEvent(new Event('fb-ready'));

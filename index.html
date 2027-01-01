@@ -42,6 +42,9 @@
   <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10m0 0 4.2-4.2M12 14 7.8 9.8M5 19.5h14"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.2V6.4l9-1.9v10.6"/><circle cx="6.8" cy="17.4" r="2.3"/><circle cx="15.8" cy="15.4" r="2.3"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.2h5V7M7 7l.8 12.2h8.4L17 7"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.4 3.6 3.9 10.4l6.5 2.9 2.9 6.5z"/><path d="M10.4 13.3 20.4 3.6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6.2 20.4V4.2h10.2l-1.7 4 1.7 4H6.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.9v4.4l2.7 1.7"/></symbol>
 </svg>
 
 <div class="app">
@@ -247,10 +250,60 @@
     </div>
   </section>
 
+  <!-- ============ MESSAGES ============ -->
+  <section class="view view--page view--msgs" id="view-messages" aria-label="الرسائل">
+    <header class="msgs__head">
+      <h1>الرسائل</h1>
+      <div class="searchbar__field msgs__search">
+        <svg class="icon"><use href="#i-search"></use></svg>
+        <input id="msg-search" type="search" placeholder="اسم أو يوزر" autocomplete="off" enterkeyhint="search">
+        <button class="searchbar__clear" id="msg-search-clear" type="button" aria-label="مسح" hidden>
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+    </header>
+    <div class="page-body page-body--flush">
+      <div class="crows" id="msgs-list"></div>
+      <div class="empty" id="msgs-empty" hidden>
+        <svg class="icon"><use href="#i-comment"></use></svg>
+        <b>مفيش محادثات لسه</b>
+        <span>دوّر على حد من فوق وابعتله أول رسالة.</span>
+      </div>
+      <div class="msgs__gate" id="msgs-gate" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ THREAD ============ -->
+  <section class="view view--page view--thread" id="view-thread" aria-label="محادثة">
+    <header class="thread__head">
+      <button class="thread__back" id="thread-back" type="button" aria-label="رجوع">
+        <svg class="icon"><use href="#i-back"></use></svg>
+      </button>
+      <div class="avatar" id="thread-avatar" aria-hidden="true"></div>
+      <div class="thread__id">
+        <b id="thread-name" dir="auto"></b>
+        <span id="thread-handle" dir="auto" hidden></span>
+      </div>
+    </header>
+    <div class="thread__body" id="thread-body"></div>
+    <form class="composer" id="msg-form">
+      <p class="composer__note" id="msg-preview" hidden></p>
+      <div class="composer__row">
+        <input id="msg-input" type="text" maxlength="1000" placeholder="اكتب رسالة" autocomplete="off">
+        <button class="composer__send" type="submit" aria-label="إرسال">
+          <svg class="icon"><use href="#i-send"></use></svg>
+        </button>
+      </div>
+    </form>
+  </section>
+
   <!-- ============ TABBAR ============ -->
   <nav class="tabbar" id="tabbar" aria-label="التنقل">
     <button class="tab is-active" data-view="feed" type="button">
       <svg class="icon"><use href="#i-home"></use></svg><span>الرئيسية</span>
+    </button>
+    <button class="tab" data-view="messages" type="button">
+      <svg class="icon"><use href="#i-comment"></use></svg><span>الرسائل</span>
     </button>
     <button class="tab tab--raise" data-view="upload" type="button" aria-label="رفع فيديو">
       <span class="tab__fab"><svg class="icon"><use href="#i-plus"></use></svg></span>
@@ -321,6 +374,28 @@
   </section>
 
 
+  <!-- ============ REPORT SHEET ============ -->
+  <div class="scrim" id="report-scrim" hidden></div>
+  <section class="sheet sheet--short" id="report-sheet" hidden aria-label="إبلاغ عن رسالة" role="dialog" aria-modal="true">
+    <div class="sheet__grip"></div>
+    <header class="sheet__head">
+      <h2>إبلاغ عن الرسالة</h2>
+    </header>
+    <div class="report">
+      <p class="report__quote" id="report-quote" dir="auto"></p>
+      <div class="chips" id="report-reasons">
+        <button class="chip" data-reason="abuse" type="button">إساءة</button>
+        <button class="chip" data-reason="spam" type="button">سبام</button>
+        <button class="chip" data-reason="sexual" type="button">محتوى غير مناسب</button>
+        <button class="chip" data-reason="threat" type="button">تهديد</button>
+      </div>
+      <div class="editprofile__actions">
+        <button class="btn btn--primary" id="report-send" type="button">إبلاغ</button>
+        <button class="btn btn--ghost" id="report-cancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ FIRST RUN ============ -->
   <div class="intro" id="intro" hidden>
     <div class="intro__inner">
@@ -337,6 +412,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
+<script src="assets/js/profanity.global.js"></script>
+<script src="assets/js/profanity.js"></script>
 <script type="module" src="assets/js/firebase.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
