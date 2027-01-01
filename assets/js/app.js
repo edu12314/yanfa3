@@ -1838,24 +1838,14 @@
         if (profileOwner) setStat('stat-followers', n);
       }).catch(function () { });
     }
-    // all four tabs are there; saves and likes live on the owner's phone, so a
-    // visitor gets the tab and an honest line rather than invented content
+    // a visitor gets the two public tabs; saves and likes are device-local, so the
+    // tabs are simply not offered rather than shown empty
     $$('#profile-tabs .seg').forEach(function (b) {
-      b.hidden = false;
-      b.classList.toggle('is-active', b.dataset.tab === profileTab);
+      var t = b.dataset.tab;
+      b.hidden = (t === 'saves' || t === 'likes');
+      b.classList.toggle('is-active', t === profileTab);
     });
-
-    if (profileTab === 'saves' || profileTab === 'likes') {
-      var g0 = $('#profile-grid');
-      var e0 = $('#profile-empty');
-      g0.innerHTML = '';
-      g0.hidden = true;
-      e0.hidden = false;
-      $('#empty-title').textContent = 'ده على تليفون صاحب الحساب';
-      $('#empty-text').textContent = 'المحفوظات والإعجابات بتتخزن على جهاز كل واحد، مش بتظهر للناس.';
-      $('#empty-cta').textContent = 'روح للفيد';
-      return;
-    }
+    if (profileTab === 'saves' || profileTab === 'likes') profileTab = 'uploads';
 
     var items;
     if (profileTab === 'reposts') {
