@@ -173,8 +173,12 @@
 
   function fillAvatar(el, photo, letter) {
     if (!el) return;
+    var keep = String(el.className || '').split(' ').filter(function (c) {
+      return c.indexOf('avatar--') === 0 && c !== 'avatar--photo' && c !== 'avatar--guest';
+    });
+    var wasGuest = String(el.className || '').indexOf('avatar--guest') >= 0;
     el.innerHTML = '';
-    el.className = 'avatar';
+    el.className = 'avatar' + (keep.length ? ' ' + keep.join(' ') : '') + (wasGuest && !photo ? ' avatar--guest' : '');
     if (photo) {
       var img = document.createElement('img');
       img.alt = '';
@@ -1979,7 +1983,8 @@
         settled = true;
         try { URL.revokeObjectURL(url); } catch (e) { }
         var looksImage = file.type && file.type.indexOf('image/') === 0;
-        if (!looksImage || (file.size && file.size > 400 * 1024)) { reject(new Error(reason || 'not-image')); return; }
+        var smallEnough = !file.size || file.size <= 800 * 1024;
+        if (!looksImage || !smallEnough) { reject(new Error(reason || 'not-image')); return; }
         readAsDataUrl(file).then(resolve).catch(function () { reject(new Error('read')); });
       }
 
@@ -2000,8 +2005,29 @@
           fallback('draw');
         }
       };
-      img.onerror = function () { fallback('decode'); };
-      setTimeout(function () { if (!settled) fallback('slow'); }, 4000);
+      img.onerror = function () {
+        if (settled) return;
+        if (typeof createImageBitmap === 'function') {
+          createImageBitmap(file).then(function (bmp) {
+            if (settled) { try { bmp.close(); } catch (e) { } return; }
+            try {
+              var c = document.createElement('canvas');
+              c.width = size; c.height = size;
+              var side = Math.min(bmp.width, bmp.height) || size;
+              c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+              var out = c.toDataURL('image/jpeg', 0.82);
+              settled = true;
+              try { URL.revokeObjectURL(url); } catch (e) { }
+              try { bmp.close(); } catch (e) { }
+              if (out && out.length > 200) { resolve(out); return; }
+              fallback('empty');
+            } catch (e) { fallback('draw'); }
+          }).catch(function () { fallback('decode'); });
+          return;
+        }
+        fallback('decode');
+      };
+      setTimeout(function () { if (!settled) fallback('slow'); }, 6000);
       img.src = url;
     });
   }
