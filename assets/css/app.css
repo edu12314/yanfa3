@@ -225,6 +225,10 @@ h1, h2, h3, p { margin: 0; }
 
 .card__media.is-youtube .yt-slot { overflow: hidden; }
 
+/* until the player actually starts, show our own poster, not YouTube's */
+.card.is-idle .card__media.is-youtube .yt-frame { opacity: 0; }
+.card__media.is-youtube .yt-frame { transition: opacity .3s; }
+
 /* the player is 16:9 with the vertical video pillarboxed in the middle.
    size it to cover, then scale it past the edges so YouTube's title bar,
    logo and watch-on-YouTube button fall outside the visible area. */
@@ -1340,3 +1344,124 @@ h1, h2, h3, p { margin: 0; }
   background: rgba(245, 241, 232, .07);
 }
 .install__close .icon { width: 12px; height: 12px; }
+
+/* ==========================================================================
+   channel page, follow, share card — third iteration
+   ========================================================================== */
+
+.card__channel { cursor: pointer; }
+.card__channel:active { opacity: .8; }
+
+.chan {
+  position: relative;
+  padding: calc(var(--safe-top) + 14px) 16px 14px;
+}
+.chan__back {
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  color: var(--ivory);
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.chan__back .icon { width: 18px; height: 18px; }
+
+.chan__head { display: flex; align-items: center; gap: 12px; }
+.avatar--lg { width: 60px; height: 60px; font-size: 24px; flex: 0 0 auto; }
+.chan__id { flex: 1; min-width: 0; }
+.chan__id h1 {
+  font-family: 'Noto Kufi Arabic', 'Cairo', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chan__meta { font-size: 12px; color: var(--dim); }
+
+.follow {
+  flex: 0 0 auto;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1a1204;
+  background: linear-gradient(150deg, var(--gold), var(--gold-2));
+  transition: transform .16s, background .2s, color .2s;
+}
+.follow:active { transform: scale(.96); }
+.follow.is-on {
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid rgba(217, 178, 95, .55);
+}
+
+.chan__grid-note {
+  padding: 4px 4px 12px;
+  font-size: 12px;
+  color: var(--dim-2);
+}
+
+/* follow suggestions inside the empty following tab */
+.suggest { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 6px; }
+.suggest__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: rgba(245, 241, 232, .04);
+  border: 1px solid var(--line-2);
+  text-align: right;
+}
+.suggest__av {
+  width: 34px; height: 34px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1a1204;
+  background: linear-gradient(150deg, var(--gold), var(--gold-2));
+}
+.suggest__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.suggest__name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suggest__count { font-size: 11px; color: var(--dim); }
+.suggest__btn {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1a1204;
+  background: var(--gold);
+}
+.suggest__btn.is-on { background: transparent; color: var(--gold); border: 1px solid rgba(217, 178, 95, .5); }
+
+/* share sheet preview */
+.sharecard {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: rgba(4, 6, 9, .92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.sharecard img {
+  width: 62%;
+  max-width: 260px;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+}
+.sharecard__actions { display: flex; gap: 10px; width: 100%; max-width: 320px; }
+.sharecard__actions .btn { flex: 1; height: 46px; font-size: 13.5px; }

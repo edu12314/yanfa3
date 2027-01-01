@@ -26,7 +26,7 @@
 
   var store = {
     data: {
-      likes: {}, saves: {}, comments: {}, uploads: [],
+      likes: {}, saves: {}, comments: {}, follows: {}, uploads: [],
       muted: true, hintSeen: false, introSeen: false, installDismissed: false, installSeen: false,
       channel: 'Mohammed-Saad'
     },
@@ -174,10 +174,21 @@
           } catch (err) { }
           if (card.classList.contains('is-active')) {
             try { e.target.playVideo(); } catch (err) { }
+            resumePosition(card);
           }
         },
         onStateChange: function (e) {
           if (e.data === 0) { try { e.target.seekTo(0); e.target.playVideo(); } catch (err) { } }
+          // the player only owns the pixels while it is actually playing;
+          // any other state shows our own poster instead of YouTube's UI
+          var ov = card.querySelector('.card__play');
+          if (e.data === 1) {
+            card.classList.remove('is-idle');
+            if (ov) ov.classList.remove('is-on');
+          } else {
+            card.classList.add('is-idle');
+            if (ov && card.classList.contains('is-active')) ov.classList.add('is-on');
+          }
         },
         onError: function () { showYTError(card); }
       }
@@ -217,6 +228,7 @@
 
     if (item.type === 'youtube') {
       media.classList.add('is-youtube');
+      el.classList.add('is-idle');
       var slot = document.createElement('div');
       slot.className = 'yt-slot';
       var frame = document.createElement('div');
@@ -298,7 +310,8 @@
     var meta = document.createElement('div');
     meta.className = 'card__meta';
 
-    var chan = document.createElement('div');
+    var chan = document.createElement('button');
+    chan.type = 'button';
     chan.className = 'card__channel';
     var av = document.createElement('span');
     av.className = 'avatar';
@@ -329,6 +342,10 @@
     audio.innerHTML = '<svg class="icon"><use href="#i-music"></use></svg><span></span>';
     audio.querySelector('span').textContent = item.audio || ('الصوت الأصلي — ' + item.channel);
 
+    chan.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      openChannel(item.channel);
+    });
     meta.appendChild(chan);
     meta.appendChild(title);
     meta.appendChild(audio);
@@ -402,6 +419,8 @@
     });
   }
 
+  function isIdle(card) { return card.classList.contains('is-idle'); }
+
   function activate(card) {
     if (!card || card === activeCard) return;
     if (activeCard) deactivate(activeCard, true);
@@ -411,6 +430,10 @@
     if (playOv) playOv.classList.remove('is-on');
     syncSound(card);
     prefetchNext(card);
+    if (isIdle(card)) {
+      var po = card.querySelector('.card__play');
+      if (po) po.classList.add('is-on');
+    }
     var item = card._item;
 
     if (item.type === 'youtube') {
@@ -427,6 +450,7 @@
       }
     } else if (card._video) {
       card._video.muted = store.data.muted;
+      resumePosition(card);
       var p = card._video.play();
       if (p && p.catch) {
         p.catch(function () { card.querySelector('.card__play').classList.add('is-on'); });
@@ -463,9 +487,27 @@
         }
       }
     } else if (card._video) {
-      try { card._video.pause(); card._video.currentTime = 0; } catch (e) { }
+      try { card._video.pause(); } catch (e) { }
     }
+    rememberPosition(card);
     paintScrub(card, 0);
+  }
+
+  function rememberPosition(card) {
+    if (!card || !card._item) return;
+    var t = 0;
+    try {
+      if (card._video) t = card._video.currentTime;
+      else if (card._player && card._player.getCurrentTime) t = card._player.getCurrentTime();
+    } catch (e) { t = 0; }
+    card._item._pos = (t && t > 0.6) ? t : 0;
+  }
+
+  function resumePosition(card) {
+    var pos = card && card._item && card._item._pos;
+    if (!pos || pos < 0.6) return;
+    if (card._video) { try { card._video.currentTime = pos; } catch (e) { } }
+    else if (card._player) { try { card._player.seekTo(pos, true); } catch (e) { } }
   }
 
   function startProgress() {
@@ -561,9 +603,16 @@
 
   function togglePause(card) {
     var ov = card.querySelector('.card__play');
+    if (isIdle(card) && card._player) {
+      try { card._player.playVideo(); } catch (e) { }
+      return;
+    }
     if (isPlaying(card)) {
       if (card._video) { try { card._video.pause(); } catch (e) { } }
-      if (card._player) { try { card._player.pauseVideo(); } catch (e) { } }
+      if (card._player) {
+        try { card._player.pauseVideo(); } catch (e) { }
+        card.classList.add('is-idle');
+      }
       if (ov) ov.classList.add('is-on');
     } else {
       if (card._video) { card._video.play().catch(function () { }); }
@@ -613,7 +662,18 @@
 
   function itemsFor(cat) {
     var all = allItems();
-    return cat === 'all' ? all : all.filter(function (i) { return i.category === cat; });
+    if (cat === 'all') return all;
+    if (cat === 'following') return all.filter(function (i) { return store.has('follows', i.channel); });
+    return all.filter(function (i) { return i.category === cat; });
+  }
+
+  function channels() {
+    var map = {};
+    allItems().forEach(function (i) {
+      if (!map[i.channel]) map[i.channel] = { name: i.channel, items: [], avatar: i.avatar || initial(i.channel) };
+      map[i.channel].items.push(i);
+    });
+    return Object.keys(map).map(function (k) { return map[k]; });
   }
 
   function renderCats() {
@@ -676,6 +736,38 @@
     el.className = 'endcard';
     var total = list.length;
     var catName = activeCat === 'all' ? null : catLabel(activeCat);
+
+    if (!total && activeCat === 'following') {
+      el.innerHTML =
+        '<div class="endcard__inner">' +
+        '<div class="endcard__mark">' + STAR + '</div>' +
+        '<h2>مفيش قنوات متابَعَة</h2>' +
+        '<p>لمّا تتابع قناة، فيديوهاتها الجديدة تظهر هنا لوحدها. اختار من الاقتراحات:</p>' +
+        '<div class="suggest" id="suggest-box"></div>' +
+        '<div class="endcard__actions"><button class="btn btn--ghost" data-end="all" type="button">شوف كل الأقسام</button></div>' +
+        '</div>';
+      var box = el.querySelector('#suggest-box');
+      channels().slice(0, 4).forEach(function (ch) {
+        var row = document.createElement('div');
+        row.className = 'suggest__row';
+        row.innerHTML = '<span class="suggest__av"></span>' +
+          '<span class="suggest__body"><span class="suggest__name" dir="auto"></span><span class="suggest__count"></span></span>' +
+          '<button class="suggest__btn" type="button">متابعة</button>';
+        row.querySelector('.suggest__av').textContent = ch.avatar;
+        row.querySelector('.suggest__name').textContent = ch.name;
+        row.querySelector('.suggest__count').textContent = ch.items.length + ' فيديو';
+        var btn = row.querySelector('.suggest__btn');
+        if (store.has('follows', ch.name)) { btn.classList.add('is-on'); btn.textContent = 'متابَع'; }
+        btn.addEventListener('click', function () {
+          toggleFollow(ch.name);
+          var on = store.has('follows', ch.name);
+          btn.classList.toggle('is-on', on);
+          btn.textContent = on ? 'متابَع' : 'متابعة';
+        });
+        box.appendChild(row);
+      });
+      return el;
+    }
 
     if (!total) {
       el.innerHTML =
@@ -785,21 +877,31 @@
 
   /* ----------------------------------------------------------------- share */
 
-  function shareItem(item) {
-    var url = item.type === 'youtube'
+  async function shareItem(item) {
+    var link = item.type === 'youtube'
       ? (item.url || 'https://www.youtube.com/watch?v=' + item.youtubeId)
       : location.href.split('#')[0] + '#feed';
-    var data = { title: item.title, text: item.title + ' — ينفع', url: url };
-    if (navigator.share) {
-      navigator.share(data).catch(function () { });
+
+    var blob = null;
+    try { blob = await buildShareCard(item); } catch (e) { blob = null; }
+
+    if (blob && navigator.canShare && navigator.share) {
+      var file = new File([blob], 'yanfa3-' + item.id + '.jpg', { type: 'image/jpeg' });
+      try {
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: item.title, text: item.title + ' — ينفع' });
+          return;
+        }
+        await navigator.share({ title: item.title, text: item.title + ' — ينفع', url: link });
+        return;
+      } catch (e) { /* user cancelled or unsupported */ }
+    }
+
+    if (blob) {
+      showSharePreview(URL.createObjectURL(blob), item, link);
       return;
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () { toast('اللينك اتنسخ'); },
-        function () { toast(url); });
-    } else {
-      toast(url);
-    }
+    copyLink(link);
   }
 
   /* ---------------------------------------------------------------- upload */
@@ -1038,6 +1140,231 @@
     renderFeed(id);
   }
 
+  /* ---------------------------------------------------------------- channel */
+
+  var channelName = null;
+
+  function toggleFollow(name) {
+    var on = store.toggle('follows', name);
+    if (on) toast('بقيت متابع ' + name);
+    else toast('شيلت المتابعة');
+    syncFollowButtons(name);
+    if (activeCat === 'following') renderFeed();
+    return on;
+  }
+
+  function syncFollowButtons(name) {
+    var on = store.has('follows', name);
+    var btn = $('#chan-follow');
+    if (btn && channelName === name) {
+      btn.classList.toggle('is-on', on);
+      btn.textContent = on ? 'متابَع' : 'متابعة';
+    }
+  }
+
+  function openChannel(name) {
+    channelName = name;
+    renderChannel();
+    showView('channel');
+  }
+
+  function renderChannel() {
+    var ch = channels().filter(function (c) { return c.name === channelName; })[0];
+    var grid = $('#chan-grid');
+    grid.innerHTML = '';
+    if (!ch) return;
+
+    $('#chan-avatar').textContent = ch.avatar;
+    $('#chan-name').textContent = ch.name;
+    $('#chan-meta').textContent = ch.items.length + ' فيديو' + (store.has('follows', ch.name) ? ' · متابَع' : '');
+    var btn = $('#chan-follow');
+    btn.classList.toggle('is-on', store.has('follows', ch.name));
+    btn.textContent = store.has('follows', ch.name) ? 'متابَع' : 'متابعة';
+
+    ch.items.forEach(function (item) {
+      var tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'tile';
+      tile.dataset.id = item.id;
+      tile.innerHTML = '<img alt="" loading="lazy">' +
+        '<span class="tile__badge"></span>' +
+        '<span class="tile__play"><svg class="icon"><use href="#i-play"></use></svg></span>' +
+        '<span class="tile__shade"></span>';
+      tile.querySelector('img').src = item.poster || 'assets/icon.svg';
+      tile.querySelector('.tile__badge').textContent = catLabel(item.category);
+      tile.querySelector('.tile__shade').textContent = item.title;
+      grid.appendChild(tile);
+    });
+  }
+
+  /* ------------------------------------------------------------ share card */
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () { resolve(img); };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  function drawCover(ctx, img, w, h) {
+    var r = Math.max(w / img.width, h / img.height);
+    var dw = img.width * r;
+    var dh = img.height * r;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+
+  function drawStar(ctx, cx, cy, r, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(2, r * 0.10);
+    ctx.lineJoin = 'round';
+    for (var k = 0; k < 2; k++) {
+      ctx.beginPath();
+      for (var i = 0; i < 4; i++) {
+        var a = Math.PI / 2 * i + (k ? Math.PI / 4 : 0);
+        var x = cx + r * Math.cos(a);
+        var y = cy + r * Math.sin(a);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.16, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function wrapLines(ctx, text, maxWidth, maxLines) {
+    var words = String(text).split(' ');
+    var lines = [];
+    var cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var trial = cur ? cur + ' ' + words[i] : words[i];
+      if (ctx.measureText(trial).width <= maxWidth || !cur) cur = trial;
+      else { lines.push(cur); cur = words[i]; }
+      if (lines.length === maxLines) break;
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines;
+  }
+
+  async function buildShareCard(item) {
+    var W = 1080, H = 1920;
+    var c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#0a0d11';
+    ctx.fillRect(0, 0, W, H);
+
+    if (item.poster) {
+      try {
+        var img = await loadImage(item.poster);
+        drawCover(ctx, img, W, H);
+      } catch (e) { /* keep the ink background */ }
+    }
+
+    // legibility: a light top wash for the mark, a deeper bottom for the text
+    var top = ctx.createLinearGradient(0, 0, 0, 320);
+    top.addColorStop(0, 'rgba(10,13,17,0.72)');
+    top.addColorStop(1, 'rgba(10,13,17,0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, W, 320);
+
+    var g = ctx.createLinearGradient(0, H * 0.46, 0, H);
+    g.addColorStop(0, 'rgba(10,13,17,0)');
+    g.addColorStop(0.30, 'rgba(10,13,17,0.55)');
+    g.addColorStop(0.58, 'rgba(10,13,17,0.88)');
+    g.addColorStop(1, 'rgba(10,13,17,0.98)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, H * 0.46, W, H * 0.54);
+
+    try {
+      await document.fonts.load('800 48px "Noto Kufi Arabic"');
+      await document.fonts.load('700 68px Cairo');
+      await document.fonts.load('600 36px Cairo');
+    } catch (e) { }
+
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    drawStar(ctx, W - 96, 104, 36, '#d9b25f');
+    ctx.fillStyle = '#f5f1e8';
+    ctx.font = '800 48px "Noto Kufi Arabic"';
+    ctx.fillText('ينفع', W - 156, 108);
+
+    var pad = 84;
+    var maxW = W - pad * 2;
+
+    // category, then the title, then the channel, stacked from the bottom
+    var catY = H - 250;
+    var titleFont = 68;
+    ctx.font = '700 ' + titleFont + 'px Cairo';
+    var lines = wrapLines(ctx, item.title, maxW, 3);
+    var lh = Math.round(titleFont * 1.42);
+    var blockH = lines.length * lh;
+    var titleTop = catY - 46 - blockH;
+
+    ctx.font = '600 36px Cairo';
+    ctx.fillStyle = '#d9b25f';
+    ctx.fillText('#' + catLabel(item.category), W - pad, catY);
+
+    ctx.font = '700 ' + titleFont + 'px Cairo';
+    ctx.fillStyle = '#f5f1e8';
+    lines.forEach(function (line, i) {
+      ctx.fillText(line, W - pad, titleTop + lh * i + lh / 2);
+    });
+
+    ctx.font = '600 34px Cairo';
+    ctx.fillStyle = 'rgba(245,241,232,0.66)';
+    ctx.direction = 'ltr';
+    ctx.fillText('@' + item.channel, W - pad, catY + 58);
+    ctx.direction = 'rtl';
+
+    ctx.font = '600 30px Cairo';
+    ctx.fillStyle = 'rgba(245,241,232,0.40)';
+    ctx.fillText('محتوى ينفعك', W - pad, H - 86);
+
+    drawStar(ctx, pad + 22, H - 86, 20, 'rgba(217,178,95,0.55)');
+
+    return new Promise(function (resolve) {
+      c.toBlob(function (blob) { resolve(blob); }, 'image/jpeg', 0.92);
+    });
+  }
+
+  function showSharePreview(url, item, link) {
+    var wrap = document.createElement('div');
+    wrap.className = 'sharecard';
+    wrap.innerHTML = '<img alt="بطاقة المشاركة">' +
+      '<div class="sharecard__actions">' +
+      '<a class="btn btn--primary" download="yanfa3-' + item.id + '.jpg">احفظ الصورة</a>' +
+      '<button class="btn btn--ghost" type="button">انسخ اللينك</button>' +
+      '</div>';
+    wrap.querySelector('img').src = url;
+    wrap.querySelector('a').href = url;
+    wrap.querySelector('button').addEventListener('click', function () {
+      copyLink(link);
+      wrap.remove();
+    });
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) wrap.remove(); });
+    $('.app').appendChild(wrap);
+  }
+
+  function copyLink(link) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(function () { toast('اللينك اتنسخ'); },
+        function () { toast(link); });
+    } else {
+      toast(link);
+    }
+  }
+
   /* ----------------------------------------------------------------- search */
 
   function norm(t) {
@@ -1211,13 +1538,25 @@
 
   function route() {
     var h = (location.hash || '#feed').replace('#', '').split('/')[0];
-    if (['feed', 'upload', 'profile', 'search'].indexOf(h) === -1) h = 'feed';
+    if (['feed', 'upload', 'profile', 'search', 'channel'].indexOf(h) === -1) h = 'feed';
     showView(h);
   }
 
   /* ---------------------------------------------------------------- wiring */
 
   function wire() {
+    // channel
+    $('#chan-back').addEventListener('click', function () { showView('feed'); });
+    $('#chan-follow').addEventListener('click', function () {
+      if (!channelName) return;
+      toggleFollow(channelName);
+      $('#chan-meta').textContent = (channels().filter(function (c) { return c.name === channelName; })[0] || { items: [] }).items.length + ' فيديو' + (store.has('follows', channelName) ? ' · متابَع' : '');
+    });
+    $('#chan-grid').addEventListener('click', function (e) {
+      var tile = e.target.closest('.tile');
+      if (tile) openItem(tile.dataset.id);
+    });
+
     // search
     $('#btn-search').addEventListener('click', function () { showView('search'); });
     $('#search-back').addEventListener('click', function () { showView('feed'); });
@@ -1405,7 +1744,7 @@
   function buildUploadChips() {
     var box = $('#up-cats');
     box.innerHTML = '';
-    FEED.categories.filter(function (c) { return c.id !== 'all'; }).forEach(function (c, i) {
+    FEED.categories.filter(function (c) { return c.id !== 'all' && c.id !== 'following'; }).forEach(function (c, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip' + (i === 0 ? ' is-active' : '');
@@ -1432,6 +1771,9 @@
       FEED = { categories: [{ id: 'all', label: 'الكل' }], items: [] };
     }
 
+    if (!FEED.categories.some(function (c) { return c.id === 'following'; })) {
+      FEED.categories.splice(1, 0, { id: 'following', label: 'متابَعين' });
+    }
     FEED.categories.forEach(function (c) { CATS[c.id] = c; });
 
     await DB.open();
