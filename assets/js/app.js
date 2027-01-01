@@ -1905,7 +1905,9 @@
       if (!el) return;
       if (!n) { el.hidden = true; return; }
       el.hidden = false;
-      el.textContent = fmt(n);
+      // write into the number's own span: setting text on the pill would wipe the eye
+      var num = el.querySelector('span');
+      if (num) num.textContent = fmt(n); else el.textContent = fmt(n);
     }).catch(function () { });
   }
 
