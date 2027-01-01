@@ -2691,3 +2691,6 @@ html[data-theme="light"] body { background: var(--ink); color: var(--ivory); }
   #tabbar .tab span { font-size: 9.5px; }
   #tabbar .tab .icon { width: 21px; height: 21px; }
 }
+
+/* the account state card lives in settings now, never on a profile page */
+#view-profile .account { display: none !important; }
