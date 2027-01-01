@@ -2683,3 +2683,11 @@ html[data-theme="light"] {
   --line-2: rgba(20, 24, 28, .08);
 }
 html[data-theme="light"] body { background: var(--ink); color: var(--ivory); }
+
+/* five slots in the bottom bar, the plus still in the middle */
+#tabbar .tab { flex: 1 1 0; min-width: 0; }
+#tabbar .tab span { font-size: 10.5px; }
+@media (max-width: 380px) {
+  #tabbar .tab span { font-size: 9.5px; }
+  #tabbar .tab .icon { width: 21px; height: 21px; }
+}

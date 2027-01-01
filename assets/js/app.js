@@ -4530,8 +4530,6 @@
       toast('خرجت من الحساب');
       showView('feed');
     });
-    var gear = $('#profile-settings');
-    if (gear) gear.addEventListener('click', function () { showView('settings'); });
   }
 
   /* ---------------------------------------------------------------- wiring */

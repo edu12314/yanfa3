@@ -399,7 +399,6 @@
     if (node.nodeType !== 1) return;
     if (SKIP[node.tagName]) return;
     if (node.hasAttribute && node.hasAttribute('data-no-i18n')) return;
-    if (node.getAttribute && node.getAttribute('data-i18n-done') === '1') return;
     if (node.hasAttribute) {
       ['placeholder', 'aria-label', 'title', 'alt'].forEach(function (attr) {
         var v = node.getAttribute(attr);
@@ -414,7 +413,6 @@
       }
     }
     for (var c = node.firstChild; c; c = c.nextSibling) walkNode(c);
-    if (node.setAttribute) node.setAttribute('data-i18n-done', '1');
   }
 
   var pending = false;
