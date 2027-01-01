@@ -1438,9 +1438,20 @@
     return base + '.' + ext;
   }
 
+  // the worker streams the mp4 with CORS for this origin, which the GitHub release
+  // download does not; the phone can only be handed a file it can actually read
+  var FILE_BASE = 'https://yanfa3-upload.elembe9945.workers.dev/f/';
+
+  function shareFileUrl(item) {
+    if (!item || item.type === 'youtube') return '';
+    var id = vkey(item);
+    return id ? FILE_BASE + encodeURIComponent(id) : '';
+  }
+
   async function fetchVideoFile(item) {
-    if (!item.src) throw new Error('no-src');
-    var res = await fetch(item.src, { mode: 'cors', credentials: 'omit' });
+    var url = shareFileUrl(item);
+    if (!url) throw new Error('no-src');
+    var res = await fetch(url, { mode: 'cors', credentials: 'omit' });
     if (!res.ok) throw new Error('http-' + res.status);
     var declared = Number(res.headers.get('content-length') || 0);
     if (declared && declared > SHARE_FILE_MAX) throw new Error('too-big');
