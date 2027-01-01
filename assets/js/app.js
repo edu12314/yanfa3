@@ -848,7 +848,8 @@
         st.liked = !on;
         st.likes = Math.max(0, (st.likes || 0) + (on ? -1 : 1));
         syncRail(card);
-        toast('الإعجاب مش راضي يتسجّل دلوقتي');
+        try { console.warn('[yanfa3] like write failed', e && (e.code || e.message)); } catch (x) { }
+        toast('الإعجاب مش راضي يتسجّل — ' + ((e && (e.code || e.message)) || 'جرب تاني'));
         return;
       }
     }
@@ -879,7 +880,8 @@
         st.reposted = !on;
         st.reposts = Math.max(0, (st.reposts || 0) + (on ? -1 : 1));
         syncRail(card);
-        toast('الريبوست مش راضي يتسجّل دلوقتي');
+        try { console.warn('[yanfa3] repost write failed', e && (e.code || e.message)); } catch (x) { }
+        toast('الريبوست مش راضي يتسجّل — ' + ((e && (e.code || e.message)) || 'جرب تاني'));
         return;
       }
     }
@@ -1744,7 +1746,8 @@
       catch (e) {
         store.toggle('follows', name);
         syncFollowButtons(name);
-        toast('المتابعة مش راضية تتسجّل دلوقتي');
+        try { console.warn('[yanfa3] follow write failed', e && (e.code || e.message)); } catch (x) { }
+        toast('المتابعة مش راضية تتسجّل — ' + ((e && (e.code || e.message)) || 'جرب تاني'));
         return false;
       }
     }
@@ -2559,7 +2562,9 @@
           await fb.addComment(vkey(item), { uid: me.uid, name: mine.name, photo: mine.photo, text: text });
         } catch (err) {
           input.value = text;
-          toast('التعليق مش راضي ينزل دلوقتي');
+          var code = (err && (err.code || err.message)) || '';
+          try { console.warn('[yanfa3] comment write failed', code, err); } catch (e) { }
+          toast(code ? ('التعليق مش راضي ينزل — ' + code) : 'التعليق مش راضي ينزل دلوقتي');
           return;
         }
       } else {
