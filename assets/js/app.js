@@ -244,10 +244,27 @@
       v.playsInline = true;
       v.muted = true;
       v.loop = true;
-      v.preload = 'metadata';
+      v.preload = 'none';
+      v.dataset.src = item.src;
       if (item.poster) v.poster = item.poster;
-      v.src = item.src;
+
+      v.addEventListener('loadedmetadata', function () {
+        if (v.videoWidth && v.videoHeight) {
+          media.classList.toggle('is-wide', v.videoWidth > v.videoHeight);
+        }
+        var pos = item._pos;
+        if (pos && pos > 0.6 && el.classList.contains('is-active')) {
+          try { v.currentTime = pos; } catch (e) { }
+        }
+      });
+      v.addEventListener('canplay', function () {
+        v.classList.add('is-ready');
+        if (el.classList.contains('is-active') && v.paused) {
+          v.play().catch(function () { });
+        }
+      });
       v.addEventListener('error', function () {
+        if (retryVideo(el, v)) return;
         var box = el.querySelector('.card__error');
         if (box) box.classList.add('is-on');
       });
@@ -449,6 +466,7 @@
         }, 300);
       }
     } else if (card._video) {
+      claimVideo(card);
       card._video.muted = store.data.muted;
       resumePosition(card);
       var p = card._video.play();
@@ -457,6 +475,46 @@
       }
     }
     startProgress();
+  }
+
+  var activeVideoCard = null;
+
+  function claimVideo(card) {
+    var v = card._video;
+    if (!v) return;
+    if (activeVideoCard && activeVideoCard !== card && activeVideoCard._video) {
+      var prev = activeVideoCard._video;
+      try { prev.pause(); } catch (e) { }
+      prev.preload = 'none';
+    }
+    activeVideoCard = card;
+    if (!v.src) v.src = v.dataset.src;
+    v.preload = 'auto';
+    if (v.readyState < 2) {
+      try { v.load(); } catch (e) { }
+    }
+  }
+
+  function bustUrl(src) {
+    var u = src.split('#')[0];
+    return u + (u.indexOf('?') === -1 ? '?' : '&') + 'r=' + Date.now();
+  }
+
+  function retryVideo(card, v) {
+    if (card._retried || !card._item || !card._item.src) return false;
+    card._retried = true;
+    var at = 0;
+    try { at = v.currentTime || 0; } catch (e) { at = 0; }
+    var wasActive = card.classList.contains('is-active');
+    v.src = bustUrl(card._item.src);
+    try { v.load(); } catch (e) { }
+    if (wasActive) {
+      v.addEventListener('loadedmetadata', function () {
+        try { if (at > 0.4) v.currentTime = at; } catch (e) { }
+        v.play().catch(function () { });
+      }, { once: true });
+    }
+    return true;
   }
 
   function prefetchNext(card) {
@@ -468,6 +526,14 @@
     var img = new Image();
     img.decoding = 'async';
     img.src = next.poster;
+
+    // let the next card read its header (duration, aspect) without playing
+    var nextCard = $('#feed').querySelector('[data-id="' + next.id + '"]');
+    var nv = nextCard && nextCard._video;
+    if (nv && nv.preload === 'none' && nv.readyState === 0) {
+      nv.preload = 'metadata';
+      if (!nv.src) nv.src = nv.dataset.src;
+    }
   }
 
   function deactivate(card, immediate) {
@@ -526,7 +592,24 @@
         p = card._video.currentTime / card._video.duration;
       }
       paintScrub(card, Math.max(0, Math.min(1, p)));
+      watchStall(card);
     }, 180);
+  }
+
+  function watchStall(card) {
+    var v = card._video;
+    if (!v || card._player) return;
+    var t = v.currentTime || 0;
+    if (v.paused || t !== card._lastT) {
+      card._lastT = t;
+      card._stuckSince = 0;
+      return;
+    }
+    if (!card._stuckSince) { card._stuckSince = Date.now(); return; }
+    if (Date.now() - card._stuckSince > 4000 && v.readyState < 3) {
+      card._stuckSince = 0;
+      retryVideo(card, v);
+    }
   }
 
   function stopProgress() {
