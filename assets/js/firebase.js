@@ -76,15 +76,18 @@ async function listVideos(max) {
   if (!db) return [];
   const col = collection(db, 'videos');
   try {
-    const snap = await getDocs(query(col, orderBy('createdAt', 'desc'), limit(max || 60)));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    // only public videos belong in the feed; private ones are visible to their
+    // author through listMyVideos / getVideo, never to everyone else
+    const snap = await getDocs(query(col, where('privacy', '==', 'public'), limit(max || 60)));
+    const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    rows.sort((a, b) => {
+      const at = a.createdAt && typeof a.createdAt.seconds === 'number' ? a.createdAt.seconds : 0;
+      const bt = b.createdAt && typeof b.createdAt.seconds === 'number' ? b.createdAt.seconds : 0;
+      return bt - at;
+    });
+    return rows;
   } catch (e) {
-    try {
-      const snap = await getDocs(query(col, limit(max || 60)));
-      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    } catch (e2) {
-      return [];
-    }
+    return [];
   }
 }
 
