@@ -2660,6 +2660,35 @@
     showView('profile');
   }
 
+  /* ------------------------------------------------------------------ push token from the app */
+
+  // the Android shell opens this page with ?fcm_token=<token> once it has one, which may
+  // only happen from the second launch. the token belongs to whoever is signed in here, so
+  // it is claimed after auth resolves, then wiped from the address bar so it never rides
+  // along into a shared link
+  var urlPushToken = '';
+  try {
+    urlPushToken = new URLSearchParams(location.search || '').get('fcm_token') || '';
+  } catch (e) { urlPushToken = ''; }
+
+  function dropUrlPushToken() {
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete('fcm_token');
+      history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || ''));
+    } catch (e) { /* no history API: the parameter stays, nothing else breaks */ }
+  }
+
+  async function claimUrlPushToken() {
+    if (!urlPushToken) return;
+    var token = urlPushToken;
+    urlPushToken = '';
+    try {
+      if (fb && fb.ready && fb.registerPushToken) await fb.registerPushToken(token, 'android');
+    } catch (e) { /* the app hands it over again on the next launch */ }
+    dropUrlPushToken();
+  }
+
   async function openProfileOf(uid) {
     if (!uid) return;
     if (me && uid === me.uid) { openOwnProfile(); return; }
@@ -3191,6 +3220,7 @@
           resetAccountMemory();
         }
         if (u) { loadMyProfile(); loadBlocks(); } else { myProfile = null; store.data.blocked = {}; store.save(); }
+        if (u && !u.isAnonymous) claimUrlPushToken();
         // a different account sees different likes, comments and reposts
         social = {};
         sheetComments = null;
