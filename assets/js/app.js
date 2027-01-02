@@ -5263,8 +5263,11 @@
     threadPending.push(pending);
     renderThread();
     try {
-      // the upload path only takes video/*: the voice file goes up as webm, which plays in an audio tag
-      var file = new File([blob], 'voice-' + Date.now() + '.webm', { type: 'video/webm' });
+      // the upload path only takes video/*, so the voice file goes up under a video type it
+      // already is: webm/opus on Android, mp4 on Safari. Both play in an audio tag.
+      var vtype = (blob.type || '').indexOf('mp4') > -1 ? 'video/mp4' : 'video/webm';
+      var ext = vtype === 'video/mp4' ? 'm4a' : 'webm';
+      var file = new File([blob], 'voice-' + Date.now() + '.' + ext, { type: vtype });
       var up = await upUpload(file, { title: 'رسالة صوتية', category: 'religion' });
       if (!up || !up.url) throw new Error('no-url');
       await fb.sendMessage(cid, { uid: me.uid, kind: 'audio', text: '', audioUrl: up.url, audioDur: dur });
