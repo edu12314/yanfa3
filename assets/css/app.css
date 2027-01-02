@@ -3696,6 +3696,10 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
   font-weight: 800;
   letter-spacing: 1px;
 }
+.adhan .btn {
+  padding: 13px 28px;
+  min-width: 180px;
+}
 .adhan__time {
   font-size: 15px;
   color: rgba(245, 241, 232, .72);
