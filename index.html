@@ -42,6 +42,8 @@
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4L19 9a2.1 2.1 0 0 0-3-3L5.5 16.5z"/><path d="M14.2 7.2 16.8 9.8"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10m0 0 4.2-4.2M12 14 7.8 9.8M5 19.5h14"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.2V6.4l9-1.9v10.6"/><circle cx="6.8" cy="17.4" r="2.3"/><circle cx="15.8" cy="15.4" r="2.3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0M12 17.8V21"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.2h5V7M7 7l.8 12.2h8.4L17 7"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.4 3.6 3.9 10.4l6.5 2.9 2.9 6.5z"/><path d="M10.4 13.3 20.4 3.6"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6.2 20.4V4.2h10.2l-1.7 4 1.7 4H6.2"/></symbol>
@@ -435,7 +437,17 @@
     <div class="thread__body" id="thread-body"></div>
     <form class="composer" id="msg-form">
       <p class="composer__note" id="msg-preview" hidden></p>
+      <div class="rec" id="rec-bar" hidden>
+        <span class="rec__dot" aria-hidden="true"></span>
+        <span class="rec__time" id="rec-time">0:00</span>
+        <span class="rec__hint" id="rec-hint">بتسجل… سيب المايك لما تخلص</span>
+        <button class="rec__cancel" id="rec-cancel" type="button">إلغاء</button>
+        <button class="rec__send" id="rec-send" type="button">إرسال</button>
+      </div>
       <div class="composer__row">
+        <button class="composer__mic" id="mic-btn" type="button" aria-label="تسجيل صوتي">
+          <svg class="icon"><use href="#i-mic"></use></svg>
+        </button>
         <input id="msg-input" type="text" maxlength="1000" placeholder="اكتب رسالة" autocomplete="off">
         <button class="composer__send" type="submit" aria-label="إرسال">
           <svg class="icon"><use href="#i-send"></use></svg>
@@ -943,6 +955,6 @@
 <script src="assets/js/profanity.js?v=137"></script>
 <script type="module" src="assets/js/firebase.js?v=137"></script>
 <script src="assets/js/i18n.js?v=137"></script>
-<script src="assets/js/app.js?v=148"></script>
+<script src="assets/js/app.js?v=149"></script>
 </body>
 </html>

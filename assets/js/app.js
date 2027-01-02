@@ -4974,6 +4974,54 @@
       meta.appendChild(flag);
     }
 
+    if (it.audioUrl) {
+      var voice = document.createElement('div');
+      voice.className = 'bub__voice';
+      var vplay = document.createElement('button');
+      vplay.type = 'button';
+      vplay.className = 'bub__vplay';
+      vplay.setAttribute('aria-label', 'تشغيل الرسالة الصوتية');
+      vplay.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>';
+      var vbar = document.createElement('div');
+      vbar.className = 'bub__vbar';
+      var vfill = document.createElement('div');
+      vfill.className = 'bub__vfill';
+      vbar.appendChild(vfill);
+      var vtime = document.createElement('span');
+      vtime.className = 'bub__vtime';
+      vtime.textContent = durLabel(it.audioDur);
+      var audio = null;
+      vplay.addEventListener('click', function () {
+        if (!audio) {
+          audio = new Audio(it.audioUrl);
+          audio.preload = 'auto';
+          audio.addEventListener('timeupdate', function () {
+            var total = audio.duration || it.audioDur || 0;
+            if (total) vfill.style.width = Math.min(100, (audio.currentTime / total) * 100) + '%';
+            vtime.textContent = durLabel(audio.currentTime || 0);
+          });
+          audio.addEventListener('ended', function () {
+            vplay.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>';
+            vfill.style.width = '0%';
+            vtime.textContent = durLabel(it.audioDur);
+          });
+          audio.addEventListener('error', function () { toast('مش قادر أشغّل الرسالة دي'); });
+        }
+        if (audio.paused) {
+          audio.play().then(function () {
+            vplay.innerHTML = '<svg class="icon"><use href="#i-pause"></use></svg>';
+          }).catch(function () { toast('مش قادر أشغّل الرسالة دي'); });
+        } else {
+          audio.pause();
+          vplay.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>';
+        }
+      });
+      voice.appendChild(vplay);
+      voice.appendChild(vbar);
+      voice.appendChild(vtime);
+      row.appendChild(voice);
+    }
+
     if (it.videoId) {
       var sent = itemById(it.videoId);
       var wrap = document.createElement('div');
@@ -5035,9 +5083,9 @@
     var body = $('#thread-body');
     if (!body) return;
     var items = (threadRows || []).map(function (m) {
-      return { key: m.id, uid: m.uid || '', text: m.text || '', videoId: m.videoId || '', at: m.at, state: 'sent' };
+      return { key: m.id, uid: m.uid || '', text: m.text || '', videoId: m.videoId || '', audioUrl: m.audioUrl || '', audioDur: m.audioDur || 0, at: m.at, state: 'sent' };
     }).concat(threadPending.map(function (p) {
-      return { key: '', uid: me ? me.uid : '', text: p.text, videoId: p.videoId || '', pendingAt: p.at, state: p.state };
+      return { key: '', uid: me ? me.uid : '', text: p.text, videoId: p.videoId || '', audioUrl: p.audioUrl || '', audioDur: p.audioDur || 0, pendingAt: p.at, state: p.state };
     }));
 
     body.innerHTML = '';
@@ -5102,6 +5150,131 @@
       updateDraft();
       renderThread();
       toast(msgFailLine('إرسال الرسالة', code));
+    }
+  }
+
+  /* ------------------------------------------------------- voice notes */
+
+  var rec = null;   // { media, chunks, startedAt, tick, blob, dur }
+
+  function durLabel(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + ('0' + r).slice(-2);
+  }
+
+  function recEls() {
+    return { bar: $('#rec-bar'), time: $('#rec-time'), hint: $('#rec-hint'), mic: $('#mic-btn'), send: $('#rec-send'), cancel: $('#rec-cancel') };
+  }
+
+  function recPaint() {
+    var e = recEls();
+    if (!e.bar) return;
+    if (!rec) { e.bar.hidden = true; if (e.mic) e.mic.classList.remove('is-rec'); return; }
+    e.bar.hidden = false;
+    if (e.mic) e.mic.classList.add('is-rec');
+    var elapsed = (Date.now() - rec.startedAt) / 1000;
+    e.time.textContent = durLabel(elapsed);
+    if (rec.blob) {
+      e.hint.textContent = 'جاهزة — إرسال أو إلغاء';
+      if (e.send) e.send.hidden = false;
+    } else {
+      e.hint.textContent = 'بتسجل… سيب المايك لما تخلص';
+      if (e.send) e.send.hidden = true;
+    }
+  }
+
+  async function startVoice() {
+    if (rec) return;
+    if (!me) { promptSignIn('عشان تبعت رسالة صوتية، سجّل دخولك الأول'); return; }
+    if (!threadId) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      toast('التسجيل مش متاح في المتصفح ده');
+      return;
+    }
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      toast('الميكروفون مقفول — افتح إذن الميكروفون من إعدادات التليفون وجرب تاني');
+      return;
+    }
+    var mime = '';
+    ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].forEach(function (m) {
+      if (!mime && window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) mime = m;
+    });
+    var mr;
+    try {
+      mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    } catch (e) {
+      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (x) { }
+      toast('التسجيل مش متاح في المتصفح ده');
+      return;
+    }
+    rec = { media: mr, chunks: [], startedAt: Date.now(), tick: null, blob: null, dur: 0, stream: stream };
+    mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
+    mr.onstop = function () {
+      var type = (rec.chunks[0] && rec.chunks[0].type) || mime || 'audio/webm';
+      rec.blob = new Blob(rec.chunks, { type: type });
+      rec.dur = (Date.now() - rec.startedAt) / 1000;
+      try { rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+      recPaint();
+    };
+    mr.start();
+    rec.tick = setInterval(recPaint, 250);
+    recPaint();
+  }
+
+  function stopVoice() {
+    if (!rec || !rec.media) return;
+    if (rec.media.state !== 'inactive') rec.media.stop();
+    if (rec.tick) { clearInterval(rec.tick); rec.tick = null; }
+    // too short to be a message: drop it
+    if (!rec.blob && (Date.now() - rec.startedAt) < 800) { cancelVoice(); return; }
+    setTimeout(function () { recPaint(); }, 120);
+  }
+
+  function cancelVoice() {
+    if (!rec) return;
+    if (rec.tick) clearInterval(rec.tick);
+    try { if (rec.media && rec.media.state !== 'inactive') rec.media.stop(); } catch (e) { }
+    try { if (rec.stream) rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+    rec = null;
+    recPaint();
+  }
+
+  async function sendVoice() {
+    if (!rec || !rec.blob) return;
+    if (!fb || !fb.ready) { toast('الرسائل محتاجة اتصال'); return; }
+    var blob = rec.blob;
+    var dur = Math.max(1, Math.round(rec.dur || 0));
+    var cid = threadId;
+    rec = null;
+    recPaint();
+    var pending = {
+      id: 'p' + Date.now() + Math.random().toString(16).slice(2, 6),
+      text: '',
+      audioUrl: URL.createObjectURL(blob),
+      audioDur: dur,
+      at: new Date(),
+      state: 'sending'
+    };
+    threadPending.push(pending);
+    renderThread();
+    try {
+      // the upload path only takes video/*: the voice file goes up as webm, which plays in an audio tag
+      var file = new File([blob], 'voice-' + Date.now() + '.webm', { type: 'video/webm' });
+      var up = await upUpload(file, { title: 'رسالة صوتية', category: 'religion' });
+      if (!up || !up.url) throw new Error('no-url');
+      await fb.sendMessage(cid, { uid: me.uid, kind: 'audio', text: '', audioUrl: up.url, audioDur: dur });
+      pending.state = 'sent';
+      if (currentView === 'thread') renderThread();
+      try { await fb.touchConversation(cid, 'رسالة صوتية', me.uid); } catch (e) { }
+    } catch (e) {
+      threadPending = threadPending.filter(function (p) { return p.id !== pending.id; });
+      renderThread();
+      toast('الرسالة الصوتية مش راحت — جرب تاني');
     }
   }
 
@@ -8160,6 +8333,22 @@
     if (soundPick) soundPick.addEventListener('click', function (ev) { if (ev.target === soundPick) closeSoundPicker(); });
     var soundBack = $('#sound-back');
     if (soundBack) soundBack.addEventListener('click', function () { history.back(); });
+    var micBtn = $('#mic-btn');
+    if (micBtn) {
+      micBtn.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault();
+        try { micBtn.setPointerCapture(ev.pointerId); } catch (e) { }
+        startVoice();
+      });
+      micBtn.addEventListener('pointerup', function () { stopVoice(); });
+      micBtn.addEventListener('pointercancel', function () { cancelVoice(); });
+      // a keyboard or a browser without pointer events still gets a way in
+      micBtn.addEventListener('click', function () { if (!rec) startVoice(); });
+    }
+    var recSend = $('#rec-send');
+    if (recSend) recSend.addEventListener('click', sendVoice);
+    var recCancel = $('#rec-cancel');
+    if (recCancel) recCancel.addEventListener('click', cancelVoice);
     $('#btn-publish').addEventListener('click', publish);
     $('#btn-cancel').addEventListener('click', function () { resetEditor(); toast('اتلغى'); });
     $('#up-cats').addEventListener('click', function (e) {
