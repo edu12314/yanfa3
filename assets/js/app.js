@@ -4900,7 +4900,8 @@
   var STORY_MS = 5200;
 
   function storyAlive(s) {
-    if (!s || (!s.photo && !s.video)) return false;   // a story is a photo or a recorded video
+    // a story is a photo, a recorded video, or words on a colour
+    if (!s || (!s.photo && !s.video && !String(s.text || '').trim())) return false;
     var exp = asDate(s.expiresAt);
     return !exp || exp.getTime() > Date.now();
   }
@@ -5094,8 +5095,24 @@
         vid.onended = null;
         vid.removeAttribute('src');
       }
-      if (img) { img.hidden = false; img.src = s.photo; }
+      if (img) {
+        if (s.photo) { img.hidden = false; img.src = s.photo; }
+        else { img.hidden = true; img.removeAttribute('src'); }
+      }
       if (storySoundTimer) { clearInterval(storySoundTimer); storySoundTimer = null; }
+    }
+    var txtEl = $('#sv-text');
+    if (txtEl) {
+      var words = String(s.text || '').trim();
+      if (!isVideo && !s.photo && words) {
+        txtEl.hidden = false;
+        txtEl.textContent = words;
+        txtEl.style.background = s.color || STORY_COLORS[0].bg;
+        txtEl.style.color = s.ink || STORY_COLORS[0].ink;
+      } else {
+        txtEl.hidden = true;
+        txtEl.textContent = '';
+      }
     }
     var nameEl = $('#sv-name');
     if (nameEl) nameEl.textContent = g.name;
@@ -5246,12 +5263,145 @@
     openPicker('ستوري جديد', [
       { id: 'photo', label: 'صورة من المعرض' },
       { id: 'video', label: 'فيديو من المعرض' },
+      { id: 'text', label: 'كلام من غير صورة' },
       { id: 'record', label: 'سجّل فيديو بصوتك' }
     ], '', function (id) {
       if (id === 'photo') { var i = $('#story-input'); if (i) i.click(); return; }
       if (id === 'video') { var v = $('#story-video-input'); if (v) v.click(); return; }
+      if (id === 'text') { openStoryPreview({ kind: 'text' }); return; }
       startStoryRec();
     });
+  }
+
+  /* ------------------------------------------------ story preview + publish */
+
+  // six backgrounds a words-only story can sit on, each with the ink that reads on it
+  var STORY_COLORS = [
+    { bg: 'linear-gradient(150deg,#d9b25f,#c1973f)', ink: '#0a0d11' },
+    { bg: 'linear-gradient(150deg,#1f6feb,#0b3d91)', ink: '#f5f1e8' },
+    { bg: 'linear-gradient(150deg,#16a34a,#0f5132)', ink: '#f5f1e8' },
+    { bg: 'linear-gradient(150deg,#e11d48,#7f1d3a)', ink: '#f5f1e8' },
+    { bg: 'linear-gradient(150deg,#7c3aed,#4c1d95)', ink: '#f5f1e8' },
+    { bg: 'linear-gradient(150deg,#f5f1e8,#d8d2c4)', ink: '#0a0d11' }
+  ];
+
+  var storyPreview = null;      // { kind, photo, file, videoUrl, color, ink }
+
+  function renderStoryColors() {
+    var box = $('#sp-colors');
+    if (!box) return;
+    box.innerHTML = '';
+    var chosen = (storyPreview && storyPreview.color) || STORY_COLORS[0].bg;
+    STORY_COLORS.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sprev__swatch' + (c.bg === chosen ? ' is-on' : '');
+      b.style.background = c.bg;
+      b.setAttribute('aria-label', 'لون الخلفية');
+      b.addEventListener('click', function () {
+        if (!storyPreview) return;
+        storyPreview.color = c.bg;
+        storyPreview.ink = c.ink;
+        var tw = $('#sp-textwrap');
+        if (tw) { tw.style.background = c.bg; tw.style.color = c.ink; }
+        $$('#sp-colors .sprev__swatch').forEach(function (x) { x.classList.remove('is-on'); });
+        b.classList.add('is-on');
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function openStoryPreview(p) {
+    storyPreview = Object.assign({ kind: 'photo' }, p || {});
+    if (storyPreview.kind === 'text') {
+      storyPreview.color = storyPreview.color || STORY_COLORS[0].bg;
+      storyPreview.ink = storyPreview.ink || STORY_COLORS[0].ink;
+    }
+    var box = $('#story-preview');
+    if (!box) return;
+    var img = $('#sp-img'), vid = $('#sp-video'), tw = $('#sp-textwrap');
+    if (img) {
+      img.hidden = storyPreview.kind !== 'photo';
+      if (storyPreview.kind === 'photo') img.src = storyPreview.photo || ''; else img.removeAttribute('src');
+    }
+    if (vid) {
+      vid.hidden = storyPreview.kind !== 'video';
+      if (storyPreview.kind === 'video' && storyPreview.videoUrl) { vid.src = storyPreview.videoUrl; try { vid.play(); } catch (e) { } }
+      else { try { vid.pause(); } catch (e) { } vid.removeAttribute('src'); }
+    }
+    if (tw) {
+      tw.hidden = storyPreview.kind !== 'text';
+      tw.style.background = storyPreview.color || '';
+      tw.style.color = storyPreview.ink || '';
+    }
+    if (storyPreview.kind === 'text') {
+      var ta = $('#sp-text');
+      if (ta) { ta.value = ''; ta.style.color = storyPreview.ink || ''; setTimeout(function () { try { ta.focus(); } catch (e) { } }, 120); }
+      renderStoryColors();
+    }
+    box.hidden = false;
+    requestAnimationFrame(function () { box.classList.add('is-on'); });
+  }
+
+  function closeStoryPreview() {
+    var box = $('#story-preview');
+    var vid = $('#sp-video');
+    if (vid) { try { vid.pause(); } catch (e) { } vid.removeAttribute('src'); }
+    if (storyPreview && storyPreview.videoUrl) { try { URL.revokeObjectURL(storyPreview.videoUrl); } catch (e) { } }
+    storyPreview = null;
+    if (!box) return;
+    box.classList.remove('is-on');
+    setTimeout(function () { box.hidden = true; }, 200);
+  }
+
+  async function publishStoryPreview() {
+    var p = storyPreview;
+    if (!p || !me) return;
+    var btn = $('#sp-publish');
+    if (btn) btn.disabled = true;
+    try {
+      if (p.kind === 'text') {
+        var ta = $('#sp-text');
+        var words = String(ta ? ta.value : '').trim().slice(0, 200);
+        if (!words) { toast('اكتب حاجة الأول'); return; }
+        await fb.createStory({
+          uid: me.uid,
+          name: myName() || '',
+          text: words,
+          color: p.color,
+          ink: p.ink,
+          expiresAt: fb.storyExpiry(24)
+        });
+      } else if (p.kind === 'video') {
+        if (!p.file) return;
+        toast('بنرفع الفيديو...');
+        var up = await upUpload(p.file, { title: 'ستوري', category: 'religion' }, function (n) {
+          toast('بنرفع الفيديو... ' + n + '%');
+        });
+        await fb.createStory({
+          uid: me.uid,
+          name: myName() || '',
+          video: up.url,
+          poster: up.poster_url || '',
+          expiresAt: fb.storyExpiry(24)
+        });
+      } else {
+        if (!p.photo) return;
+        await fb.createStory({
+          uid: me.uid,
+          name: myName() || '',
+          photo: p.photo,
+          expiresAt: fb.storyExpiry(24)
+        });
+      }
+      closeStoryPreview();
+      toast('الستوري اتنشر — هيختفي بعد ٢٤ ساعة');
+      await storyPosted();
+    } catch (e) {
+      toast(msgFailLine('نشر الستوري', msgFail('story', e)));
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   function storyPosted() {
@@ -5270,16 +5420,9 @@
     toast('بنجهز الستوري...');
     try {
       var photo = await shrinkStory(file);
-      await fb.createStory({
-        uid: me.uid,
-        name: myName() || '',
-        photo: photo,
-        expiresAt: fb.storyExpiry(24)
-      });
-      toast('الستوري اتنشر — هيختفي بعد ٢٤ ساعة');
-      await storyPosted();
+      openStoryPreview({ kind: 'photo', photo: photo });
     } catch (e) {
-      toast(msgFailLine('نشر الستوري', msgFail('story', e)));
+      toast(msgFailLine('قراءة الصورة', msgFail('story', e)));
     }
   }
 
@@ -5290,23 +5433,9 @@
     if (!file) return;
     if (!fb || !fb.ready) { toast('الستوري محتاج اتصال'); return; }
     if (file.size > 40 * 1024 * 1024) { toast('الفيديو كبير — سجّل واحد أقصر'); return; }
-    toast('بنرفع الفيديو...');
-    try {
-      var up = await upUpload(file, { title: 'ستوري', category: 'religion' }, function (p) {
-        toast('بنرفع الفيديو... ' + p + '%');
-      });
-      await fb.createStory({
-        uid: me.uid,
-        name: myName() || '',
-        video: up.url,
-        poster: up.poster_url || '',
-        expiresAt: fb.storyExpiry(24)
-      });
-      toast('الستوري اتنشر — هيختفي بعد ٢٤ ساعة');
-      await storyPosted();
-    } catch (e) {
-      toast(msgFailLine('نشر الستوري', msgFail('story', e)));
-    }
+    var url = '';
+    try { url = URL.createObjectURL(file); } catch (e) { url = ''; }
+    openStoryPreview({ kind: 'video', file: file, videoUrl: url });
   }
 
   /* -------------------------------------------------- story recorder (camera + mic) */
@@ -6862,6 +6991,10 @@
     if (srecPost) srecPost.addEventListener('click', storyRecPost);
     var srecRetry = $('#srec-retry');
     if (srecRetry) srecRetry.addEventListener('click', function () { startStoryRec(); });
+    var spPublish = $('#sp-publish');
+    if (spPublish) spPublish.addEventListener('click', publishStoryPreview);
+    var spCancel = $('#sp-cancel');
+    if (spCancel) spCancel.addEventListener('click', closeStoryPreview);
     var svClose = $('#sv-close');
     if (svClose) svClose.addEventListener('click', closeStories);
     var svNext = $('#sv-next');

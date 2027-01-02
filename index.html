@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/fonts.css?v=120">
-<link rel="stylesheet" href="assets/css/app.css?v=120">
+<link rel="stylesheet" href="assets/css/fonts.css?v=121">
+<link rel="stylesheet" href="assets/css/app.css?v=121">
 </head>
 <body>
 
@@ -423,6 +423,22 @@
     </div>
   </section>
 
+  <!-- story preview: nothing publishes until he taps publish -->
+  <div class="sprev" id="story-preview" hidden role="dialog" aria-modal="true" aria-label="معاينة الستوري">
+    <div class="sprev__stage">
+      <img class="sprev__media" id="sp-img" alt="" hidden>
+      <video class="sprev__media" id="sp-video" playsinline webkit-playsinline muted hidden></video>
+      <div class="sprev__textwrap" id="sp-textwrap" hidden>
+        <textarea class="sprev__text" id="sp-text" maxlength="200" placeholder="اكتب حاجة تحب الناس تشوفها" dir="auto"></textarea>
+        <div class="sprev__colors" id="sp-colors"></div>
+      </div>
+    </div>
+    <div class="sprev__bar">
+      <button class="btn btn--primary" id="sp-publish" type="button">انشر الستوري</button>
+      <button class="btn btn--ghost" id="sp-cancel" type="button">إلغاء</button>
+    </div>
+  </div>
+
   <!-- ============ STORY VIEWER ============ -->
   <div class="sv" id="story-view" hidden role="dialog" aria-modal="true" aria-label="ستوري">
     <div class="sv__bars" id="sv-bars"></div>
@@ -438,6 +454,7 @@
       </button>
     </header>
     <img class="sv__img" id="sv-img" alt="">
+    <div class="sv__text" id="sv-text" dir="auto" hidden></div>
     <video class="sv__img" id="sv-video" playsinline webkit-playsinline preload="metadata" hidden></video>
     <div class="sv__tap sv__tap--prev" id="sv-prev" aria-hidden="true"></div>
     <div class="sv__tap sv__tap--next" id="sv-next" aria-hidden="true"></div>
@@ -810,10 +827,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script src="assets/js/profanity.global.js?v=120"></script>
-<script src="assets/js/profanity.js?v=120"></script>
-<script type="module" src="assets/js/firebase.js?v=120"></script>
-<script src="assets/js/i18n.js?v=120"></script>
-<script src="assets/js/app.js?v=120"></script>
+<script src="assets/js/profanity.global.js?v=121"></script>
+<script src="assets/js/profanity.js?v=121"></script>
+<script type="module" src="assets/js/firebase.js?v=121"></script>
+<script src="assets/js/i18n.js?v=121"></script>
+<script src="assets/js/app.js?v=121"></script>
 </body>
 </html>

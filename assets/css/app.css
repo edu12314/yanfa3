@@ -3543,3 +3543,82 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
 }
 .reprow__del:active { background: rgba(245, 241, 232, .14); color: var(--ivory); }
 .sv__views { font-size: 11px; color: rgba(245, 241, 232, .78); }
+
+/* a story that is words only: the text sits on the colour he picked */
+.sv__text {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-size: 26px;
+  line-height: 1.55;
+  font-weight: 700;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: auto;
+  pointer-events: none;
+}
+.sv__text[hidden] { display: none; }
+
+/* story preview before publishing */
+.sprev {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(6, 8, 11, .94);
+  opacity: 0;
+  transition: opacity .2s var(--ease);
+}
+.sprev.is-on { opacity: 1; }
+.sprev__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0b0f14;
+}
+.sprev__media { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sprev__textwrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+}
+.sprev__text {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+  border-radius: 16px;
+  padding: 18px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.6;
+  resize: none;
+  text-align: center;
+}
+.sprev__text:focus { outline: none; }
+.sprev__colors { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.sprev__swatch {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.sprev__swatch.is-on { border-color: var(--ivory); }
+.sprev__bar { display: flex; flex-direction: column; gap: 10px; flex: 0 0 auto; }
