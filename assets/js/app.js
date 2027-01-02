@@ -6713,7 +6713,12 @@
         if (act2 === 'top') feedEl.scrollTo({ top: 0, behavior: 'smooth' });
         else if (act2 === 'upload') showView('upload');
         else if (act2 === 'all') { activeCat = 'all'; renderCats(); renderFeed(); }
-        else openOwnProfile();
+        else if (act2 === 'saves') {
+          // the end card's المحفوظات button has to land on the saved tab, not on uploads
+          openOwnProfile();
+          profileTab = 'saves';
+          renderProfile();
+        } else openOwnProfile();
         return;
       }
       var card = e.target.closest('.card');
