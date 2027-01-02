@@ -3243,12 +3243,53 @@
   }
 
   function haystack(item) {
-    return norm([item.title, item.channel, (item.tags || []).join(' '), catLabel(item.category)].join(' '));
+    var who = item.authorId ? personOf(item.authorId) : null;
+    return norm([
+      item.title, item.channel, item.displayName, (item.tags || []).join(' '),
+      catLabel(item.category), who ? who.name : '', who ? who.handle : ''
+    ].join(' '));
+  }
+
+  // every word has to be somewhere in the text, so a reordered or partial query still hits
+  function matchesQuery(hay, q) {
+    if (!q) return false;
+    if (hay.indexOf(q) !== -1) return true;
+    var toks = q.split(' ').filter(Boolean);
+    if (toks.length < 2) return false;
+    return toks.every(function (t) { return hay.indexOf(t) !== -1; });
+  }
+
+  function peopleIndex() {
+    var out = {};
+    var book = usersBook || {};
+    Object.keys(book).forEach(function (uid) {
+      var u = book[uid] || {};
+      out[uid] = { uid: uid, name: u.name || '', username: u.username || u.usernameLower || '', photo: u.photo || '' };
+    });
+    allItems().forEach(function (i) {
+      if (!i.authorId) return;
+      var p = out[i.authorId];
+      if (!p) out[i.authorId] = { uid: i.authorId, name: i.displayName || i.channel || '', username: i.channel || '', photo: i.authorPhoto || '' };
+      else {
+        if (!p.name && i.displayName) p.name = i.displayName;
+        if (!p.username && i.channel) p.username = i.channel;
+      }
+    });
+    if (me && !out[me.uid]) out[me.uid] = { uid: me.uid, name: myName(), username: meHandle() || myUsername || '', photo: myPhoto() };
+    return Object.keys(out).map(function (k) { return out[k]; });
+  }
+
+  function personHaystack(p) {
+    return norm([p.name, p.username, p.uid === (me ? me.uid : '') ? myUsername : ''].join(' '));
   }
 
   function renderSearch() {
     var input = $('#search-input');
     var q = norm(input.value);
+    // the people results need the user book, which may still be arriving
+    if (!usersLoaded && fb && fb.ready) {
+      loadUsers().then(function () { if (currentView === 'search') renderSearch(); });
+    }
     var box = $('#search-results');
     var empty = $('#search-empty');
     var hint = $('#search-hint');
@@ -3257,6 +3298,7 @@
     box.innerHTML = '';
 
     var hits;
+    var people = [];
     if (!q) {
       if (searchCat === 'all') {
         hint.hidden = false;
@@ -3267,13 +3309,55 @@
     } else {
       hits = allItems().filter(function (item) {
         if (searchCat !== 'all' && item.category !== searchCat) return false;
-        return haystack(item).indexOf(q) !== -1;
+        return matchesQuery(haystack(item), q);
       });
+      people = peopleIndex().filter(function (p) { return matchesQuery(personHaystack(p), q); });
     }
 
     hint.hidden = true;
 
-    if (!hits.length) {
+    if (people.length) {
+      var phead = document.createElement('div');
+      phead.className = 'res__head';
+      phead.textContent = 'حسابات';
+      box.appendChild(phead);
+      people.slice(0, 8).forEach(function (p) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'res res--person';
+        row.dataset.uid = p.uid;
+        var av = document.createElement('span');
+        av.className = 'res__thumb res__thumb--avatar';
+        fillAvatar(av, p.photo, p.name || p.username || 'مستخدم');
+        var body = document.createElement('div');
+        body.className = 'res__body';
+        var nm = document.createElement('span');
+        nm.className = 'res__title';
+        nm.setAttribute('dir', 'auto');
+        nm.textContent = p.name || ('@' + p.username);
+        addVerify(nm, p.uid);
+        var meta = document.createElement('span');
+        meta.className = 'res__meta';
+        var handle = document.createElement('span');
+        handle.setAttribute('dir', 'ltr');
+        handle.textContent = p.username ? ('@' + p.username) : '';
+        meta.appendChild(handle);
+        body.appendChild(nm);
+        body.appendChild(meta);
+        row.appendChild(av);
+        row.appendChild(body);
+        row.addEventListener('click', function () { openProfileOf(p.uid); });
+        box.appendChild(row);
+      });
+      if (hits.length) {
+        var vhead = document.createElement('div');
+        vhead.className = 'res__head';
+        vhead.textContent = 'فيديوهات';
+        box.appendChild(vhead);
+      }
+    }
+
+    if (!hits.length && !people.length) {
       empty.hidden = false;
       $('#search-empty-text').textContent = 'مفيش حاجة فيها "' + input.value.trim() + '". جرّب كلمة تانية، أو شوف الأقسام من فوق.';
       return;
@@ -3457,9 +3541,35 @@
     return (q.get('u') || '').trim();
   }
 
-  function openDeepLinkProfile() {
+  // a handle in the link (?u=...) resolves to an account and opens that profile
+  function uidForHandle(key) {
+    var k = norm(String(key || '').replace(/^@/, ''));
+    if (!k) return '';
+    var book = usersBook || {};
+    var uids = Object.keys(book);
+    for (var i = 0; i < uids.length; i++) {
+      var u = book[uids[i]] || {};
+      var h = norm(u.usernameLower || u.username || '');
+      if (h && h === k) return uids[i];
+    }
+    // the feed knows the channel names even before the user book arrives
+    var items = allItems();
+    for (var j = 0; j < items.length; j++) {
+      if (items[j].authorId && norm(items[j].channel) === k) return items[j].authorId;
+    }
+    return '';
+  }
+
+  async function openDeepLinkProfile() {
     var h = deepLinkHandle();
     if (!h) return false;
+    var uid = uidForHandle(h);
+    if (!uid) {
+      try { await loadUsers(true); } catch (e) { }
+      uid = uidForHandle(h);
+    }
+    if (uid) { openProfileOf(uid); return true; }
+    // an unknown handle falls back to search, with the term filled in
     showView('search');
     var input = $('#search-input');
     if (input) {
