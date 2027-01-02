@@ -479,18 +479,8 @@
     var audio = document.createElement('button');
     audio.type = 'button';
     audio.className = 'card__track';
-    var discEl = document.createElement('span');
-    discEl.className = 'disc';
-    if (snd.authorPhoto) {
-      var discImg = document.createElement('img');
-      discImg.alt = '';
-      discImg.referrerPolicy = 'no-referrer';
-      discImg.src = snd.authorPhoto;
-      discEl.appendChild(discImg);
-    }
     var discLabel = document.createElement('span');
     discLabel.textContent = snd.title || ('الصوت الأصلي — ' + item.channel);
-    audio.appendChild(discEl);
     audio.appendChild(discLabel);
     audio.addEventListener('click', function (ev) {
       ev.stopPropagation();
@@ -534,6 +524,28 @@
     rail.appendChild(railBtn('comments', 'i-comment', 'تعليقات', item));
     rail.appendChild(railBtn('save', 'i-bookmark', 'حفظ', item));
     rail.appendChild(railBtn('share', 'i-share', 'مشاركة', item));
+
+    // the record: the creator's photo turning under the share button
+    var railSound = document.createElement('button');
+    railSound.type = 'button';
+    railSound.className = 'rail__sound';
+    railSound.dataset.act = 'sound';
+    railSound.setAttribute('aria-label', snd.title || 'الصوت');
+    var railDisc = document.createElement('span');
+    railDisc.className = 'disc disc--rail';
+    if (snd.authorPhoto) {
+      var railImg = document.createElement('img');
+      railImg.alt = '';
+      railImg.referrerPolicy = 'no-referrer';
+      railImg.src = snd.authorPhoto;
+      railDisc.appendChild(railImg);
+    }
+    railSound.appendChild(railDisc);
+    railSound.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      openSound(snd.id);
+    });
+    rail.appendChild(railSound);
     el.appendChild(rail);
 
     el._rail = {

@@ -3755,6 +3755,21 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
 @keyframes discSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .disc { animation: none; } }
 
+.rail__sound {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  margin-top: 2px;
+}
+.disc--rail {
+  width: 38px;
+  height: 38px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), 0 3px 10px rgba(0, 0, 0, .4);
+}
+
 .card__track {
   display: flex;
   align-items: center;
