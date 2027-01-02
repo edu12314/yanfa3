@@ -637,6 +637,7 @@
   /* shared numbers: likes, comments, reposts, follows */
   var social = {};          // video key -> { likes, liked, reposts, reposted }
   var sheetComments = null; // the open sheet's comments, straight from the record
+  var replyTo = null;       // the comment being answered, if any: { id, name }
 
   function vkey(item) { return item.docId || item.id; }
 
@@ -1347,6 +1348,8 @@
     var sheet = $('#sheet');
     var scrim = $('#sheet-scrim');
     sheetComments = null;
+    replyTo = null;          // a reply target belongs to the video it was picked on
+    paintReplyBar();
     renderComments();
     if (fb && fb.ready && fb.listComments) {
       try {
@@ -1383,6 +1386,8 @@
   function closeSheet() {
     var sheet = $('#sheet');
     var scrim = $('#sheet-scrim');
+    replyTo = null;
+    paintReplyBar();
     sheet.classList.remove('is-on');
     scrim.classList.remove('is-on');
     setTimeout(function () {
@@ -1390,6 +1395,16 @@
       scrim.hidden = true;
     }, 300);
     sheetItem = null;
+  }
+
+  function paintReplyBar() {
+    var bar = $('#reply-bar');
+    var who = $('#reply-who');
+    var box = $('#comment-input');
+    if (!bar || !who) return;
+    bar.hidden = !replyTo;
+    who.textContent = replyTo ? ('بترد على ' + replyTo.name) : '';
+    if (box && !replyTo) box.placeholder = 'اكتب تعليق مفيد...';
   }
 
   function renderComments() {
@@ -1407,9 +1422,9 @@
       listEl.appendChild(empty);
       return;
     }
-    all.forEach(function (c) {
+    function buildRow(c, isReply) {
       var row = document.createElement('div');
-      row.className = 'cmt';
+      row.className = isReply ? 'cmt cmt--reply' : 'cmt';
       var av = document.createElement('span');
       av.className = 'cmt__av';
       if (c.photo) {
@@ -1435,9 +1450,36 @@
       text.textContent = c.text;
       body.appendChild(name);
       body.appendChild(text);
+      if (me && c.id) {
+        var replyBtn = document.createElement('button');
+        replyBtn.type = 'button';
+        replyBtn.className = 'cmt__reply';
+        replyBtn.textContent = 'رد';
+        replyBtn.addEventListener('click', function () {
+          replyTo = { id: c.id, name: name.textContent || 'التعليق' };
+          paintReplyBar();
+          var box = $('#comment-input');
+          if (box) { box.placeholder = 'رد على ' + replyTo.name + '...'; box.focus(); }
+        });
+        body.appendChild(replyBtn);
+      }
       row.appendChild(av);
       row.appendChild(body);
-      listEl.appendChild(row);
+      return row;
+    }
+    // a reply sits under the comment it answers; if its parent is gone it still shows,
+    // because a comment nobody can see again reads like it was deleted
+    var tops = all.filter(function (c) { return !c.parentId; });
+    var kids = {};
+    all.forEach(function (c) { if (c.parentId) (kids[c.parentId] = kids[c.parentId] || []).push(c); });
+    var topIds = {};
+    tops.forEach(function (t) { topIds[t.id] = true; });
+    tops.forEach(function (c) {
+      listEl.appendChild(buildRow(c, false));
+      (kids[c.id] || []).forEach(function (k) { listEl.appendChild(buildRow(k, true)); });
+    });
+    all.forEach(function (c) {
+      if (c.parentId && !topIds[c.parentId]) listEl.appendChild(buildRow(c, true));
     });
     listEl.scrollTop = listEl.scrollHeight;
   }
@@ -7366,6 +7408,11 @@
     var shareHide = $('#share-hide');
     if (shareHide) shareHide.addEventListener('click', hideItem);
 
+    var replyCancel = $('#reply-cancel');
+    if (replyCancel) replyCancel.addEventListener('click', function () {
+      replyTo = null;
+      paintReplyBar();
+    });
     var shareEdit = $('#share-edit');
     if (shareEdit) shareEdit.addEventListener('click', function () {
       var it = shareSheetItem;
@@ -7536,7 +7583,8 @@
             uid: me.uid,
             name: mine.name,
             photo: mine.photo,
-            text: text.slice(0, 1000)
+            text: text.slice(0, 1000),
+            parentId: replyTo ? replyTo.id : ''
           });
         } catch (err) {
           input.value = text;
@@ -7552,7 +7600,10 @@
       } else {
         store.addComment(item.id, text);
       }
+      mine.parentId = replyTo ? replyTo.id : '';
       sheetComments = [mine].concat(sheetComments || []);
+      replyTo = null;
+      paintReplyBar();
       renderComments();
       var card = $('#feed').querySelector('[data-id="' + item.id + '"]');
       if (card) syncRail(card);
