@@ -22,7 +22,7 @@ const USERS = [
 const now = Date.now();
 const VIDEOS = [
   { id: 'v1', title: 'فيديو بتاعي على يوتيوب', channel: 'mohamed', displayName: 'محمد سعد', authorId: ME, category: 'science', type: 'file', src: 'https://example.invalid/own.mp4', poster: '', tags: ['#علوم'], likesCount: 12, commentCount: 2, createdAt: now - 3600e3 },
-  { id: 'v2', title: 'مذاكرة ساعة كل يوم #مهارات', channel: 'ahmed_x', displayName: 'أحمد علي', authorId: A, category: 'skills', type: 'file', src: 'https://example.invalid/x.mp4', poster: '', tags: ['#مهارات'], likesCount: 4, commentCount: 0, createdAt: now - 7200e3 },
+  { id: 'v2', title: 'مذاكرة ساعة كل يوم #مهارات مع @sara_books', channel: 'ahmed_x', displayName: 'أحمد علي', authorId: A, category: 'skills', type: 'file', src: 'https://example.invalid/x.mp4', poster: '', tags: ['#مهارات'], likesCount: 4, commentCount: 0, createdAt: now - 7200e3 },
   { id: 'v3', title: 'كتاب لذيذ خلصته', channel: 'sara_books', displayName: 'سارة', authorId: B, category: 'languages', type: 'file', src: 'https://example.invalid/y.mp4', poster: '', tags: [], likesCount: 1, commentCount: 0, createdAt: now - 10800e3 }
 ];
 const PIX = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="200"><rect width="120" height="200" fill="#c9a227"/></svg>');
