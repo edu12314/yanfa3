@@ -512,6 +512,11 @@
     'صلاة العصر': 'Asr prayer',
     'صلاة المغرب': 'Maghrib prayer',
     'صلاة العشاء': 'Isha prayer',
+    'الصوت': 'Sound',
+    'الصوت الأصلي': 'Original sound',
+    'اختار الصوت': 'Choose a sound',
+    'التسجيل اللي في الفيديو نفسه': 'The recording in the video itself',
+    'صوت': 'Sound',
 });
 
   // English back to the Arabic source. Some text is written by the app while English is

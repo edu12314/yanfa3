@@ -475,10 +475,27 @@
       tags.appendChild(s);
     });
 
-    var audio = document.createElement('div');
-    audio.className = 'card__audio';
-    audio.innerHTML = '<svg class="icon"><use href="#i-music"></use></svg><span></span>';
-    audio.querySelector('span').textContent = item.audio || ('الصوت الأصلي — ' + item.channel);
+    var snd = soundOf(item);
+    var audio = document.createElement('button');
+    audio.type = 'button';
+    audio.className = 'card__sound';
+    var discEl = document.createElement('span');
+    discEl.className = 'disc';
+    if (snd.authorPhoto) {
+      var discImg = document.createElement('img');
+      discImg.alt = '';
+      discImg.referrerPolicy = 'no-referrer';
+      discImg.src = snd.authorPhoto;
+      discEl.appendChild(discImg);
+    }
+    var discLabel = document.createElement('span');
+    discLabel.textContent = snd.title || ('الصوت الأصلي — ' + item.channel);
+    audio.appendChild(discEl);
+    audio.appendChild(discLabel);
+    audio.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      openSound(snd.id);
+    });
 
     chan.addEventListener('click', function (ev) {
       ev.stopPropagation();
@@ -705,6 +722,84 @@
         try { console.warn('[yanfa3] seeding video doc failed', it.id, e && (e.code || e.message)); } catch (x) { }
       }
     }
+  }
+
+  /* --------------------------------------------------------------- sounds */
+
+  // every video carries the sound it was made with. A video with no sound of its
+  // own (the seeded ones, or anything posted before this) keeps its own audio.
+  function soundOf(item) {
+    if (!item) return { id: '', title: '', authorId: '', authorName: '', authorPhoto: '' };
+    var id = item.soundId || ('snd_' + vkey(item));
+    var who = item.soundAuthorId ? personOf(item.soundAuthorId) : null;
+    return {
+      id: id,
+      title: item.soundTitle || ('الصوت الأصلي — ' + (item.displayName || item.channel || '')),
+      authorId: item.soundAuthorId || item.authorId || '',
+      authorName: (who && who.name) ? who.name : (item.soundAuthorName || item.displayName || item.channel || ''),
+      authorPhoto: (who && who.photo) ? who.photo : (item.soundAuthorPhoto || item.authorPhoto || '')
+    };
+  }
+
+  function soundItems(sid) {
+    return allItems().filter(function (i) { return soundOf(i).id === sid; });
+  }
+
+  function soundsInApp() {
+    var seen = {};
+    var out = [];
+    allItems().forEach(function (i) {
+      var snd = soundOf(i);
+      if (!snd.id || seen[snd.id]) return;
+      seen[snd.id] = true;
+      out.push({ sound: snd, item: i, uses: soundItems(snd.id).length });
+    });
+    return out;
+  }
+
+  function openSound(sid) {
+    if (!sid) return;
+    soundId = sid;
+    renderSound();
+    showView('sound');
+    try { history.replaceState(null, '', '#sound/' + encodeURIComponent(sid)); } catch (e) { }
+  }
+
+  function renderSound() {
+    var grid = $('#sound-grid');
+    if (!grid) return;
+    var items = soundItems(soundId);
+    var head = items[0] ? soundOf(items[0]) : { title: '', authorName: '', authorPhoto: '' };
+    var disc = $('#sound-disc');
+    if (disc) {
+      disc.innerHTML = '';
+      if (head.authorPhoto) {
+        var im = document.createElement('img');
+        im.alt = '';
+        im.referrerPolicy = 'no-referrer';
+        im.src = head.authorPhoto;
+        disc.appendChild(im);
+      }
+    }
+    var t = $('#sound-title');
+    if (t) { t.textContent = head.title || ''; t.setAttribute('dir', 'auto'); }
+    var m = $('#sound-meta');
+    if (m) m.textContent = (head.authorName ? head.authorName + ' · ' : '') + items.length + ' فيديو';
+    grid.innerHTML = '';
+    items.forEach(function (item) {
+      var tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'tile';
+      tile.dataset.id = item.id;
+      tile.innerHTML = '<img alt="" loading="lazy">' +
+        '<span class="tile__badge"></span>' +
+        '<span class="tile__play"><svg class="icon"><use href="#i-play"></use></svg></span>' +
+        '<span class="tile__shade"></span>';
+      tile.querySelector('img').src = item.poster || 'assets/icon-192.png';
+      tile.querySelector('.tile__badge').textContent = catLabel(item.category);
+      tile.querySelector('.tile__shade').textContent = item.title;
+      grid.appendChild(tile);
+    });
   }
 
   function promptSignIn(line) {
@@ -1942,6 +2037,9 @@
     if (sc) { sc.value = '0'; sc.max = '100'; }
     $('#btn-publish').disabled = false;
     $('#file-input').value = '';
+    uploadSound = null;
+    var sv = $('#up-sound-value');
+    if (sv) sv.textContent = 'الصوت الأصلي';
     setVisibility('public');
   }
 
@@ -2137,6 +2235,13 @@
       shared = true;
       if (fb && fb.ready && me) {
         try {
+          var sndRec = uploadSound || {
+            id: 'snd_' + id,
+            title: 'الصوت الأصلي — ' + (myName() || meHandle()),
+            authorId: me.uid,
+            authorName: myName() || meHandle(),
+            authorPhoto: myPhoto() || ''
+          };
           await fb.addVideo({
             authorId: me.uid,
             authorName: myName() || meHandle(),
@@ -2145,6 +2250,11 @@
             src: src,
             poster: rec.poster || '',
             category: cat,
+            soundId: sndRec.id,
+            soundTitle: sndRec.title,
+            soundAuthorId: sndRec.authorId || me.uid,
+            soundAuthorName: sndRec.authorName || myName() || meHandle(),
+            soundAuthorPhoto: sndRec.authorPhoto || myPhoto() || '',
             likesCount: 0,
             commentCount: 0
           });
@@ -2153,7 +2263,12 @@
       store.data.uploads.unshift({
         id: id, title: title, channel: channel, category: cat,
         duration: rec.duration, ts: rec.ts, src: src,
-        uid: me ? me.uid : '', displayName: myName() || '', authorPhoto: myPhoto() || ''
+        uid: me ? me.uid : '', displayName: myName() || '', authorPhoto: myPhoto() || '',
+        soundId: (uploadSound && uploadSound.id) || ('snd_' + id),
+        soundTitle: (uploadSound && uploadSound.title) || ('الصوت الأصلي — ' + (myName() || meHandle())),
+        soundAuthorId: (uploadSound && uploadSound.authorId) || (me ? me.uid : ''),
+        soundAuthorName: (uploadSound && uploadSound.authorName) || myName() || '',
+        soundAuthorPhoto: (uploadSound && uploadSound.authorPhoto) || myPhoto() || ''
       });
       store.data.channel = channel;
       store.save();
@@ -2161,6 +2276,11 @@
         id: id, type: 'file', src: src, poster: rec.poster || '',
         title: title, channel: channel, avatar: initial(channel),
         authorId: me ? me.uid : '', displayName: myName() || '', authorPhoto: myPhoto() || '',
+        soundId: (uploadSound && uploadSound.id) || ('snd_' + id),
+        soundTitle: (uploadSound && uploadSound.title) || ('الصوت الأصلي — ' + (myName() || meHandle())),
+        soundAuthorId: (uploadSound && uploadSound.authorId) || (me ? me.uid : ''),
+        soundAuthorName: (uploadSound && uploadSound.authorName) || myName() || '',
+        soundAuthorPhoto: (uploadSound && uploadSound.authorPhoto) || myPhoto() || '',
         category: cat, audio: 'الصوت الأصلي — ' + channel,
         tags: [], comments: [], origin: 'shared'
       });
@@ -2174,7 +2294,13 @@
       }
       store.data.uploads.unshift({
         id: id, title: title, channel: channel, category: cat,
-        duration: rec.duration, ts: rec.ts
+        duration: rec.duration, ts: rec.ts,
+        uid: me ? me.uid : '', displayName: myName() || '', authorPhoto: myPhoto() || '',
+        soundId: (uploadSound && uploadSound.id) || ('snd_' + id),
+        soundTitle: (uploadSound && uploadSound.title) || ('الصوت الأصلي — ' + (myName() || meHandle())),
+        soundAuthorId: (uploadSound && uploadSound.authorId) || (me ? me.uid : ''),
+        soundAuthorName: (uploadSound && uploadSound.authorName) || myName() || '',
+        soundAuthorPhoto: (uploadSound && uploadSound.authorPhoto) || myPhoto() || ''
       });
       store.data.channel = channel;
       store.save();
@@ -2218,6 +2344,11 @@
         authorId: owner,
         displayName: meta.displayName || (mine ? myName() : ''),
         authorPhoto: meta.authorPhoto || (mine ? myPhoto() : ''),
+        soundId: meta.soundId || ('snd_' + meta.id),
+        soundTitle: meta.soundTitle || '',
+        soundAuthorId: meta.soundAuthorId || owner,
+        soundAuthorName: meta.soundAuthorName || '',
+        soundAuthorPhoto: meta.soundAuthorPhoto || '',
         category: meta.category || 'religion',
         duration: meta.duration || 0,
         ts: meta.ts,
@@ -2901,6 +3032,8 @@
 
   var PRAYERS = [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
   var adhanTimer = null;
+  var soundId = '';        // the sound page is open on this one
+  var uploadSound = null;  // null means the upload keeps its own audio
   var adhanAudio = null;
   var adhanNeedsTap = false;
   var ADHAN_AUDIO = {
@@ -3682,6 +3815,11 @@
             category: r.category || 'religion',
             origin: 'remote',
             authorId: r.authorId || '',
+            soundId: r.soundId || '',
+            soundTitle: r.soundTitle || '',
+            soundAuthorId: r.soundAuthorId || '',
+            soundAuthorName: r.soundAuthorName || '',
+            soundAuthorPhoto: r.soundAuthorPhoto || '',
             tags: [],
             comments: []
           };
@@ -4181,7 +4319,12 @@
   function route() {
     var parts = (location.hash || '#feed').replace('#', '').split('/');
     var h = parts[0];
-    if (['feed', 'upload', 'profile', 'search', 'channel', 'messages', 'thread', 'notifications', 'reports'].indexOf(h) === -1) h = 'feed';
+    if (['feed', 'upload', 'profile', 'search', 'channel', 'sound', 'messages', 'thread', 'notifications', 'reports'].indexOf(h) === -1) h = 'feed';
+    if (h === 'sound') {
+      var sid = '';
+      try { sid = decodeURIComponent(parts[1] || ''); } catch (e) { sid = parts[1] || ''; }
+      if (sid) { soundId = sid; renderSound(); showView('sound'); return; }
+    }
     if (h === 'thread') {
       var cid = '';
       try { cid = decodeURIComponent(parts[1] || ''); } catch (e) { cid = parts[1] || ''; }
@@ -7951,6 +8094,60 @@
     $('#preview').addEventListener('play', function () { $('#preview-toggle').classList.add('is-playing'); });
     $('#preview').addEventListener('pause', function () { $('#preview-toggle').classList.remove('is-playing'); });
 
+    var soundPick = $('#sound-pick');
+    function closeSoundPicker() { if (soundPick) soundPick.hidden = true; }
+    function openSoundPicker() {
+      var list = $('#sound-pick-list');
+      if (!soundPick || !list) return;
+      list.innerHTML = '';
+      function row(title, sub, photo, on, pick) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'picker__row' + (on ? ' is-on' : '');
+        var d = document.createElement('span');
+        d.className = 'disc';
+        if (photo) {
+          var im = document.createElement('img');
+          im.alt = '';
+          im.referrerPolicy = 'no-referrer';
+          im.src = photo;
+          d.appendChild(im);
+        }
+        var txt = document.createElement('span');
+        var bb = document.createElement('b');
+        bb.setAttribute('dir', 'auto');
+        bb.textContent = title;
+        var sm = document.createElement('small');
+        sm.textContent = sub || '';
+        txt.appendChild(bb);
+        txt.appendChild(sm);
+        b.appendChild(d);
+        b.appendChild(txt);
+        b.addEventListener('click', function () { pick(); closeSoundPicker(); });
+        list.appendChild(b);
+      }
+      row('الصوت الأصلي', 'التسجيل اللي في الفيديو نفسه', myPhoto() || '', !uploadSound, function () {
+        uploadSound = null;
+        var sv = $('#up-sound-value');
+        if (sv) sv.textContent = 'الصوت الأصلي';
+      });
+      soundsInApp().forEach(function (entry) {
+        var snd = entry.sound;
+        row(snd.title || 'صوت', (snd.authorName ? snd.authorName + ' · ' : '') + entry.uses + ' فيديو', snd.authorPhoto, !!(uploadSound && uploadSound.id === snd.id), function () {
+          uploadSound = { id: snd.id, title: snd.title, authorId: snd.authorId, authorName: snd.authorName, authorPhoto: snd.authorPhoto };
+          var sv = $('#up-sound-value');
+          if (sv) sv.textContent = snd.title || 'صوت';
+        });
+      });
+      soundPick.hidden = false;
+    }
+    var upSoundRow = $('#up-sound');
+    if (upSoundRow) upSoundRow.addEventListener('click', openSoundPicker);
+    var soundPickClose = $('#sound-pick-close');
+    if (soundPickClose) soundPickClose.addEventListener('click', closeSoundPicker);
+    if (soundPick) soundPick.addEventListener('click', function (ev) { if (ev.target === soundPick) closeSoundPicker(); });
+    var soundBack = $('#sound-back');
+    if (soundBack) soundBack.addEventListener('click', function () { history.back(); });
     $('#btn-publish').addEventListener('click', publish);
     $('#btn-cancel').addEventListener('click', function () { resetEditor(); toast('اتلغى'); });
     $('#up-cats').addEventListener('click', function (e) {

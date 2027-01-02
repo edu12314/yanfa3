@@ -228,6 +228,25 @@
     </div>
   </section>
 
+  <!-- ============ SOUND ============ -->
+  <section class="view view--page" id="view-sound" aria-label="الصوت">
+    <header class="chan">
+      <button class="chan__back" id="sound-back" type="button" aria-label="رجوع">
+        <svg class="icon"><use href="#i-back"></use></svg>
+      </button>
+      <div class="chan__head">
+        <span class="disc disc--lg" id="sound-disc" aria-hidden="true"></span>
+        <div class="chan__id">
+          <h1 id="sound-title" dir="auto"></h1>
+          <span class="chan__meta" id="sound-meta"></span>
+        </div>
+      </div>
+    </header>
+    <div class="page-body page-body--flush">
+      <div class="grid" id="sound-grid"></div>
+    </div>
+  </section>
+
   <!-- ============ UPLOAD ============ -->
   <section class="view view--page" id="view-upload" aria-label="رفع فيديو">
     <header class="pagehead">
@@ -279,6 +298,11 @@
           <span class="field__label">القسم</span>
           <div class="chips" id="up-cats" role="radiogroup" aria-label="القسم"></div>
         </div>
+
+        <button class="setrow" id="up-sound" type="button">
+          <span class="setrow__label">الصوت</span>
+          <span class="setrow__value" id="up-sound-value">الصوت الأصلي</span>
+        </button>
 
         <div class="field">
           <span class="field__label">مين يشوفه</span>
@@ -886,6 +910,19 @@
     </div>
   </div>
 
+  <!-- ============ SOUND PICKER ============ -->
+  <div class="picker" id="sound-pick" hidden role="dialog" aria-modal="true" aria-label="اختار الصوت">
+    <div class="picker__box">
+      <div class="picker__head">
+        <h2>اختار الصوت</h2>
+        <button class="picker__close" id="sound-pick-close" type="button" aria-label="إغلاق">
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+      <div class="picker__list" id="sound-pick-list"></div>
+    </div>
+  </div>
+
   <!-- ============ FIRST RUN ============ -->
   <div class="intro" id="intro" hidden>
     <div class="intro__inner">
@@ -906,6 +943,6 @@
 <script src="assets/js/profanity.js?v=137"></script>
 <script type="module" src="assets/js/firebase.js?v=137"></script>
 <script src="assets/js/i18n.js?v=137"></script>
-<script src="assets/js/app.js?v=145"></script>
+<script src="assets/js/app.js?v=146"></script>
 </body>
 </html>
