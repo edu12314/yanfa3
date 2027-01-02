@@ -3346,7 +3346,6 @@
         body.appendChild(meta);
         row.appendChild(av);
         row.appendChild(body);
-        row.addEventListener('click', function () { openProfileOf(p.uid); });
         box.appendChild(row);
       });
       if (hits.length) {
@@ -6523,7 +6522,9 @@
     $('#search-results').addEventListener('click', function (e) {
       var row = e.target.closest('.res');
       if (!row) return;
-      openItem(row.dataset.id);
+      // a people row opens that person's profile; a video row opens the video
+      if (row.dataset.uid) { openProfileOf(row.dataset.uid); return; }
+      if (row.dataset.id) openItem(row.dataset.id);
     });
 
     // first run
