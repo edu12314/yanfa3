@@ -5382,6 +5382,92 @@
     }
   }
 
+  /* ------------------------------------------------------- find friends */
+
+  // the contact picker hands over only the people he chooses, never the whole book
+  async function findFriends() {
+    var box = $('#find-results');
+    if (!box) return;
+    if (!me) { promptSignIn('عشان تلاقي أصحابك، سجّل دخولك الأول'); return; }
+    box.hidden = false;
+    box.innerHTML = '';
+    function note(t) {
+      var p = document.createElement('p');
+      p.className = 'findres__note';
+      p.textContent = t;
+      box.appendChild(p);
+    }
+    if (!navigator.contacts || !navigator.contacts.select) {
+      note('اختيار جهات الاتصال مش متاح هنا. افتح التطبيق على الأندرويد وجرب.');
+      return;
+    }
+    var picked = [];
+    try {
+      picked = await navigator.contacts.select(['name', 'tel'], { multiple: true });
+    } catch (e) {
+      note('مقدرتش أفتح جهات الاتصال — جرّب تاني.');
+      return;
+    }
+    if (!picked || !picked.length) { box.hidden = true; return; }
+    var nameKeys = {};
+    var telKeys = {};
+    picked.forEach(function (c) {
+      (c.name || []).forEach(function (n) { var k = norm(n); if (k) nameKeys[k] = 1; });
+      (c.tel || []).forEach(function (t) {
+        var d = String(t).replace(/[^0-9]/g, '');
+        if (d.length >= 8) telKeys['+' + d] = 1;
+      });
+    });
+    var people = peopleIndex();
+    var hits = [];
+    var seen = {};
+    people.forEach(function (p) {
+      if (!p.uid || (me && p.uid === me.uid)) return;
+      var nk = norm(p.name || '');
+      var uk = norm(p.username || '');
+      var byName = (nk && nameKeys[nk]) || (uk && nameKeys[uk]);
+      if (byName && !seen[p.uid]) { seen[p.uid] = 1; hits.push(p); }
+    });
+    if (!hits.length) {
+      note('مفيش حد من اللي اخترتهم موجود على ينفع لسه.');
+      return;
+    }
+    note(hits.length + ' من اللي اخترتهم موجودين هنا:');
+    hits.forEach(function (p) {
+      var row = document.createElement('div');
+      row.className = 'findres__row';
+      var av = document.createElement('span');
+      av.className = 'avatar';
+      fillAvatar(av, p.photo || '', p.name || p.username || '');
+      var id = document.createElement('div');
+      id.className = 'findres__id';
+      var b = document.createElement('b');
+      b.setAttribute('dir', 'auto');
+      b.textContent = p.name || ('@' + p.username);
+      var h = document.createElement('span');
+      h.setAttribute('dir', 'auto');
+      h.textContent = p.username ? '@' + p.username : '';
+      id.appendChild(b);
+      id.appendChild(h);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'findres__follow';
+      var on = isFollowing({ uid: p.uid, name: p.username });
+      btn.classList.toggle('is-on', on);
+      btn.textContent = on ? 'متابَع' : 'متابعة';
+      btn.addEventListener('click', async function () {
+        await toggleFollow(p.username, p.uid);
+        var nowOn = isFollowing({ uid: p.uid, name: p.username });
+        btn.classList.toggle('is-on', nowOn);
+        btn.textContent = nowOn ? 'متابَع' : 'متابعة';
+      });
+      row.appendChild(av);
+      row.appendChild(id);
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }
+
   function openReport(mid) {
     var msg = (threadRows || []).filter(function (m) { return m.id === mid; })[0];
     if (!msg || !me) return;
@@ -8437,6 +8523,8 @@
     if (soundPick) soundPick.addEventListener('click', function (ev) { if (ev.target === soundPick) closeSoundPicker(); });
     var soundBack = $('#sound-back');
     if (soundBack) soundBack.addEventListener('click', function () { history.back(); });
+    var findBtn = $('#find-friends');
+    if (findBtn) findBtn.addEventListener('click', findFriends);
     var recBtn = $('#btn-record');
     if (recBtn) recBtn.addEventListener('click', openCamera);
     var capShoot = $('#cap-shoot');
