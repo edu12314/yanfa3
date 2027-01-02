@@ -3190,7 +3190,7 @@
           loadAcctSlice(nextUid);
           resetAccountMemory();
         }
-        if (u) loadMyProfile(); else myProfile = null;
+        if (u) { loadMyProfile(); loadBlocks(); } else { myProfile = null; store.data.blocked = {}; store.save(); }
         // a different account sees different likes, comments and reposts
         social = {};
         sheetComments = null;
@@ -5985,7 +5985,8 @@
     list.hidden = false;
     if (empty) empty.hidden = true;
     var seen = notifSeen();
-    notifRows.forEach(function (r) {
+    // a blocked person's activity is not for him either
+    notifRows.filter(function (r) { return !isBlocked(r.uid); }).forEach(function (r) {
       var who = (r.kind === 'comment' && r.name) ? r.name : personOf(r.uid).name;
       var row = document.createElement('button');
       row.type = 'button';
