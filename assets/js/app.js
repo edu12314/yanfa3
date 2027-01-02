@@ -3481,33 +3481,6 @@
     }
   }
 
-  var backNav = false;
-
-  // the phone's own back button: whatever is on top closes first, then the screens step back
-  window.addEventListener('popstate', function () {
-    var open = $$('.scrim.is-on').filter(function (x) { return !x.hidden; })[0];
-    if (open) {
-      open.click();
-      history.pushState({ view: currentView }, '', location.hash);
-      return;
-    }
-    var h = String(location.hash || '').replace(/^#/, '');
-    var parts = h.split('/');
-    var name = parts[0] || 'feed';
-    if (name === 'page' && parts[1]) {
-      backNav = true;
-      openPage(decodeURIComponent(parts[1]));
-      backNav = false;
-      return;
-    }
-    if (name === 'thread' && parts[1]) threadId = decodeURIComponent(parts[1]);
-    if (name === 'page') name = 'settings';
-    if (!name || name === currentView) return;
-    backNav = true;
-    showView(name);
-    backNav = false;
-  });
-
   function showView(name) {
     // leaving the feed stops the sound with it
     if (name !== 'feed') {
@@ -3532,10 +3505,7 @@
       : (name === 'page' && pageKey) ? ('#page/' + pageKey)
       : ('#' + name);
     if (location.hash !== wantHash) {
-      // every screen is its own history entry, so the phone's back button steps back
-      // through them; going back does not add a second entry
-      if (backNav) history.replaceState(null, '', wantHash);
-      else history.pushState({ view: name }, '', wantHash);
+      history.replaceState(null, '', wantHash);
     }
     if (name === 'profile') renderProfile();
     if (name === 'settings') renderSettings();
