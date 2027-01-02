@@ -5258,6 +5258,10 @@
     }
     sheet.hidden = false;
     if (scrim) scrim.hidden = false;
+    requestAnimationFrame(function () {
+      if (scrim) scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
     var note = $('#mic-note');
     var stream = await micStream();
     if (!stream) {
@@ -8881,8 +8885,14 @@
       stopMic();
       var sheet = $('#mic-sheet');
       var scrim = $('#edit-scrim');
-      if (sheet) sheet.hidden = true;
-      if (scrim && $('#edit-sheet') && $('#edit-sheet').hidden) scrim.hidden = true;
+      if (sheet) {
+        sheet.classList.remove('is-on');
+        setTimeout(function () { sheet.hidden = true; }, 240);
+      }
+      if (scrim && $('#edit-sheet') && $('#edit-sheet').hidden) {
+        scrim.classList.remove('is-on');
+        setTimeout(function () { scrim.hidden = true; }, 240);
+      }
     });
     var recFix = $('#rec-fix');
     if (recFix) recFix.addEventListener('click', function () { cancelVoice(); openMicSheet(); });
