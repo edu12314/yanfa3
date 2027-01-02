@@ -2247,6 +2247,10 @@
       shared = true;
       if (fb && fb.ready && me) {
         try {
+          var pubVis = (function () {
+            var chip = $('#up-vis .chip.is-active');
+            return (chip && chip.dataset.vis === 'private') ? 'private' : 'public';
+          })();
           var sndRec = uploadSound || {
             id: 'snd_' + id,
             title: 'الصوت الأصلي — ' + (myName() || meHandle()),
@@ -2262,6 +2266,7 @@
             src: src,
             poster: rec.poster || '',
             category: cat,
+            privacy: pubVis,
             soundId: sndRec.id,
             soundTitle: sndRec.title,
             soundAuthorId: sndRec.authorId || me.uid,
@@ -3820,7 +3825,7 @@
           resetAccountMemory();
         }
         if (u) { loadMyProfile(); loadBlocks(); } else { myProfile = null; store.data.blocked = {}; store.save(); }
-        if (u && !u.isAnonymous) claimUrlPushToken();
+        if (u && !u.isAnonymous) { claimUrlPushToken(); privacyBackfill(); }
         scheduleAdhan();
         // a different account sees different likes, comments and reposts
         social = {};
@@ -3951,6 +3956,21 @@
   }
 
   // videos read the uploader's current name and photo, falling back to the snapshot on the video
+  var privacyPassDone = {};
+  async function privacyBackfill() {
+    if (!me || !fb || !fb.ready || !fb.listVideos || !fb.updateVideo) return;
+    if (privacyPassDone[me.uid]) return;
+    privacyPassDone[me.uid] = true;
+    var rows = [];
+    try { rows = await fb.listVideos(200); } catch (e) { return; }
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r || r.authorId !== me.uid) continue;
+      if (r.privacy === 'public' || r.privacy === 'private') continue;
+      try { await fb.updateVideo(r.id, { privacy: 'public' }); } catch (e) { privacyPassDone[me.uid] = false; }
+    }
+  }
+
   function refreshAuthors() {
     var touched = false;
     store.data.uploads.forEach(function (u) {
