@@ -3225,6 +3225,10 @@
         me = u;
         if (switched) {
           // nothing of the last account carries over: its follows, likes, uploads and caches
+          if (prevUid && fb && fb.deletePushTokens) {
+            // and its notifications stop too: the token documents belong to that account
+            fb.deletePushTokens(prevUid).catch(function () { });
+          }
           loadAcctSlice(nextUid);
           resetAccountMemory();
         }
@@ -6170,7 +6174,8 @@
     var pushVal = $('#set-push-value');
     if (pushVal) {
       var st = (fb && fb.ready && fb.pushPermission) ? fb.pushPermission() : 'unsupported';
-      pushVal.textContent = st === 'granted' ? 'مفتوحة' : (st === 'denied' ? 'مقفولة من المتصفح' : (st === 'unsupported' ? 'مش متاحة هنا' : 'مقفولة'));
+      var who = signedIn ? (myName() || 'حسابك') : '';
+      pushVal.textContent = st === 'granted' ? (who ? ('مفتوحة لحساب ' + who) : 'مفتوحة') : (st === 'denied' ? 'مقفولة من المتصفح' : (st === 'unsupported' ? 'مش متاحة هنا' : 'مقفولة'));
     }
     var blkGroup = $('#set-blocked-group');
     var blkCount = $('#set-blocked-count');

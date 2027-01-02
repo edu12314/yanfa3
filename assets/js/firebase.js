@@ -307,6 +307,20 @@ async function notifyUser(to, title, body, url) {
   } catch (e) { return false; }
 }
 
+
+// a token belongs to the account that was signed in when it was issued. when that
+// account signs out or another one takes over, its documents go, so nothing keeps
+// pushing to a device for an account that is no longer there
+async function deletePushTokens(uid) {
+  if (!db || !uid) return false;
+  const out = [];
+  for (const platform of ['web', 'android']) {
+    try { await deleteDoc(doc(db, 'tokens', uid + '_' + platform)); out.push(platform); }
+    catch (e) { /* nothing stored for that platform */ }
+  }
+  return out;
+}
+
 /* ---------------------------------------------------------------- blocks */
 // one document per pair, named by the two uids, so a block is one write to set
 // and one to undo, and the same pair can never exist twice
@@ -648,6 +662,7 @@ window.FB = {
   enablePush,
   disablePush,
   registerPushToken,
+  deletePushTokens,
   notifyUser,
   listFollowing,
   deleteStory,

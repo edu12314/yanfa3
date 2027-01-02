@@ -112,7 +112,7 @@ async function sendOne(saToken, t, title, body, url) {
         token: t.token,
         notification: { title, body },
         data: { url: url || '/yanfa3/' },
-        android: { priority: 'high', notification: { channelId: 'yanfa3', sound: 'default' } },
+        android: { priority: 'high', notification: { channelId: 'yanfa3_high_v1', sound: 'default' } },
         webpush: {
           notification: { icon: '/yanfa3/assets/icon-192.png', dir: 'rtl', lang: 'ar' },
           fcmOptions: { link: url || '/yanfa3/' }
