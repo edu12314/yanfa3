@@ -760,6 +760,11 @@
         <span class="field__label">لينك (اختياري)</span>
         <input id="edit-link" type="url" maxlength="120" placeholder="https://" autocomplete="off" dir="ltr">
       </label>
+      <label class="field">
+        <span class="field__label">رقم الموبايل (اختياري)</span>
+        <input id="edit-phone" type="tel" inputmode="tel" maxlength="20" placeholder="+20 100 000 0000" autocomplete="off" dir="ltr">
+        <span class="field__hint" id="edit-phone-note">بينفع تلاقي أصحابك اللي عندهم ينفع. الرقم بيتخزن مشفّر، ومحدش يشوفه — لا في حسابك ولا في البحث.</span>
+      </label>
       <p class="editprofile__note">الاسم والصورة والنبذة بيظهروا على حسابك، ولو غيّرت الاسم أو الصورة بيتغيّروا على فيديوهاتك القديمة كمان.</p>
       <div class="editprofile__actions">
         <button class="btn btn--primary" id="edit-save" type="button">حفظ</button>
@@ -986,6 +991,6 @@
 <script src="assets/js/profanity.js?v=137"></script>
 <script type="module" src="assets/js/firebase.js?v=137"></script>
 <script src="assets/js/i18n.js?v=137"></script>
-<script src="assets/js/app.js?v=155"></script>
+<script src="assets/js/app.js?v=156"></script>
 </body>
 </html>

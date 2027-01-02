@@ -517,6 +517,10 @@
     'اختار الصوت': 'Choose a sound',
     'التسجيل اللي في الفيديو نفسه': 'The recording in the video itself',
     'صوت': 'Sound',
+    'رقم الموبايل (اختياري)': 'Phone number (optional)',
+    'بينفع تلاقي أصحابك اللي عندهم ينفع. الرقم بيتخزن مشفّر، ومحدش يشوفه — لا في حسابك ولا في البحث.': 'It helps you find friends who are on Yanfa3. The number is stored encrypted and nobody sees it, not on your profile and not in search.',
+    'رقمك متسجل ومشفّر. اكتب رقم جديد لو عايز تغيّره، أو سيبه فاضي.': 'Your number is saved and encrypted. Type a new one to change it, or leave it empty.',
+    'رقم الموبايل': 'Phone number',
 });
 
   // English back to the Arabic source. Some text is written by the app while English is

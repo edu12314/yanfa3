@@ -2586,6 +2586,33 @@
 
   var editPhoto = null;
 
+  // the number is never stored as text: only its hash, and the same hash of a contact's
+  // number is what makes a match. Nothing shows the number back, not even to him.
+  function e164(raw) {
+    var d = String(raw || '').replace(/[^0-9+]/g, '');
+    if (!d) return '';
+    if (d.indexOf('00') === 0) d = '+' + d.slice(2);
+    if (d.charAt(0) !== '+') {
+      if (d.charAt(0) === '0') d = '+20' + d.slice(1);   // an Egyptian local number
+      else if (d.length <= 11) d = '+20' + d;
+      else d = '+' + d;
+    }
+    return d;
+  }
+
+  async function phoneHash(raw) {
+    var num = e164(raw);
+    if (!num || num.length < 8) return '';
+    var text = 'yanfa3-phone-v1:' + num;
+    try {
+      if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+        var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      }
+    } catch (e) { }
+    return '';
+  }
+
   function openEditSheet() {
     if (!me) return;
     editPhoto = myPhoto() || '';
@@ -2597,6 +2624,14 @@
     if (detEl) detEl.value = String((myProfile && myProfile.details) || '');
     var lnkEl = $('#edit-link');
     if (lnkEl) lnkEl.value = String((myProfile && myProfile.link) || '');
+    var phoneEl = $('#edit-phone');
+    if (phoneEl) phoneEl.value = '';
+    var phoneNote = $('#edit-phone-note');
+    if (phoneNote) {
+      phoneNote.textContent = (myProfile && myProfile.phoneHash)
+        ? 'رقمك متسجل ومشفّر. اكتب رقم جديد لو عايز تغيّره، أو سيبه فاضي.'
+        : 'بينفع تلاقي أصحابك اللي عندهم ينفع. الرقم بيتخزن مشفّر، ومحدش يشوفه — لا في حسابك ولا في البحث.';
+    }
     var sheet = $('#edit-sheet');
     var scrim = $('#edit-scrim');
     scrim.hidden = false;
@@ -2831,11 +2866,18 @@
     var bioEl = $('#edit-bio');
     var detEl = $('#edit-details');
     var lnkEl = $('#edit-link');
-    var saved = await saveMyProfile(name, editPhoto || '', {
+    var phoneEl = $('#edit-phone');
+    var extra = {
       bio: bioEl ? bioEl.value.trim().slice(0, 140) : '',
       details: detEl ? detEl.value.trim().slice(0, 40) : '',
       link: lnkEl ? lnkEl.value.trim().slice(0, 120) : ''
-    });
+    };
+    if (phoneEl && phoneEl.value.trim()) {
+      var h = await phoneHash(phoneEl.value.trim());
+      if (!h) { toast('الرقم ده مش مفهوم — اكتبه بالمقدمة الدولية'); btn.disabled = false; return; }
+      extra.phoneHash = h;
+    }
+    var saved = await saveMyProfile(name, editPhoto || '', extra);
     btn.disabled = false;
     closeEditSheet();
     renderProfileId();
@@ -3896,6 +3938,7 @@
       if (extra.bio !== undefined) patch.bio = extra.bio;
       if (extra.details !== undefined) patch.details = extra.details;
       if (extra.link !== undefined) patch.link = extra.link;
+      if (extra.phoneHash) patch.phoneHash = extra.phoneHash;
     }
     myProfile = Object.assign({}, myProfile || {}, patch);
     profileCache[me.uid] = myProfile;
@@ -5478,11 +5521,16 @@
     var telKeys = {};
     picked.forEach(function (c) {
       (c.name || []).forEach(function (n) { var k = norm(n); if (k) nameKeys[k] = 1; });
-      (c.tel || []).forEach(function (t) {
-        var d = String(t).replace(/[^0-9]/g, '');
-        if (d.length >= 8) telKeys['+' + d] = 1;
-      });
     });
+    // the numbers never leave the page as numbers: only their hashes are compared
+    var numbers = [];
+    picked.forEach(function (c) {
+      (c.tel || []).forEach(function (t) { if (e164(t)) numbers.push(t); });
+    });
+    for (var ni = 0; ni < numbers.length; ni++) {
+      var hh = await phoneHash(numbers[ni]);
+      if (hh) telKeys[hh] = 1;
+    }
     var people = peopleIndex();
     var hits = [];
     var seen = {};
@@ -5490,8 +5538,10 @@
       if (!p.uid || (me && p.uid === me.uid)) return;
       var nk = norm(p.name || '');
       var uk = norm(p.username || '');
+      var rec = usersBook[p.uid] || {};
+      var byPhone = !!(rec.phoneHash && telKeys[rec.phoneHash]);
       var byName = (nk && nameKeys[nk]) || (uk && nameKeys[uk]);
-      if (byName && !seen[p.uid]) { seen[p.uid] = 1; hits.push(p); }
+      if ((byPhone || byName) && !seen[p.uid]) { seen[p.uid] = 1; hits.push(p); }
     });
     if (!hits.length) {
       note('مفيش حد من اللي اخترتهم موجود على ينفع لسه.');
