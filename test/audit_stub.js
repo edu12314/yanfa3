@@ -13,7 +13,7 @@ document.documentElement.innerHTML = clean;
 localStorage.clear();
 localStorage.setItem('yanfa3.v1', JSON.stringify({ likes: {}, saves: {}, comments: {}, follows: {}, hidden: {}, uploads: [{ id: 'up1', title: 'فيديو رفعته أنا', channel: 'mohamed', category: 'science', duration: 12, ts: Date.now(), src: 'https://example.invalid/own.mp4' }], muted: true, hintSeen: true, introSeen: true, lang: 'ar', theme: 'night', channel: 'mohamed', notifSeen: 0 }));
 
-const ME = 'uidME', A = 'uidA', B = 'uidB';
+const ME = 'uidA', A = 'uidME', B = 'uidB';
 const USERS = [
   { uid: ME, username: 'mohamed', usernameLower: 'mohamed', name: 'محمد سعد', onboarded: true, verified: true, admin: true },
   { uid: A, username: 'ahmed_x', usernameLower: 'ahmed_x', name: 'أحمد علي', onboarded: true },
