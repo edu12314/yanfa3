@@ -460,6 +460,15 @@
     'الحذف مش راضي يتم — ': 'The delete did not go through — ',
     'التعديل مش راضي يتسجّل — ': 'The edit did not save — ',
     'إلغاء الرد': 'Cancel reply',
+    'الأذان': 'Adhan',
+    'إيقاف الأذان': 'Stop the adhan',
+    'الأذان اتفتح': 'Adhan is on',
+    'الأذان اتقفل': 'Adhan is off',
+    'الفجر': 'Fajr',
+    'الظهر': 'Dhuhr',
+    'العصر': 'Asr',
+    'المغرب': 'Maghrib',
+    'العشاء': 'Isha',
 });
 
   // English back to the Arabic source. Some text is written by the app while English is
