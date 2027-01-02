@@ -95,6 +95,8 @@ const base = {
   ensureAnonUser: async () => ({ uid: 'anon1' }),
   addVideoView: async () => true,
   createVideoDoc: async () => 'v9', addVideo: async () => 'v9',
+  getCommentLikes: async (vid, cid, uid) => ({ count: 2, mine: false }),
+  setCommentLike: async (vid, cid, uid, on) => { (window.__calls = window.__calls || []).push(['setCommentLike', vid, cid, uid, on]); return true; },
   updateVideo: async (id, patch) => { (window.__calls = window.__calls || []).push(['updateVideo', id, patch]); return true; },
   deleteVideo: async (id) => { (window.__calls = window.__calls || []).push(['deleteVideo', id]); return true; },
   storyExpiry: (h) => Date.now() + (h || 24) * 3600000,
