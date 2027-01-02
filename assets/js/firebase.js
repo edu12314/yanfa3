@@ -10,7 +10,7 @@ import {
   browserLocalPersistence, signInAnonymously
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {
-  getFirestore, collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, doc,
+  getFirestore, collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, updateDoc, doc,
   query, where, orderBy, limit, serverTimestamp, onSnapshot, Timestamp
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
@@ -97,6 +97,21 @@ async function addVideo(data) {
   }, data);
   const refDoc = await addDoc(collection(db, 'videos'), payload);
   return refDoc.id;
+}
+
+
+// the owner's own edits: title, cover, privacy. The rules let the author change these
+// and keep src and authorId untouched
+async function updateVideo(id, patch) {
+  if (!db || !id) throw new Error('no-db');
+  await updateDoc(doc(db, 'videos', id), patch || {});
+  return true;
+}
+
+async function deleteVideo(id) {
+  if (!db || !id) throw new Error('no-db');
+  await deleteDoc(doc(db, 'videos', id));
+  return true;
 }
 
 async function getProfile(uid) {
@@ -663,6 +678,8 @@ window.FB = {
   disablePush,
   registerPushToken,
   deletePushTokens,
+  updateVideo,
+  deleteVideo,
   notifyUser,
   listFollowing,
   deleteStory,

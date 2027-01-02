@@ -1159,6 +1159,7 @@
       var k = vkey(i);
       if (!k || store.has('hidden', k)) return;
       if (i.authorId && isBlocked(i.authorId)) return;   // a blocked person's videos are gone
+      if (i.privacy === 'private' && !(me && i.authorId === me.uid)) return;   // خاص is for its owner
       var first = seen[k];
       if (first) {
         // the same video can reach us twice: the built-in list and its Firestore copy.
@@ -1585,6 +1586,15 @@
       if (span) span.textContent = st.reposted ? 'شيل الريبوست' : 'ريبوست';
       label.classList.toggle('is-on', !!st.reposted);
     }
+    var mine = isMyVideo(item);
+    var editBtn = $('#share-edit');
+    var delBtn = $('#share-delete');
+    var rep = $('#share-report');
+    var hide = $('#share-hide');
+    if (editBtn) editBtn.hidden = !mine;
+    if (delBtn) delBtn.hidden = !mine;
+    if (rep) rep.hidden = mine;
+    if (hide) hide.hidden = mine;
     var hint = $('#share-hint');
     if (hint) hint.textContent = st.reposts ? (fmt(st.reposts) + ' ريبوست') : '';
     // a code for this video, so it can be opened by pointing a phone at the screen
@@ -1616,6 +1626,138 @@
     scrim.classList.remove('is-on');
     setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 260);
     shareSheetItem = null;
+  }
+
+
+  /* ------------------------------------------- own video: edit and delete */
+
+  var editVideoItem = null;
+  var editVideoPrivacy = 'public';
+  var editVideoPoster = null;   // null means the cover was not touched in this edit
+
+  function isMyVideo(it) {
+    return !!(me && it && it.authorId && it.authorId === me.uid);
+  }
+
+  function paintEditPrivacy() {
+    $$('#editvideo-privacy .chip').forEach(function (c) {
+      c.classList.toggle('is-active', c.dataset.privacy === editVideoPrivacy);
+    });
+  }
+
+  function openEditVideo(it) {
+    if (!isMyVideo(it)) return;
+    editVideoItem = it;
+    editVideoPrivacy = it.privacy === 'private' ? 'private' : 'public';
+    editVideoPoster = null;
+    var t = $('#editvideo-title');
+    if (t) t.value = it.title || '';
+    var img = $('#editvideo-cover-img');
+    if (img) {
+      if (it.poster) { img.src = it.poster; img.hidden = false; }
+      else { img.removeAttribute('src'); img.hidden = true; }
+    }
+    paintEditPrivacy();
+    var sheet = $('#editvideo-sheet');
+    var scrim = $('#editvideo-scrim');
+    if (!sheet || !scrim) return;
+    scrim.hidden = false;
+    sheet.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
+  }
+
+  function closeEditVideo() {
+    var sheet = $('#editvideo-sheet');
+    var scrim = $('#editvideo-scrim');
+    if (!sheet || !scrim) return;
+    sheet.classList.remove('is-on');
+    scrim.classList.remove('is-on');
+    setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, 240);
+    editVideoItem = null;
+  }
+
+  // a cover is a small picture: 480 wide keeps the card sharp without putting big bytes
+  // into the document, which is the rule for everything this app stores
+  function shrinkCover(file, done) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var w = 480;
+      var h = Math.round(480 * (img.naturalHeight / img.naturalWidth)) || 360;
+      var c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      try { URL.revokeObjectURL(url); } catch (e) { }
+      try { done(c.toDataURL('image/jpeg', 0.72)); } catch (e) { done(''); }
+    };
+    img.onerror = function () { try { URL.revokeObjectURL(url); } catch (e) { } done(''); };
+    img.src = url;
+  }
+
+  async function saveVideoEdit() {
+    var it = editVideoItem;
+    if (!it) return;
+    var box = $('#editvideo-title');
+    var title = ((box && box.value) || '').trim().slice(0, 140);
+    if (!title) { toast('اكتب عنوان للفيديو'); return; }
+    var patch = { title: title, privacy: editVideoPrivacy };
+    if (editVideoPoster !== null) patch.poster = editVideoPoster;
+    try {
+      if (it.docId && fb && fb.ready && fb.updateVideo) await fb.updateVideo(it.docId, patch);
+    } catch (e) {
+      toast('التعديل مش راضي يتسجّل — ' + ((e && (e.code || e.message)) || 'جرب تاني'));
+      return;
+    }
+    // the same video can sit in the feed list, the remote list and the device list
+    [FEED.items, remoteItems, uploadItems].forEach(function (list) {
+      (list || []).forEach(function (x) {
+        if (vkey(x) !== vkey(it)) return;
+        x.title = title;
+        x.privacy = editVideoPrivacy;
+        if (editVideoPoster !== null) x.poster = editVideoPoster;
+      });
+    });
+    (store.data.uploads || []).forEach(function (u) { if (u.id === it.id) u.title = title; });
+    store.save();
+    closeEditVideo();
+    renderFeed();
+    if (currentView === 'profile') renderProfile();
+    toast('الفيديو اتعدّل');
+  }
+
+  function removeVideoEverywhere(it) {
+    var k = vkey(it);
+    [FEED.items, remoteItems, uploadItems].forEach(function (list) {
+      if (!list) return;
+      for (var i = list.length - 1; i >= 0; i--) if (vkey(list[i]) === k) list.splice(i, 1);
+    });
+    if (store.data.uploads) {
+      store.data.uploads = store.data.uploads.filter(function (u) { return u.id !== it.id; });
+      store.save();
+    }
+  }
+
+  function deleteOwnVideo(it) {
+    if (!isMyVideo(it)) return;
+    closeShareSheet();
+    setTimeout(function () {
+      askConfirm('حذف الفيديو', 'الفيديو هيتشال من الفيديو ومن البروفايل نهائي. متأكد؟', 'حذف', async function () {
+        try {
+          if (it.docId && fb && fb.ready && fb.deleteVideo) await fb.deleteVideo(it.docId);
+        } catch (e) {
+          toast('الحذف مش راضي يتم — ' + ((e && (e.code || e.message)) || 'جرب تاني'));
+          return;
+        }
+        removeVideoEverywhere(it);
+        renderFeed();
+        if (currentView === 'profile') renderProfile();
+        toast('الفيديو اتشال');
+      });
+    }, 200);
   }
 
   // sharing the video itself, not just a link: the phone's own sheet can put the
@@ -7223,6 +7365,47 @@
     if (shareReport) shareReport.addEventListener('click', reportItem);
     var shareHide = $('#share-hide');
     if (shareHide) shareHide.addEventListener('click', hideItem);
+
+    var shareEdit = $('#share-edit');
+    if (shareEdit) shareEdit.addEventListener('click', function () {
+      var it = shareSheetItem;
+      closeShareSheet();
+      if (it) setTimeout(function () { openEditVideo(it); }, 200);
+    });
+    var shareDelete = $('#share-delete');
+    if (shareDelete) shareDelete.addEventListener('click', function () {
+      var it = shareSheetItem;
+      if (it) deleteOwnVideo(it);
+    });
+    var evClose = $('#editvideo-close');
+    if (evClose) evClose.addEventListener('click', closeEditVideo);
+    var evCancel = $('#editvideo-cancel');
+    if (evCancel) evCancel.addEventListener('click', closeEditVideo);
+    var evSave = $('#editvideo-save');
+    if (evSave) evSave.addEventListener('click', saveVideoEdit);
+    var evCoverBtn = $('#editvideo-cover-btn');
+    var evCoverInput = $('#editvideo-cover-input');
+    if (evCoverBtn && evCoverInput) evCoverBtn.addEventListener('click', function () { evCoverInput.click(); });
+    if (evCoverInput) evCoverInput.addEventListener('change', function () {
+      var f = evCoverInput.files && evCoverInput.files[0];
+      evCoverInput.value = '';
+      if (!f) return;
+      shrinkCover(f, function (dataUrl) {
+        if (!dataUrl) { toast('الصورة مش مقروءة'); return; }
+        editVideoPoster = dataUrl;
+        var img = $('#editvideo-cover-img');
+        if (img) { img.src = dataUrl; img.hidden = false; }
+      });
+    });
+    var evPriv = $('#editvideo-privacy');
+    if (evPriv) evPriv.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-privacy]');
+      if (!chip) return;
+      editVideoPrivacy = chip.dataset.privacy === 'private' ? 'private' : 'public';
+      paintEditPrivacy();
+    });
+    var evScrim = $('#editvideo-scrim');
+    if (evScrim) evScrim.addEventListener('click', closeEditVideo);
 
     var shareRepost = $('#share-repost');
     if (shareRepost) {
