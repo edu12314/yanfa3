@@ -3528,3 +3528,17 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
 }
 .res--person .res__thumb--avatar img { width: 100%; height: 100%; object-fit: cover; }
 .res--person .res__title { display: flex; align-items: center; }
+
+/* a report row with its clear button: the inbox is the owner's to empty */
+.reprow { display: flex; align-items: center; gap: 6px; }
+.reprow .notifrow { flex: 1 1 auto; min-width: 0; }
+.reprow__del {
+  flex: 0 0 auto;
+  width: 30px; height: 30px;
+  border: 0; border-radius: 50%;
+  background: rgba(245, 241, 232, .06);
+  color: var(--dim);
+  font-size: 13px; line-height: 1;
+  cursor: pointer;
+}
+.reprow__del:active { background: rgba(245, 241, 232, .14); color: var(--ivory); }

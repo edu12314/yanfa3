@@ -6008,8 +6008,34 @@
           else toast('الفيديو مش موجود دلوقتي');
         }
       });
-      list.appendChild(row);
+      // the inbox is the owner's: a report has to be clearable, or it stays for ever
+      var wrap = document.createElement('div');
+      wrap.className = 'reprow';
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'reprow__del';
+      del.setAttribute('aria-label', 'مسح البلاغ');
+      del.textContent = '✕';
+      del.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        deleteReportRow(r.id);
+      });
+      wrap.appendChild(row);
+      wrap.appendChild(del);
+      list.appendChild(wrap);
     });
+  }
+
+  async function deleteReportRow(id) {
+    if (!id) return;
+    if (!fb || !fb.ready || !fb.deleteReport) { toast('مش قادر أمسح البلاغ دلوقتي'); return; }
+    try { await fb.deleteReport(id); }
+    catch (e) { toast(msgFailLine('مسح البلاغ', msgFail('delete report', e))); return; }
+    reportRows = reportRows.filter(function (r) { return r.id !== id; });
+    renderReports();
+    var c = $('#set-reports-count');
+    if (c) c.textContent = reportRows.length ? fmt(reportRows.length) : '';
+    toast('البلاغ اتشال');
   }
 
   async function loadReports() {
@@ -6028,6 +6054,18 @@
         else if (typeof at === 'number') ms = at;
         return Object.assign({}, r, { at: ms });
       });
+      // name the people who reported: a reporter with no videos is not in the cache yet
+      var who = [];
+      reportRows.forEach(function (r) { if (r.byUid && who.indexOf(r.byUid) < 0) who.push(r.byUid); });
+      if (who.length && fb.getProfiles) {
+        try {
+          var profs = await fb.getProfiles(who);
+          Object.keys(profs || {}).forEach(function (u) {
+            var p = profs[u] || {};
+            profileCache[u] = { name: p.name || '', photo: p.photo || '', verified: !!p.verified };
+          });
+        } catch (e) { /* offline: the row shows the id */ }
+      }
     } catch (e) {
       reportRows = [];
     }
