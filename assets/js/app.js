@@ -5696,6 +5696,12 @@
     if (card) card.classList.toggle('is-guest', !signedIn);
     var out = $('#set-signout');
     if (out) out.hidden = !signedIn;
+    // no "download the app" row inside the installed app: it is already here
+    var installed = isStandalone();
+    var dlRow = $('#set-download');
+    if (dlRow) dlRow.hidden = installed;
+    var appGroup = $('#set-app-group');
+    if (appGroup) appGroup.hidden = installed;
 
     var lang = $('#set-lang-value');
     if (lang) lang.textContent = store.data.lang === 'en' ? 'English' : 'العربية';
