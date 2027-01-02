@@ -219,6 +219,55 @@ async function getFollowState(uid, target) {
   } catch (e) { return false; }
 }
 
+/* ---------------------------------------------------------------- push */
+
+// the Web Push certificate from the Firebase console; without it no browser can get a token
+const VAPID = 'BHadOxVf5AiZ15ZF48livuS29B54tFsqIEX0XFk0n5uWk2bPBB_M5IeEcIe7pUSCTBsu5UnxEfDsZWb4fCMeFes';
+
+function pushSupported() {
+  return typeof Notification !== 'undefined' && 'serviceWorker' in navigator && !!VAPID;
+}
+
+function pushPermission() {
+  if (!pushSupported()) return 'unsupported';
+  return Notification.permission;   // 'default' | 'granted' | 'denied'
+}
+
+// asked for from a tap in settings, never on first open
+async function enablePush() {
+  if (!pushSupported()) return { ok: false, why: 'unsupported' };
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return { ok: false, why: perm };
+  const uid = auth && auth.currentUser ? auth.currentUser.uid : '';
+  if (!uid || !db) return { ok: false, why: 'signed-out' };
+  const reg = await navigator.serviceWorker.register('/yanfa3/firebase-messaging-sw.js', { scope: '/yanfa3/' });
+  const mod = await import('https://www.gstatic.com/firebasejs/11.6.0/firebase-messaging.js');
+  const messaging = mod.getMessaging(app);
+  const token = await mod.getToken(messaging, { vapidKey: VAPID, serviceWorkerRegistration: reg });
+  if (!token) return { ok: false, why: 'no-token' };
+  // the same device can hand out a new token, so the document is named after the token
+  await setDoc(doc(db, 'tokens', token.slice(-24)), {
+    token,
+    uid,
+    platform: 'web',
+    ua: String(navigator.userAgent || '').slice(0, 140),
+    at: serverTimestamp()
+  });
+  return { ok: true, token };
+}
+
+async function disablePush() {
+  if (!pushSupported()) return { ok: false, why: 'unsupported' };
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('/yanfa3/');
+    const mod = await import('https://www.gstatic.com/firebasejs/11.6.0/firebase-messaging.js');
+    const messaging = mod.getMessaging(app);
+    await mod.deleteToken(messaging);
+    if (reg) { /* the registration stays; the token is what was removed */ }
+    return { ok: true };
+  } catch (e) { return { ok: false, why: 'failed' }; }
+}
+
 /* ---------------------------------------------------------------- blocks */
 
 // one document per pair, named by the two uids, so a block is one write to set
@@ -556,6 +605,10 @@ window.FB = {
   getFollowState,
   setBlock,
   listBlocks,
+  pushSupported,
+  pushPermission,
+  enablePush,
+  disablePush,
   listFollowing,
   deleteStory,
   deleteReport,

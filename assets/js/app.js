@@ -6128,6 +6128,11 @@
     if (thm) thm.textContent = T(themeById(store.data.theme).name);
     var admin = $('#set-admin');
     if (admin) admin.hidden = !isOwner();
+    var pushVal = $('#set-push-value');
+    if (pushVal) {
+      var st = (fb && fb.ready && fb.pushPermission) ? fb.pushPermission() : 'unsupported';
+      pushVal.textContent = st === 'granted' ? 'مفتوحة' : (st === 'denied' ? 'مقفولة من المتصفح' : (st === 'unsupported' ? 'مش متاحة هنا' : 'مقفولة'));
+    }
     var blkGroup = $('#set-blocked-group');
     var blkCount = $('#set-blocked-count');
     var blockedN = Object.keys(blockedMap()).length;
@@ -6819,6 +6824,20 @@
     if (pages) pages.addEventListener('click', function (e) {
       var row = e.target.closest('[data-page]');
       if (row) openPage(row.dataset.page);
+    });
+    var pushRow = $('#set-push');
+    if (pushRow) pushRow.addEventListener('click', async function () {
+      if (!fb || !fb.ready || !fb.enablePush) { toast('الإشعارات مش متاحة هنا'); return; }
+      var st = fb.pushPermission ? fb.pushPermission() : 'unsupported';
+      if (st === 'unsupported') { toast('المتصفح ده مش بيدعم الإشعارات'); return; }
+      if (st === 'denied') { toast('الإشعارات مقفولة من إعدادات المتصفح — افتحها من هناك'); return; }
+      toast('بنجهز الإشعارات...');
+      try {
+        var r = await fb.enablePush();
+        if (r && r.ok) { toast('الإشعارات اتفتحت — هيوصلك لما حد يعمل لايك أو تعليق أو متابعة'); renderSettings(); }
+        else if (r && r.why === 'denied') { toast('مش هينفع من غير إذن الإشعارات'); renderSettings(); }
+        else { toast('مش قادر أفعّل الإشعارات دلوقتي'); }
+      } catch (e) { toast('مش قادر أفعّل الإشعارات دلوقتي'); }
     });
     var blkRow = $('#set-blocked');
     if (blkRow) blkRow.addEventListener('click', function () {
