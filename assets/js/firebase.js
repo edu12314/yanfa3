@@ -11,7 +11,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {
   getFirestore, collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, updateDoc, doc,
-  query, where, orderBy, limit, serverTimestamp, onSnapshot, Timestamp
+  query, where, orderBy, limit, serverTimestamp, onSnapshot, Timestamp, deleteField
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const config = {
@@ -155,14 +155,26 @@ async function findUidByPhoneHash(hash) {
 
 async function saveProfile(uid, data) {
   if (!db || !uid) throw new Error('no-db');
-  await setDoc(doc(db, 'users', uid), Object.assign({ updatedAt: serverTimestamp() }, data), { merge: true });
-  // the full profile stays private to its owner; these two carry only what
-  // other people are allowed to see
+  // the phone hash never lands on the profile document; it only ever goes into
+  // the lookup, and the profile keeps a plain yes/no instead
+  const clean = Object.assign({}, data);
+  const hash = clean.phoneHash || '';
+  delete clean.phoneHash;
+  if (hash) clean.hasPhone = true;
+  await setDoc(doc(db, 'users', uid), Object.assign({ updatedAt: serverTimestamp() }, clean), { merge: true });
   try {
     const snap = await getDoc(doc(db, 'users', uid));
-    if (snap.exists()) await mirrorProfile(uid, snap.data());
+    if (snap.exists()) await mirrorProfile(uid, Object.assign({}, snap.data(), hash ? { phoneHash: hash } : {}));
   } catch (e) { /* mirroring is best effort */ }
   return true;
+}
+
+async function stripProfilePhoneHash(uid) {
+  if (!db || !uid) return false;
+  try {
+    await updateDoc(doc(db, 'users', uid), { phoneHash: deleteField(), hasPhone: true });
+    return true;
+  } catch (e) { return false; }
 }
 
 async function mirrorProfile(uid, data) {
@@ -735,6 +747,7 @@ window.FB = {
   listMyVideos,
   mirrorProfile,
   findUidByPhoneHash,
+  stripProfilePhoneHash,
   addVideo,
   getProfile,
   saveProfile,

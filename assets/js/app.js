@@ -2633,7 +2633,7 @@
     if (phoneEl) phoneEl.value = '';
     var phoneNote = $('#edit-phone-note');
     if (phoneNote) {
-      phoneNote.textContent = (myProfile && myProfile.phoneHash)
+      phoneNote.textContent = (myProfile && (myProfile.hasPhone || myProfile.phoneHash))
         ? 'رقمك متسجل ومشفّر. اكتب رقم جديد لو عايز تغيّره، أو سيبه فاضي.'
         : 'بينفع تلاقي أصحابك اللي عندهم ينفع. الرقم بيتخزن مشفّر، ومحدش يشوفه — لا في حسابك ولا في البحث.';
     }
@@ -3825,7 +3825,7 @@
           resetAccountMemory();
         }
         if (u) { loadMyProfile(); loadBlocks(); } else { myProfile = null; store.data.blocked = {}; store.save(); }
-        if (u && !u.isAnonymous) { claimUrlPushToken(); privacyBackfill(); }
+        if (u && !u.isAnonymous) { claimUrlPushToken(); privacyBackfill(); profileMirrorBackfill(); }
         scheduleAdhan();
         // a different account sees different likes, comments and reposts
         social = {};
@@ -3955,6 +3955,7 @@
       if (extra.link !== undefined) patch.link = extra.link;
       if (extra.phoneHash) patch.phoneHash = extra.phoneHash;
     }
+    if (patch.phoneHash) { patch.hasPhone = true; delete patch.phoneHash; }
     myProfile = Object.assign({}, myProfile || {}, patch);
     profileCache[me.uid] = myProfile;
     cacheProfile(me.uid, myProfile);
@@ -3966,6 +3967,21 @@
   }
 
   // videos read the uploader's current name and photo, falling back to the snapshot on the video
+  // the public directory and the phone lookup are written from the private profile
+  var mirrorPassDone = {};
+  async function profileMirrorBackfill() {
+    if (!me || !fb || !fb.ready || !fb.getProfile || !fb.mirrorProfile) return;
+    if (mirrorPassDone[me.uid]) return;
+    mirrorPassDone[me.uid] = true;
+    try {
+      var prof = await fb.getProfile(me.uid);
+      if (prof) {
+        await fb.mirrorProfile(me.uid, prof);
+        if (prof.phoneHash && fb.stripProfilePhoneHash) await fb.stripProfilePhoneHash(me.uid);
+      }
+    } catch (e) { mirrorPassDone[me.uid] = false; }
+  }
+
   var privacyPassDone = {};
   async function privacyBackfill() {
     if (!me || !fb || !fb.ready || !fb.listMyVideos || !fb.updateVideo) return;
@@ -5779,6 +5795,18 @@
       var hh = await phoneHash(numbers[ni]);
       if (hh) telKeys[hh] = 1;
     }
+    // the number itself never leaves the page: each hash is looked up on its own,
+    // and only a match comes back
+    var phonePeople = {};
+    if (fb && fb.findUidByPhoneHash) {
+      var hkeys = Object.keys(telKeys);
+      for (var hi = 0; hi < hkeys.length; hi++) {
+        try {
+          var found = await fb.findUidByPhoneHash(hkeys[hi]);
+          if (found && found.uid) phonePeople[found.uid] = found;
+        } catch (e) { /* ignore */ }
+      }
+    }
     var people = peopleIndex();
     var hits = [];
     var seen = {};
@@ -5786,10 +5814,16 @@
       if (!p.uid || (me && p.uid === me.uid)) return;
       var nk = norm(p.name || '');
       var uk = norm(p.username || '');
-      var rec = usersBook[p.uid] || {};
-      var byPhone = !!(rec.phoneHash && telKeys[rec.phoneHash]);
+      var byPhone = !!phonePeople[p.uid];
       var byName = (nk && nameKeys[nk]) || (uk && nameKeys[uk]);
       if ((byPhone || byName) && !seen[p.uid]) { seen[p.uid] = 1; hits.push(p); }
+    });
+    Object.keys(phonePeople).forEach(function (uid) {
+      if (seen[uid] || (me && uid === me.uid)) return;
+      var known = people.some(function (p) { return p.uid === uid; });
+      if (known) return;
+      seen[uid] = 1;
+      hits.push({ uid: uid, name: phonePeople[uid].name || '', photo: phonePeople[uid].photo || '' });
     });
     if (!hits.length) {
       note('مفيش حد من اللي اخترتهم موجود على ينفع لسه.');
