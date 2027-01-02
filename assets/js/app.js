@@ -1153,6 +1153,7 @@
     publicUploads().concat(FEED.items, remoteItems).forEach(function (i) {
       var k = vkey(i);
       if (!k || store.has('hidden', k)) return;
+      if (i.authorId && isBlocked(i.authorId)) return;   // a blocked person's videos are gone
       var first = seen[k];
       if (first) {
         // the same video can reach us twice: the built-in list and its Firestore copy.
@@ -1388,7 +1389,9 @@
   function renderComments() {
     if (!sheetItem) return;
     var listEl = $('#sheet-list');
-    var all = sheetComments ? sheetComments : commentsFor(sheetItem);
+    var all = (sheetComments ? sheetComments : commentsFor(sheetItem)).filter(function (c) {
+      return !isBlocked(c.uid);
+    });
     $('#sheet-count').textContent = all.length ? '(' + fmt(all.length) + ')' : '';
     listEl.innerHTML = '';
     if (!all.length) {
@@ -2560,12 +2563,22 @@
       avaBtn.setAttribute('aria-label', own ? 'غيّر صورتك' : ('حساب ' + who));
     }
     if (!followBtn) return;
+    var blkOwn = $('#profile-block');
+    if (blkOwn) blkOwn.hidden = own;
     if (own) {
       followBtn.hidden = true;
       followBtn.dataset.channel = '';
       followBtn.classList.remove('is-on');
       followBtn.textContent = T('متابعة');
       return;
+    }
+    var blk = $('#profile-block');
+    if (blk) {
+      var blocked = isBlocked(profileOwner);
+      blk.hidden = !profileOwner;
+      blk.textContent = T(blocked ? 'إلغاء الحظر' : 'حظر');
+      blk.classList.toggle('is-on', blocked);
+      blk.dataset.uid = profileOwner || '';
     }
     var ch = channelOfUid(profileOwner);
     var on = isFollowing({ uid: profileOwner, name: ch });
@@ -2574,6 +2587,58 @@
     followBtn.dataset.uid = profileOwner || '';
     followBtn.classList.toggle('is-on', on);
     followBtn.textContent = T(on ? 'إلغاء المتابعة' : 'متابعة');
+  }
+
+  /* ------------------------------------------------------------------ blocks */
+
+  // who this account has blocked. kept on the device as well, so their videos stay
+  // hidden even before the server answers
+  function blockedMap() {
+    if (!store.data.blocked) store.data.blocked = {};
+    return store.data.blocked;
+  }
+
+  function isBlocked(uid) {
+    return !!(uid && blockedMap()[uid]);
+  }
+
+  function refreshAfterBlock() {
+    renderFeed();
+    if (currentView === 'profile') renderProfile();
+    if (currentView === 'search') renderSearch();
+    if (currentView === 'notifications') renderNotifications();
+    if (sheetItem) renderComments();
+  }
+
+  async function loadBlocks() {
+    if (!me) { store.data.blocked = {}; store.save(); return; }
+    if (!fb || !fb.ready || !fb.listBlocks) return;
+    try {
+      var uids = await fb.listBlocks(me.uid) || [];
+      var merged = {};
+      uids.forEach(function (u) { if (u) merged[u] = true; });
+      // anything blocked on this device while offline stays blocked
+      Object.keys(blockedMap()).forEach(function (u) { merged[u] = true; });
+      store.data.blocked = merged;
+      store.save();
+      refreshAfterBlock();
+    } catch (e) { /* offline: the device copy decides */ }
+  }
+
+  async function toggleBlock(uid, handle) {
+    if (!me) { promptSignIn('عشان تحظر حد، سجّل دخولك الأول'); return; }
+    if (!uid || uid === me.uid) return;
+    var on = !isBlocked(uid);
+    var who = handle ? '@' + handle : 'الحساب';
+    var m = blockedMap();
+    if (on) m[uid] = true; else delete m[uid];
+    store.save();
+    toast(on ? ('حظرت ' + who + ' — مش هتشوف فيديوهاته ولا تعليقاته') : ('شيلت الحظر عن ' + who));
+    refreshAfterBlock();
+    if (fb && fb.ready && fb.setBlock) {
+      try { await fb.setBlock(me.uid, uid, on); }
+      catch (e) { toast(msgFailLine(on ? 'الحظر' : 'إلغاء الحظر', msgFail('block', e))); }
+    }
   }
 
   // text set by script goes through the same lookup the page text does
@@ -3355,7 +3420,10 @@
         if (searchCat !== 'all' && item.category !== searchCat) return false;
         return matchesQuery(haystack(item), q);
       });
-      people = peopleIndex().filter(function (p) { return matchesQuery(personHaystack(p), q); });
+      people = peopleIndex().filter(function (p) {
+        if (isBlocked(p.uid)) return false;
+        return matchesQuery(personHaystack(p), q);
+      });
     }
 
     hint.hidden = true;
@@ -7132,6 +7200,12 @@
     });
     var shareBtn = $('#profile-share');
     if (shareBtn) shareBtn.addEventListener('click', openProfileLink);
+    var blockBtn = $('#profile-block');
+    if (blockBtn) blockBtn.addEventListener('click', function () {
+      var uid = blockBtn.dataset.uid || profileOwner || '';
+      if (!uid) return;
+      toggleBlock(uid, personOf(uid).handle || '');
+    });
     var followBtn = $('#profile-follow');
     if (followBtn) followBtn.addEventListener('click', async function () {
       var ch = followBtn.dataset.channel;

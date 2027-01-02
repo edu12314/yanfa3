@@ -219,6 +219,26 @@ async function getFollowState(uid, target) {
   } catch (e) { return false; }
 }
 
+/* ---------------------------------------------------------------- blocks */
+
+// one document per pair, named by the two uids, so a block is one write to set
+// and one to undo, and the same pair can never exist twice
+async function setBlock(by, target, on) {
+  if (!db || !by || !target) throw new Error('no-db');
+  const id = by + '_' + target;
+  if (on) await setDoc(doc(db, 'blocks', id), { by, target, at: serverTimestamp() });
+  else await deleteDoc(doc(db, 'blocks', id));
+  return true;
+}
+
+async function listBlocks(uid) {
+  if (!db || !uid) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'blocks'), where('by', '==', uid), limit(300)));
+    return snap.docs.map((d) => (d.data() || {}).target || '').filter(Boolean);
+  } catch (e) { return []; }
+}
+
 async function deleteStory(storyId) {
   if (!db || !storyId) throw new Error('no-db');
   await deleteDoc(doc(db, 'stories', storyId));
@@ -534,6 +554,8 @@ window.FB = {
   listReposts,
   setFollow,
   getFollowState,
+  setBlock,
+  listBlocks,
   listFollowing,
   deleteStory,
   deleteReport,
