@@ -245,15 +245,36 @@ async function enablePush() {
   const messaging = mod.getMessaging(app);
   const token = await mod.getToken(messaging, { vapidKey: VAPID, serviceWorkerRegistration: reg });
   if (!token) return { ok: false, why: 'no-token' };
-  // the same device can hand out a new token, so the document is named after the token
-  await setDoc(doc(db, 'tokens', token.slice(-24)), {
-    token,
+  await writeToken(uid, 'web', token);
+  return { ok: true, token };
+}
+
+// one document per account per platform: the sender looks the account up and takes
+// whichever tokens are there, so a new token on the same platform replaces the old one
+async function writeToken(uid, platform, token) {
+  if (!db || !uid || !token) return false;
+  await setDoc(doc(db, 'tokens', uid + '_' + platform), {
+    token: String(token),
     uid,
-    platform: 'web',
+    platform,
     ua: String(navigator.userAgent || '').slice(0, 140),
     at: serverTimestamp()
   });
-  return { ok: true, token };
+  return true;
+}
+
+// the Android app gets its own FCM token and hands it to the page, which stores it
+// under whoever is signed in. Nothing is broadcast: every token carries its account.
+async function registerPushToken(token, platform) {
+  const uid = auth && auth.currentUser ? auth.currentUser.uid : '';
+  if (!uid) return { ok: false, why: 'signed-out' };
+  if (!token) return { ok: false, why: 'no-token' };
+  try {
+    await writeToken(uid, platform || 'android', token);
+    return { ok: true, uid };
+  } catch (e) {
+    return { ok: false, why: 'failed' };
+  }
 }
 
 async function disablePush() {
@@ -609,6 +630,7 @@ window.FB = {
   pushPermission,
   enablePush,
   disablePush,
+  registerPushToken,
   listFollowing,
   deleteStory,
   deleteReport,
@@ -638,6 +660,11 @@ window.FB = {
   createGroupDoc,
   setConversationFields,
   deleteConversation
+};
+
+// the Android shell calls this from the WebView once it has a native FCM token
+window.Yanfa3Push = {
+  register: function (token, platform) { return registerPushToken(token, platform || 'android'); }
 };
 
 window.dispatchEvent(new Event('fb-ready'));
