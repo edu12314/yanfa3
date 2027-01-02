@@ -5280,14 +5280,42 @@
     if (e.play) { e.play.hidden = true; e.play.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>'; }
   }
 
+  function makePreview(blob) {
+    dropPreview();
+    if (!blob) return null;
+    try {
+      var url = URL.createObjectURL(blob);
+      var audio = new Audio(url);
+      audio.preload = 'auto';
+      audio.addEventListener('timeupdate', recPaint);
+      audio.addEventListener('ended', function () {
+        recPaint();
+        var els = recEls();
+        if (els.play) els.play.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>';
+      });
+      recPreview = { audio: audio, url: url };
+      return recPreview;
+    } catch (e) {
+      recPreview = null;
+      return null;
+    }
+  }
+
   function togglePreview() {
     var e = recEls();
-    if (!recPreview) return;
+    // a take that lost its player gets one built from the blob it still holds
+    if (!recPreview && rec && rec.blob) makePreview(rec.blob);
+    if (!recPreview) { toast('مش قادر أشغّل التسجيل — جرّب تسجّل تاني'); return; }
     var a = recPreview.audio;
     if (a.paused) {
-      a.play().then(function () {
-        if (e.play) e.play.innerHTML = '<svg class="icon"><use href="#i-pause"></use></svg>';
-      }).catch(function () { });
+      var p = a.play();
+      if (p && p.then) {
+        p.then(function () {
+          if (e.play) e.play.innerHTML = '<svg class="icon"><use href="#i-pause"></use></svg>';
+        }).catch(function () { toast('مش قادر أشغّل التسجيل — جرّب تسجّل تاني'); });
+      } else if (e.play) {
+        e.play.innerHTML = '<svg class="icon"><use href="#i-pause"></use></svg>';
+      }
     } else {
       a.pause();
       if (e.play) e.play.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>';
@@ -5352,19 +5380,7 @@
       rec.blob = new Blob(rec.chunks, { type: type });
       rec.dur = (Date.now() - rec.startedAt) / 1000;
       try { rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
-      dropPreview();
-      try {
-        var url = URL.createObjectURL(rec.blob);
-        var audio = new Audio(url);
-        audio.preload = 'auto';
-        audio.addEventListener('timeupdate', recPaint);
-        audio.addEventListener('ended', function () {
-          recPaint();
-          var els = recEls();
-          if (els.play) els.play.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>';
-        });
-        recPreview = { audio: audio, url: url };
-      } catch (e) { recPreview = null; }
+      makePreview(rec.blob);
       recPaint();
     };
     mr.start();
