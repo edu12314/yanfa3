@@ -399,8 +399,85 @@
   "فيديوهات قصيرة لمحتوى ينفعك: قرآن وذكر، علم، مهارات، وحاجات تتعلمها في دقيقة.":  "Short videos for content that benefits you: Quran and remembrance, knowledge, skills, things you learn in a minute.",
   "مش سكرول بلا آخر. كل فيديو له فايدة، ولما تخلص كل حاجة، التطبيق بيقولك خلصت.":  "Not endless scrolling. Every video has a point, and when you are done the app tells you so.",
   "معاينة":  "Preview",
-  "الكل":  "All"
+  "الكل":  "All",
+    'أهلاً بيك في ينفع': 'Welcome to Yanfa3',
+    'أوافق على الخصوصية وشروط الاستخدام': 'I agree to the privacy policy and the terms',
+    'اختار اسم المستخدم': 'Choose your username',
+    'اختياري. لو مش عايز، هنحط أول حرف من اسمك.': 'Optional. If you skip it, we use the first letter of your name.',
+    'استخدم': 'Use',
+    'اسحب لحد اللحظة اللي تعجبك. الصورة دي هي اللي تظهر قبل ما الفيديو يشتغل.': 'Drag to the moment you like. This picture shows before the video plays.',
+    'اسم المستخدم': 'Username',
+    'اسمك اللي هيظهر': 'The name people see',
+    'اقرا الخصوصية': 'Read the privacy policy',
+    'اقرا شروط الاستخدام': 'Read the terms of use',
+    'اكتب الاسم اللي الناس تشوفه على حسابك وفيديوهاتك.': 'Write the name people see on your account and videos.',
+    'الحسابات المحظورة': 'Blocked accounts',
+    'المحظورين': 'Blocked',
+    'الناس هتلاقيك بيه، وبيبقى واحد لكل حساب. حروف إنجليزي وأرقام ونقطة وشرطة، من غير مسافات.': 'People find you with it, one per account. English letters, digits, dot and dash, no spaces.',
+    'امسح الكود وافتح الفيديو': 'Scan the code and open the video',
+    'انشر الستوري': 'Post the story',
+    'بيمسح بس الصفوف اللي كتبتها حسابات التجربة اللي أنا عملتها. أي حاجة ليك أو لناس حقيقية مش هتتلمس.': 'Only rows written by the test accounts I made are deleted. Nothing of yours or of real people is touched.',
+    'تطبيق فيديوهات قصيرة للمحتوى اللي بيفيد: دين، علم، مهارات، وحاجات تتعلمها في دقيقة. الفيديو بيطلع لكل الناس، وتقدر تحفظ وتتابع وتبعت اللي يعجبك.': 'Short videos for content that helps: religion, science, skills, things you learn in a minute. Videos go to everyone, and you can save, follow and share what you like.',
+    'تعديل': 'Edit',
+    'تعديل الفيديو': 'Edit video',
+    'تنظيف بيانات التجربة': 'Clean test data',
+    'حذف': 'Delete',
+    'حظر': 'Block',
+    'خاص — أنا بس': 'Private — only me',
+    'خلصت، افتح التطبيق': 'Done, open the app',
+    'صورة حسابك': 'Your account photo',
+    'عشان تستخدم ينفع، لازم توافق على الخصوصية وشروط الاستخدام. اقراهم الأول، وبعدين وافق.': 'To use Yanfa3 you have to agree to the privacy policy and the terms. Read them first, then agree.',
+    'غيّر الغلاف': 'Change the cover',
+    'فيديوهات قصيرة لمحتوى ينفعك: قرآن وذكر، علم، مهارات، لغات، صحة، وطبخ.': 'Short videos for content that helps you: Quran and remembrance, science, skills, languages, health and cooking.',
+    'قبل ما نكمل': 'Before we continue',
+    'قص الصورة': 'Crop the picture',
+    'كمل': 'Continue',
+    'مش سكرول بلا آخر. كل فيديو له فايدة، ولما تخلص هتعرف إنك خلصت.': 'Not endless scrolling. Every video has a point, and when you finish you will know you finished.',
+    'مش موافق': 'I do not agree',
+    'مش هتقدر تكمل من غير موافقة. تقدر تقرا الصفحتين تاني وتوافق، أو تخرج من الحساب.': 'You cannot continue without agreeing. You can read the two pages again and agree, or sign out.',
+    'مفيش حاجة من بيانات التجربة لسه موجودة.': 'There is no test data left.',
+    'مقفولة': 'Off',
+    'من غير صورة': 'No picture',
+    'موافق، كمل': 'I agree, continue',
+    'مين يشوفه؟': 'Who can see it?',
+    'مفتوح': 'On',
+    'مقفول': 'Off',
+    'رد': 'Reply',
+    'إعجاب': 'Like',
+    'بترد على ': 'Replying to ',
+    'رد على ': 'Reply to ',
+    'اتضاف تعليقك': 'Your comment was added',
+    'الفيديو اتعدّل': 'Video updated',
+    'الفيديو اتشال': 'Video deleted',
+    'اكتب عنوان للفيديو': 'Write a title for the video',
+    'اكتب تعليق مفيد...': 'Write a useful comment...',
+    'اكتب تعليق مفيد': 'Write a useful comment',
+    'الإعجاب مش راضي يتسجّل': 'The like could not be saved',
+    'مفيش حساب بالاسم ده': 'No account with that name',
+    'عشان تعجب بتعليق، سجّل دخولك الأول': 'Sign in first to like a comment',
+    'حذف الفيديو': 'Delete video',
+    'الفيديو هيتشال من الفيديو ومن البروفايل نهائي. متأكد؟': 'The video will be removed from the feed and the profile for good. Are you sure?',
+    'الحذف مش راضي يتم — ': 'The delete did not go through — ',
+    'التعديل مش راضي يتسجّل — ': 'The edit did not save — ',
+    'إلغاء الرد': 'Cancel reply',
 });
+
+  // English back to the Arabic source. Some text is written by the app while English is
+  // on, so a switch back to Arabic cannot rely on the node remembering its original:
+  // it has to recognise the English it is looking at.
+  var REV = {};
+  Object.keys(DICT).forEach(function (k) {
+    var v = DICT[k];
+    if (v && !REV[v]) REV[v] = k;
+  });
+
+  function back(text) {
+    var raw = String(text);
+    var t = raw.trim();
+    if (!t) return raw;
+    var hit = REV[t];
+    return hit ? raw.replace(t, hit) : raw;
+  }
 
   var PATTERNS = [
     [/^الصوت الأصلي — (.+)$/, 'Original sound — $1'],
@@ -446,7 +523,7 @@
     var cur = node.nodeValue;
     var st = textState.get(node);
     if (!st || cur !== st.applied) st = { orig: cur, applied: cur };
-    var next = en ? tr(st.orig) : st.orig;
+    var next = en ? tr(st.orig) : back(st.orig);
     if (next !== cur) node.nodeValue = next;
     st.applied = next;
     textState.set(node, st);
@@ -459,7 +536,7 @@
     var store = attrState.get(node) || {};
     var st = store[name];
     if (!st || cur !== st.applied) st = { orig: cur, applied: cur };
-    var next = en ? tr(st.orig) : st.orig;
+    var next = en ? tr(st.orig) : back(st.orig);
     if (next !== cur) node.setAttribute(name, next);
     st.applied = next;
     store[name] = st;
@@ -474,7 +551,7 @@
       var store = attrState.get(node) || {};
       var st = store.value;
       if (!st || v !== st.applied) st = { orig: v, applied: v };
-      var next = en ? tr(st.orig) : st.orig;
+      var next = en ? tr(st.orig) : back(st.orig);
       if (next !== v) node.value = next;
       st.applied = next;
       store.value = st;
