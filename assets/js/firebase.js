@@ -185,6 +185,25 @@ async function listComments(videoId, max) {
   }
 }
 
+
+/* ---- likes on a comment: one document per person under the comment ---- */
+async function getCommentLikes(videoId, commentId, uid) {
+  if (!db || !videoId || !commentId) return { count: 0, mine: false };
+  try {
+    const snap = await getDocs(collection(db, 'videos', videoId, 'comments', commentId, 'likes'));
+    const ids = snap.docs.map((d) => d.id);
+    return { count: ids.length, mine: !!uid && ids.indexOf(uid) >= 0 };
+  } catch (e) { return { count: 0, mine: false }; }
+}
+
+async function setCommentLike(videoId, commentId, uid, on) {
+  if (!db || !videoId || !commentId || !uid) throw new Error('no-db');
+  const ref = doc(db, 'videos', videoId, 'comments', commentId, 'likes', uid);
+  if (on) await setDoc(ref, { at: serverTimestamp() });
+  else await deleteDoc(ref);
+  return true;
+}
+
 async function addComment(videoId, data) {
   if (!db) throw new Error('no-db');
   const r = await addDoc(collection(db, 'videos', videoId, 'comments'), Object.assign({ at: serverTimestamp() }, data));
@@ -665,6 +684,8 @@ window.FB = {
   setLike,
   listComments,
   addComment,
+  getCommentLikes,
+  setCommentLike,
   getRepostState,
   setRepost,
   listReposts,

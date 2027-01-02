@@ -638,6 +638,7 @@
   var social = {};          // video key -> { likes, liked, reposts, reposted }
   var sheetComments = null; // the open sheet's comments, straight from the record
   var replyTo = null;       // the comment being answered, if any: { id, name }
+  var commentLikes = {};    // commentId -> { count, mine }, filled as the sheet shows rows
 
   function vkey(item) { return item.docId || item.id; }
 
@@ -1348,6 +1349,7 @@
     var sheet = $('#sheet');
     var scrim = $('#sheet-scrim');
     sheetComments = null;
+    commentLikes = {};       // likes belong to the comments of this video only
     replyTo = null;          // a reply target belongs to the video it was picked on
     paintReplyBar();
     renderComments();
@@ -1396,6 +1398,23 @@
       scrim.hidden = true;
     }, 300);
     sheetItem = null;
+  }
+
+  async function toggleCommentLike(c, btn) {
+    if (!me) { promptSignIn('عشان تعجب بتعليق، سجّل دخولك الأول'); return; }
+    var cur = commentLikes[c.id] || { count: 0, mine: false };
+    var on = !cur.mine;
+    commentLikes[c.id] = { count: Math.max(0, cur.count + (on ? 1 : -1)), mine: on };
+    btn.textContent = 'إعجاب' + (commentLikes[c.id].count ? ' ' + fmt(commentLikes[c.id].count) : '');
+    btn.classList.toggle('is-on', on);
+    try {
+      if (fb && fb.ready && fb.setCommentLike) await fb.setCommentLike(vkey(sheetItem), c.id, me.uid, on);
+    } catch (e) {
+      commentLikes[c.id] = cur;
+      btn.textContent = 'إعجاب' + (cur.count ? ' ' + fmt(cur.count) : '');
+      btn.classList.toggle('is-on', !!cur.mine);
+      toast('الإعجاب مش راضي يتسجّل');
+    }
   }
 
   function paintReplyBar() {
@@ -1451,6 +1470,24 @@
       text.textContent = c.text;
       body.appendChild(name);
       body.appendChild(text);
+      if (c.id) {
+        var likeBtn = document.createElement('button');
+        likeBtn.type = 'button';
+        likeBtn.className = 'cmt__reply cmt__like';
+        var lk = commentLikes[c.id];
+        likeBtn.textContent = 'إعجاب' + (lk && lk.count ? ' ' + fmt(lk.count) : '');
+        likeBtn.classList.toggle('is-on', !!(lk && lk.mine));
+        likeBtn.addEventListener('click', function () { toggleCommentLike(c, likeBtn); });
+        body.appendChild(likeBtn);
+        if (!lk && me && fb && fb.ready && fb.getCommentLikes) {
+          fb.getCommentLikes(vkey(sheetItem), c.id, me.uid).then(function (r) {
+            commentLikes[c.id] = r || { count: 0, mine: false };
+            var now = commentLikes[c.id];
+            likeBtn.textContent = 'إعجاب' + (now.count ? ' ' + fmt(now.count) : '');
+            likeBtn.classList.toggle('is-on', !!now.mine);
+          }).catch(function () { });
+        }
+      }
       if (me && c.id) {
         var replyBtn = document.createElement('button');
         replyBtn.type = 'button';
