@@ -5153,6 +5153,107 @@
     }
   }
 
+  /* ------------------------------------------------------------ camera */
+
+  var cam = null;       // { stream, media, chunks, startedAt, tick }
+  var camFacing = 'user';
+
+  function camEls() {
+    return { box: $('#cap'), video: $('#cap-video'), time: $('#cap-time'), hint: $('#cap-hint'), shoot: $('#cap-shoot') };
+  }
+
+  function camPaint() {
+    var e = camEls();
+    if (!e.box) return;
+    var recording = !!(cam && cam.media && cam.media.state === 'recording');
+    if (e.shoot) e.shoot.classList.toggle('is-rec', recording);
+    if (e.time) {
+      e.time.hidden = !recording;
+      if (recording) e.time.textContent = durLabel((Date.now() - cam.startedAt) / 1000);
+    }
+    if (e.hint) e.hint.hidden = recording;
+  }
+
+  async function openCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('الكاميرا مش متاحة في المتصفح ده');
+      return;
+    }
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: camFacing, width: { ideal: 720 }, height: { ideal: 1280 } },
+        audio: true
+      });
+    } catch (e) {
+      toast('الكاميرا مقفولة — افتح إذن الكاميرا والميكروفون من إعدادات التليفون وجرب تاني');
+      return;
+    }
+    cam = { stream: stream, media: null, chunks: [], startedAt: 0, tick: null };
+    var e = camEls();
+    if (e.video) {
+      e.video.srcObject = stream;
+      var p = e.video.play();
+      if (p && p.catch) p.catch(function () { });
+    }
+    if (e.box) e.box.hidden = false;
+    camPaint();
+  }
+
+  function closeCamera() {
+    var e = camEls();
+    if (cam) {
+      try { if (cam.media && cam.media.state !== 'inactive') cam.media.stop(); } catch (x) { }
+      try { cam.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (x) { }
+      if (cam.tick) clearInterval(cam.tick);
+    }
+    cam = null;
+    if (e.video) e.video.srcObject = null;
+    if (e.box) e.box.hidden = true;
+    camPaint();
+  }
+
+  function camStop() {
+    if (!cam || !cam.media) return;
+    if (cam.media.state !== 'inactive') cam.media.stop();
+    if (cam.tick) { clearInterval(cam.tick); cam.tick = null; }
+    camPaint();
+  }
+
+  function camShoot() {
+    if (!cam) return;
+    if (cam.media && cam.media.state === 'recording') { camStop(); return; }
+    var mime = '';
+    ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].forEach(function (m) {
+      if (!mime && window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) mime = m;
+    });
+    if (!window.MediaRecorder) { toast('التسجيل مش متاح في المتصفح ده'); return; }
+    var mr;
+    try {
+      mr = mime ? new MediaRecorder(cam.stream, { mimeType: mime }) : new MediaRecorder(cam.stream);
+    } catch (e) {
+      toast('التسجيل مش متاح في المتصفح ده');
+      return;
+    }
+    cam.chunks = [];
+    cam.startedAt = Date.now();
+    mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) cam.chunks.push(ev.data); };
+    mr.onstop = function () {
+      var type = (cam.chunks[0] && cam.chunks[0].type) || mime || 'video/webm';
+      var blob = new Blob(cam.chunks, { type: type });
+      var ext = type.indexOf('mp4') > -1 ? 'mp4' : 'webm';
+      var file = new File([blob], 'capture-' + Date.now() + '.' + ext, { type: type.indexOf('mp4') > -1 ? 'video/mp4' : 'video/webm' });
+      var secs = (Date.now() - cam.startedAt) / 1000;
+      closeCamera();
+      if (secs < 1.2) { toast('التسجيل قصير أوي'); return; }
+      handleFile(file);
+    };
+    cam.media = mr;
+    mr.start();
+    cam.tick = setInterval(camPaint, 250);
+    camPaint();
+  }
+
   /* ------------------------------------------------------- voice notes */
 
   var rec = null;   // { media, chunks, startedAt, tick, blob, dur }
@@ -8336,6 +8437,19 @@
     if (soundPick) soundPick.addEventListener('click', function (ev) { if (ev.target === soundPick) closeSoundPicker(); });
     var soundBack = $('#sound-back');
     if (soundBack) soundBack.addEventListener('click', function () { history.back(); });
+    var recBtn = $('#btn-record');
+    if (recBtn) recBtn.addEventListener('click', openCamera);
+    var capShoot = $('#cap-shoot');
+    if (capShoot) capShoot.addEventListener('click', camShoot);
+    var capClose = $('#cap-close');
+    if (capClose) capClose.addEventListener('click', closeCamera);
+    var capFlip = $('#cap-flip');
+    if (capFlip) capFlip.addEventListener('click', function () {
+      camFacing = camFacing === 'user' ? 'environment' : 'user';
+      closeCamera();
+      openCamera();
+    });
+
     var micBtn = $('#mic-btn');
     if (micBtn) {
       micBtn.addEventListener('pointerdown', function (ev) {

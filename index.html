@@ -265,6 +265,13 @@
         <span class="dropzone__hint">MP4 أو MOV — رأسي أفضل، لحد ٣ دقايق</span>
       </button>
 
+      <div class="caprow">
+        <button class="capbtn" id="btn-record" type="button">
+          <svg class="icon"><use href="#i-film"></use></svg>
+          <span>سجّل من الكاميرا</span>
+        </button>
+      </div>
+
       <div class="editor" id="editor" hidden>
         <div class="editor__preview">
           <video id="preview" playsinline muted loop></video>
@@ -922,6 +929,22 @@
     </div>
   </div>
 
+  <!-- ============ CAMERA ============ -->
+  <div class="cap" id="cap" hidden role="dialog" aria-modal="true" aria-label="الكاميرا">
+    <video class="cap__video" id="cap-video" playsinline autoplay muted></video>
+    <span class="cap__time" id="cap-time" hidden>0:00</span>
+    <p class="cap__hint" id="cap-hint">اضغط الدايرة تبدأ التسجيل، واضغطها تاني تقف</p>
+    <div class="cap__bar">
+      <button class="cap__x" id="cap-close" type="button" aria-label="إغلاق">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
+      <button class="cap__shutter" id="cap-shoot" type="button" aria-label="ابدأ التسجيل"><span></span></button>
+      <button class="cap__flip" id="cap-flip" type="button" aria-label="الكاميرا التانية">
+        <svg class="icon"><use href="#i-repost"></use></svg>
+      </button>
+    </div>
+  </div>
+
   <!-- ============ SOUND PICKER ============ -->
   <div class="picker" id="sound-pick" hidden role="dialog" aria-modal="true" aria-label="اختار الصوت">
     <div class="picker__box">
@@ -955,6 +978,6 @@
 <script src="assets/js/profanity.js?v=137"></script>
 <script type="module" src="assets/js/firebase.js?v=137"></script>
 <script src="assets/js/i18n.js?v=137"></script>
-<script src="assets/js/app.js?v=151"></script>
+<script src="assets/js/app.js?v=152"></script>
 </body>
 </html>
