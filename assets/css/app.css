@@ -3542,3 +3542,4 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
   cursor: pointer;
 }
 .reprow__del:active { background: rgba(245, 241, 232, .14); color: var(--ivory); }
+.sv__views { font-size: 11px; color: rgba(245, 241, 232, .78); }

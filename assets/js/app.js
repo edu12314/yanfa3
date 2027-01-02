@@ -5103,6 +5103,24 @@
     if (timeEl) timeEl.textContent = storyAgo(s.at);
     fillAvatar($('#sv-avatar'), g.photo, g.name);
 
+    // your own story tells you how many people watched it; someone else's does not
+    var viewsEl = $('#sv-views');
+    if (viewsEl) {
+      viewsEl.hidden = true;
+      viewsEl.textContent = '';
+      if (me && g.uid === me.uid && fb && fb.ready && fb.listStoryViews && s.id) {
+        (function (sid) {
+          fb.listStoryViews(sid, 200).then(function (ids) {
+            var cur = storyQueue[storyAt];
+            if (!cur || !cur.s || cur.s.id !== sid) return;
+            var n = (ids || []).length;
+            viewsEl.textContent = n === 1 ? 'مشاهدة واحدة' : (fmt(n) + ' مشاهدة');
+            viewsEl.hidden = false;
+          }).catch(function () { });
+        })(s.id);
+      }
+    }
+
     var bars = $('#sv-bars');
     if (bars) {
       bars.innerHTML = '';
