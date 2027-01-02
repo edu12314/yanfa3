@@ -133,6 +133,20 @@ async function getProfile(uid) {
   if (!db || !uid) return null;
   try {
     const snap = await getDoc(doc(db, 'users', uid));
+    if (snap.exists()) return snap.data();
+  } catch (e) { /* not the owner: fall through to the public directory */ }
+  try {
+    const pub = await getDoc(doc(db, 'directory', uid));
+    return pub.exists() ? pub.data() : null;
+  } catch (e2) {
+    return null;
+  }
+}
+
+async function findUidByPhoneHash(hash) {
+  if (!db || !hash) return null;
+  try {
+    const snap = await getDoc(doc(db, 'phoneIndex', hash));
     return snap.exists() ? snap.data() : null;
   } catch (e) {
     return null;
@@ -142,6 +156,35 @@ async function getProfile(uid) {
 async function saveProfile(uid, data) {
   if (!db || !uid) throw new Error('no-db');
   await setDoc(doc(db, 'users', uid), Object.assign({ updatedAt: serverTimestamp() }, data), { merge: true });
+  // the full profile stays private to its owner; these two carry only what
+  // other people are allowed to see
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (snap.exists()) await mirrorProfile(uid, snap.data());
+  } catch (e) { /* mirroring is best effort */ }
+  return true;
+}
+
+async function mirrorProfile(uid, data) {
+  if (!db || !uid || !data) return false;
+  const pub = {
+    uid: uid,
+    name: data.name || '',
+    photo: data.photo || '',
+    username: data.username || '',
+    usernameLower: data.usernameLower || '',
+    verified: !!data.verified,
+    updatedAt: serverTimestamp()
+  };
+  await setDoc(doc(db, 'directory', uid), pub, { merge: true });
+  if (data.phoneHash) {
+    await setDoc(doc(db, 'phoneIndex', data.phoneHash), {
+      uid: uid,
+      name: pub.name,
+      photo: pub.photo,
+      username: pub.username
+    }, { merge: true });
+  }
   return true;
 }
 
@@ -536,7 +579,7 @@ async function collectNotifications(uid, max) {
 async function listUsers(max) {
   if (!db) return [];
   try {
-    const snap = await getDocs(query(collection(db, 'users'), limit(max || 400)));
+    const snap = await getDocs(query(collection(db, 'directory'), limit(max || 400)));
     return snap.docs.map((d) => Object.assign({ uid: d.id }, d.data()));
   } catch (e) { return []; }
 }
@@ -690,6 +733,8 @@ window.FB = {
   onUser,
   listVideos,
   listMyVideos,
+  mirrorProfile,
+  findUidByPhoneHash,
   addVideo,
   getProfile,
   saveProfile,
