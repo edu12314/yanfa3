@@ -2985,6 +2985,7 @@
     var at = $('#adhan-time');
     if (at) at.textContent = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
     box.hidden = false;
+    try { if (window.Yanfa3I18n && window.Yanfa3I18n.apply) window.Yanfa3I18n.apply(); } catch (e) { }
     try {
       if (adhanAudio) { adhanAudio.pause(); adhanAudio = null; }
       // the recordings arrive after he has approved one; until then the screen is silent
@@ -6582,6 +6583,10 @@
     if (blkCount) blkCount.textContent = blockedN ? fmt(blockedN) : '';
     var repCount = $('#set-reports-count');
     if (repCount) repCount.textContent = reportRows.length ? fmt(reportRows.length) : '';
+  
+    // the rows' values are written by this function, after the language walk has run:
+    // translate them here so English mode covers them too
+    try { if (window.Yanfa3I18n && window.Yanfa3I18n.apply) window.Yanfa3I18n.apply(); } catch (e) { }
   }
 
   function toggleLang() {
