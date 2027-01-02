@@ -462,7 +462,7 @@
 
     var title = document.createElement('p');
     title.className = 'card__title';
-    title.textContent = item.title;
+    linkifyHashtags(title, item.title);
 
     var tags = document.createElement('div');
     tags.className = 'card__tags';
@@ -1467,7 +1467,7 @@
       if (c.uid) addVerify(name, c.uid);
       var text = document.createElement('span');
       text.className = 'cmt__text';
-      text.textContent = c.text;
+      linkifyHashtags(text, c.text);
       body.appendChild(name);
       body.appendChild(text);
       if (c.id) {
@@ -3655,6 +3655,41 @@
 
   function personHaystack(p) {
     return norm([p.name, p.username, p.uid === (me ? me.uid : '') ? myUsername : ''].join(' '));
+  }
+
+  /* ------------------------------------------------------- hashtags */
+
+  // a hashtag in a title or a comment is a way into everything carrying that tag
+  function linkifyHashtags(el, text) {
+    var str = String(text || '');
+    el.textContent = '';
+    if (!str) return;
+    var re = /#([^\s#]{1,40})/g;
+    var last = 0;
+    var m;
+    while ((m = re.exec(str))) {
+      if (m.index > last) el.appendChild(document.createTextNode(str.slice(last, m.index)));
+      (function (tag) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'taglink';
+        b.textContent = '#' + tag;
+        b.addEventListener('click', function (e) { e.stopPropagation(); openHashtag(tag); });
+        el.appendChild(b);
+      })(m[1]);
+      last = m.index + m[0].length;
+    }
+    if (last < str.length) el.appendChild(document.createTextNode(str.slice(last)));
+  }
+
+  function openHashtag(tag) {
+    var t = String(tag || '').replace(/^#/, '').trim();
+    if (!t) return;
+    showView('search');
+    var input = $('#search-input');
+    if (input) input.value = '#' + t;
+    searchCat = 'all';
+    renderSearch();
   }
 
   function renderSearch() {
