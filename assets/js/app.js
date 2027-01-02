@@ -2762,7 +2762,15 @@
         return !on;
       }
     }
-    toast(on ? 'بقيت متابع ' + name : 'شيلت المتابعة');
+    // say the person's name, not a placeholder: a person with no videos has no channel
+    // name on the follow button, and "بقيت متابع مستخدم" reads like a bug
+    var shownName = name || '';
+    if (!shownName && target) {
+      var pc = profileCache[target];
+      if (pc && pc.name) shownName = pc.name;
+      else { try { var pp = personOf(target); if (pp && pp.name) shownName = pp.name; } catch (e) { } }
+    }
+    toast(on ? 'بقيت متابع ' + (shownName || 'مستخدم') : 'شيلت المتابعة');
     if (currentView === 'profile') loadProfileCounts();
     return on;
   }
