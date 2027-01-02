@@ -3,8 +3,8 @@
    runs the newest build; the cache is only the offline fallback. A new worker
    takes over at once and the page reloads once so the fresh code is what runs. */
 
-const CACHE = 'yanfa3-v159';
-const V = '159';   // bump together with CACHE and with the ?v= stamps in index.html
+const CACHE = 'yanfa3-v160';
+const V = '160';   // bump together with CACHE and with the ?v= stamps in index.html
 const SHELL = [
   './',
   'index.html',

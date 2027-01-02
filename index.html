@@ -149,6 +149,10 @@
           <span class="setrow__label">الأذان</span>
           <span class="setrow__value" id="set-adhan-value">مفتوح</span>
         </button>
+        <button class="setrow" id="set-mic" type="button">
+          <span class="setrow__label">الميكروفون</span>
+          <span class="setrow__value" id="set-mic-value">الافتراضي</span>
+        </button>
       </div>
 
       <div class="setgroup" id="set-blocked-group" hidden>
@@ -942,6 +946,28 @@
     </div>
   </div>
 
+  <!-- ============ MICROPHONE ============ -->
+  <section class="sheet sheet--form" id="mic-sheet" hidden aria-label="الميكروفون" role="dialog" aria-modal="true">
+    <div class="sheet__grip"></div>
+    <header class="sheet__head">
+      <h2>الميكروفون</h2>
+      <button class="sheet__close" id="mic-close" type="button" aria-label="إغلاق">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
+    </header>
+    <div class="micbody">
+      <p class="micbody__note" id="mic-note">اتكلم عادي وشوف المؤشر بيتحرك.</p>
+      <div class="meter" id="mic-meter" aria-hidden="true"><span id="mic-level"></span></div>
+      <div class="micbody__actions">
+        <button class="btn btn--primary" id="mic-test" type="button">سجّل تجربة</button>
+        <button class="btn btn--ghost" id="mic-play" type="button" hidden>اسمع نفسك</button>
+        <span class="micbody__time" id="mic-test-time" hidden>0:00</span>
+      </div>
+      <p class="field__label" style="margin-top:14px">اختار الميكروفون</p>
+      <div class="miclist" id="mic-list"></div>
+    </div>
+  </section>
+
   <!-- ============ CAMERA ============ -->
   <div class="cap" id="cap" hidden role="dialog" aria-modal="true" aria-label="الكاميرا">
     <video class="cap__video" id="cap-video" playsinline autoplay muted></video>
@@ -991,6 +1017,6 @@
 <script src="assets/js/profanity.js?v=137"></script>
 <script type="module" src="assets/js/firebase.js?v=137"></script>
 <script src="assets/js/i18n.js?v=137"></script>
-<script src="assets/js/app.js?v=159"></script>
+<script src="assets/js/app.js?v=160"></script>
 </body>
 </html>

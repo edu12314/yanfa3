@@ -5216,6 +5216,177 @@
     }
   }
 
+  /* -------------------------------------------------------- microphone */
+
+  var mic = null;   // { stream, ctx, analyser, raf, test: {media, chunks, url, audio} }
+
+  function micLabel(id) {
+    return store.data.micLabel || (id ? 'ميكروفون' : 'الافتراضي');
+  }
+
+  function stopMic() {
+    if (!mic) return;
+    try { if (mic.test && mic.test.media && mic.test.media.state !== 'inactive') mic.test.media.stop(); } catch (e) { }
+    try { if (mic.stream) mic.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+    if (mic.raf) cancelAnimationFrame(mic.raf);
+    mic = null;
+    var lvl = $('#mic-level');
+    if (lvl) lvl.style.width = '0%';
+  }
+
+  async function micStream() {
+    var want = store.data.micId;
+    var constraints = { audio: want ? { deviceId: { exact: want } } : true };
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (e) {
+      if (want) {
+        // the saved device is gone: fall back to whatever the phone offers
+        try { return await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e2) { return null; }
+      }
+      return null;
+    }
+  }
+
+  async function openMicSheet() {
+    var sheet = $('#mic-sheet');
+    var scrim = $('#edit-scrim');
+    if (!sheet) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('الميكروفون مش متاح في المتصفح ده');
+      return;
+    }
+    sheet.hidden = false;
+    if (scrim) scrim.hidden = false;
+    var note = $('#mic-note');
+    var stream = await micStream();
+    if (!stream) {
+      if (note) note.textContent = 'الميكروفون مقفول — افتح إذن الميكروفون من إعدادات التليفون وجرب تاني.';
+      var list0 = $('#mic-list');
+      if (list0) list0.innerHTML = '';
+      return;
+    }
+    mic = { stream: stream, raf: null, test: null };
+    if (note) note.textContent = 'اتكلم عادي وشوف المؤشر بيتحرك.';
+    // the meter
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var ctx = new AC();
+      var src = ctx.createMediaStreamSource(stream);
+      var an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      src.connect(an);
+      mic.ctx = ctx;
+      mic.analyser = an;
+      var data = new Uint8Array(an.fftSize);
+      var level = $('#mic-level');
+      function tick() {
+        if (!mic || !mic.analyser) return;
+        mic.analyser.getByteTimeDomainData(data);
+        var peak = 0;
+        for (var i = 0; i < data.length; i++) {
+          var v = Math.abs(data[i] - 128) / 128;
+          if (v > peak) peak = v;
+        }
+        if (level) level.style.width = Math.min(100, Math.round(peak * 140)) + '%';
+        mic.raf = requestAnimationFrame(tick);
+      }
+      tick();
+    } catch (e) { }
+    await renderMicList();
+  }
+
+  async function renderMicList() {
+    var box = $('#mic-list');
+    if (!box) return;
+    box.innerHTML = '';
+    var devices = [];
+    try {
+      var all = await navigator.mediaDevices.enumerateDevices();
+      devices = all.filter(function (d) { return d.kind === 'audioinput'; });
+    } catch (e) { devices = []; }
+    var chosen = store.data.micId || '';
+    if (!devices.length) {
+      var none = document.createElement('p');
+      none.className = 'micbody__note';
+      none.textContent = 'مفيش ميكروفون ظاهر دلوقتي.';
+      box.appendChild(none);
+      return;
+    }
+    devices.forEach(function (d, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'microw' + ((!chosen && i === 0) || d.deviceId === chosen ? ' is-on' : '');
+      var txt = document.createElement('span');
+      var bb = document.createElement('b');
+      bb.textContent = d.label || ('ميكروفون ' + (i + 1));
+      var sm = document.createElement('small');
+      sm.textContent = (!chosen && i === 0) ? 'المستخدم دلوقتي' : (d.deviceId === chosen ? 'المختار' : '');
+      txt.appendChild(bb);
+      txt.appendChild(sm);
+      b.appendChild(txt);
+      b.addEventListener('click', function () {
+        store.data.micId = d.deviceId;
+        store.data.micLabel = d.label || ('ميكروفون ' + (i + 1));
+        store.save();
+        var v = $('#set-mic-value');
+        if (v) v.textContent = store.data.micLabel;
+        renderMicList();
+        // switch the live stream to the chosen device
+        stopMic();
+        openMicSheet();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  async function micTestToggle() {
+    if (!mic || !mic.stream) { openMicSheet(); return; }
+    var btn = $('#mic-test');
+    var timeEl = $('#mic-test-time');
+    if (mic.test && mic.test.media && mic.test.media.state === 'recording') {
+      mic.test.media.stop();
+      return;
+    }
+    if (!window.MediaRecorder) { toast('التسجيل مش متاح في المتصفح ده'); return; }
+    var mime = '';
+    ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].forEach(function (m) {
+      if (!mime && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) mime = m;
+    });
+    var mr;
+    try { mr = mime ? new MediaRecorder(mic.stream, { mimeType: mime }) : new MediaRecorder(mic.stream); }
+    catch (e) { toast('التسجيل مش متاح في المتصفح ده'); return; }
+    var chunks = [];
+    mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    mr.onstop = function () {
+      var blob = new Blob(chunks, { type: (chunks[0] && chunks[0].type) || mime || 'audio/webm' });
+      if (mic && mic.test && mic.test.url) URL.revokeObjectURL(mic.test.url);
+      var url = URL.createObjectURL(blob);
+      if (mic) mic.test = { media: null, url: url, audio: new Audio(url) };
+      var play = $('#mic-play');
+      if (play) play.hidden = false;
+      if (btn) btn.textContent = 'سجّل تجربة';
+      if (timeEl) timeEl.hidden = true;
+    };
+    mic.test = { media: mr, chunks: chunks };
+    mr.start();
+    if (btn) btn.textContent = 'وقف';
+    if (timeEl) { timeEl.hidden = false; timeEl.textContent = '0:00'; }
+    var startedAt = Date.now();
+    var iv = setInterval(function () {
+      if (!mic || !mic.test || !mic.test.media || mic.test.media.state !== 'recording') { clearInterval(iv); return; }
+      if (timeEl) timeEl.textContent = durLabel((Date.now() - startedAt) / 1000);
+    }, 250);
+  }
+
+  function micPlayTest() {
+    if (!mic || !mic.test || !mic.test.audio) return;
+    var a = mic.test.audio;
+    a.currentTime = 0;
+    var p = a.play();
+    if (p && p.catch) p.catch(function () { toast('مش قادر أشغّل التسجيل'); });
+  }
+
   /* ------------------------------------------------------------ camera */
 
   var cam = null;       // { stream, media, chunks, startedAt, tick }
@@ -5417,10 +5588,8 @@
       toast('التسجيل مش متاح في المتصفح ده');
       return;
     }
-    var stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (e) {
+    var stream = await micStream();
+    if (!stream) {
       toast('الميكروفون مقفول — افتح إذن الميكروفون من إعدادات التليفون وجرب تاني');
       return;
     }
@@ -7294,6 +7463,8 @@
     if (thm) thm.textContent = T(themeById(store.data.theme).name);
     var admin = $('#set-admin');
     if (admin) admin.hidden = !isOwner();
+    var micVal = $('#set-mic-value');
+    if (micVal) micVal.textContent = store.data.micLabel || 'الافتراضي';
     var adhanVal = $('#set-adhan-value');
     if (adhanVal) adhanVal.textContent = adhanOn() ? 'مفتوح' : 'مقفول';
     var pushVal = $('#set-push-value');
@@ -8658,6 +8829,20 @@
     if (soundPick) soundPick.addEventListener('click', function (ev) { if (ev.target === soundPick) closeSoundPicker(); });
     var soundBack = $('#sound-back');
     if (soundBack) soundBack.addEventListener('click', function () { history.back(); });
+    var micRow = $('#set-mic');
+    if (micRow) micRow.addEventListener('click', openMicSheet);
+    var micClose = $('#mic-close');
+    if (micClose) micClose.addEventListener('click', function () {
+      stopMic();
+      var sheet = $('#mic-sheet');
+      var scrim = $('#edit-scrim');
+      if (sheet) sheet.hidden = true;
+      if (scrim && $('#edit-sheet') && $('#edit-sheet').hidden) scrim.hidden = true;
+    });
+    var micTest = $('#mic-test');
+    if (micTest) micTest.addEventListener('click', micTestToggle);
+    var micPlay = $('#mic-play');
+    if (micPlay) micPlay.addEventListener('click', micPlayTest);
     var findBtn = $('#find-friends');
     if (findBtn) findBtn.addEventListener('click', findFriends);
     var recBtn = $('#btn-record');

@@ -4113,3 +4113,46 @@ select,
   cursor: pointer;
 }
 .findres__follow.is-on { background: rgba(255, 255, 255, .14); color: inherit; }
+
+/* ----------------------------------------------------------- microphone */
+.micbody { padding: 4px 16px 18px; }
+.micbody__note { font-size: 12.5px; opacity: .72; margin: 0 0 10px; }
+.meter {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2ecc71, #e2b13c 70%, #e74c3c);
+  transition: width .08s linear;
+}
+.micbody__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.micbody__time { font-variant-numeric: tabular-nums; font-size: 12.5px; opacity: .8; }
+.miclist { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.microw {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .03);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.microw.is-on { border-color: rgba(226, 177, 60, .6); background: rgba(226, 177, 60, .1); }
+.microw b { font-weight: 700; }
+.microw small { display: block; opacity: .6; font-size: 11.5px; }
