@@ -592,8 +592,15 @@ async function listUsers(max) {
   if (!db) return [];
   try {
     const snap = await getDocs(query(collection(db, 'directory'), limit(max || 400)));
+    const rows = snap.docs.map((d) => Object.assign({ uid: d.id }, d.data()));
+    if (rows.length) return rows;
+  } catch (e) { /* fall through to the profiles */ }
+  // until everybody's app has written a directory entry, the profile documents
+  // still carry the same name, photo and username - and no phone hash
+  try {
+    const snap = await getDocs(query(collection(db, 'users'), limit(max || 400)));
     return snap.docs.map((d) => Object.assign({ uid: d.id }, d.data()));
-  } catch (e) { return []; }
+  } catch (e2) { return []; }
 }
 
 async function listConversations(uid) {
