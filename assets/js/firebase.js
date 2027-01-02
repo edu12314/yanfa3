@@ -291,7 +291,7 @@ async function disablePush() {
 
 // ask the upload worker to push one account's devices. the worker checks the caller's
 // own login token, looks the target's tokens up itself, and never broadcasts
-const PUSH_ENDPOINT = 'https://yanfa3-upload.elembe9945.workers.dev/push';
+const PUSH_ENDPOINT = 'https://yanfa3-push.elembe9945.workers.dev/push';
 
 async function notifyUser(to, title, body, url) {
   try {

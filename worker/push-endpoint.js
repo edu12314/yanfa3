@@ -144,3 +144,13 @@ export async function handlePush(request, env) {
   }
   return Response.json({ sent: results.filter((r) => r.ok).length, results });
 }
+
+/* Pasted on its own into a dedicated worker (yanfa3-push), so the upload worker is
+   never touched. POST /push only; everything else is refused. */
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname !== '/push') return new Response('not-found', { status: 404 });
+    return handlePush(request, env);
+  }
+};
