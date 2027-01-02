@@ -7965,6 +7965,7 @@
     renderCats();
     buildUploadChips();
     renderFeed();
+    try { if (window.Yanfa3I18n && window.Yanfa3I18n.apply) window.Yanfa3I18n.apply(); } catch (e) { }
     wire();
     route();
     if (deepLinkHandle()) { setTimeout(function () { openDeepLinkProfile(); }, 400); }

@@ -626,7 +626,12 @@
   function schedule() {
     if (pending) return;
     pending = true;
-    setTimeout(function () { pending = false; walk(document.body); }, 60);
+    setTimeout(function () {
+      pending = false;
+      // a walk that is already running would swallow this one: come back after it
+      if (walking) { schedule(); return; }
+      walk(document.body);
+    }, 60);
   }
 
   window.Yanfa3I18n = {
