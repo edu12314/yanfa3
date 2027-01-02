@@ -3882,6 +3882,18 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
 }
 .rec__time { font-variant-numeric: tabular-nums; font-weight: 700; }
 .rec__hint { opacity: .7; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec__play {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .16);
+  color: inherit;
+  cursor: pointer;
+}
+.rec__play .icon { width: 14px; height: 14px; }
 .rec__cancel, .rec__send {
   border: 0;
   border-radius: 9px;

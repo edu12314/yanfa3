@@ -5265,8 +5265,33 @@
     return m + ':' + ('0' + r).slice(-2);
   }
 
+  var recPreview = null;   // { audio, url } for the take that is waiting to be sent
+
   function recEls() {
-    return { bar: $('#rec-bar'), time: $('#rec-time'), hint: $('#rec-hint'), mic: $('#mic-btn'), send: $('#rec-send'), cancel: $('#rec-cancel') };
+    return { bar: $('#rec-bar'), time: $('#rec-time'), hint: $('#rec-hint'), mic: $('#mic-btn'), send: $('#rec-send'), cancel: $('#rec-cancel'), play: $('#rec-play') };
+  }
+
+  function dropPreview() {
+    if (!recPreview) return;
+    try { recPreview.audio.pause(); } catch (e) { }
+    try { URL.revokeObjectURL(recPreview.url); } catch (e) { }
+    recPreview = null;
+    var e = recEls();
+    if (e.play) { e.play.hidden = true; e.play.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>'; }
+  }
+
+  function togglePreview() {
+    var e = recEls();
+    if (!recPreview) return;
+    var a = recPreview.audio;
+    if (a.paused) {
+      a.play().then(function () {
+        if (e.play) e.play.innerHTML = '<svg class="icon"><use href="#i-pause"></use></svg>';
+      }).catch(function () { });
+    } else {
+      a.pause();
+      if (e.play) e.play.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>';
+    }
   }
 
   function recPaint() {
@@ -5278,8 +5303,15 @@
     var elapsed = (Date.now() - rec.startedAt) / 1000;
     e.time.textContent = durLabel(elapsed);
     if (rec.blob) {
-      e.hint.textContent = 'جاهزة — إرسال أو إلغاء';
+      e.hint.textContent = 'اسمعها قبل ما تبعتها';
       if (e.send) e.send.hidden = false;
+      if (e.play) e.play.hidden = false;
+      if (recPreview) {
+        var pos = recPreview.audio.currentTime || 0;
+        e.time.textContent = durLabel(pos) + ' / ' + durLabel(rec.dur || 0);
+      } else {
+        e.time.textContent = durLabel(rec.dur || 0);
+      }
     } else {
       e.hint.textContent = 'بتسجل… سيب المايك لما تخلص';
       if (e.send) e.send.hidden = true;
@@ -5320,6 +5352,19 @@
       rec.blob = new Blob(rec.chunks, { type: type });
       rec.dur = (Date.now() - rec.startedAt) / 1000;
       try { rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+      dropPreview();
+      try {
+        var url = URL.createObjectURL(rec.blob);
+        var audio = new Audio(url);
+        audio.preload = 'auto';
+        audio.addEventListener('timeupdate', recPaint);
+        audio.addEventListener('ended', function () {
+          recPaint();
+          var els = recEls();
+          if (els.play) els.play.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>';
+        });
+        recPreview = { audio: audio, url: url };
+      } catch (e) { recPreview = null; }
       recPaint();
     };
     mr.start();
@@ -5341,6 +5386,7 @@
     if (rec.tick) clearInterval(rec.tick);
     try { if (rec.media && rec.media.state !== 'inactive') rec.media.stop(); } catch (e) { }
     try { if (rec.stream) rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+    dropPreview();
     rec = null;
     recPaint();
   }
@@ -5351,8 +5397,11 @@
     var blob = rec.blob;
     var dur = Math.max(1, Math.round(rec.dur || 0));
     var cid = threadId;
+    if (recPreview) { try { recPreview.audio.pause(); } catch (e) { } }
     rec = null;
     recPaint();
+    var e0 = recEls();
+    if (e0.play) { e0.play.hidden = true; e0.play.innerHTML = '<svg class="icon"><use href="#i-play"></use></svg>'; }
     var pending = {
       id: 'p' + Date.now() + Math.random().toString(16).slice(2, 6),
       text: '',
@@ -8550,6 +8599,8 @@
       // a keyboard or a browser without pointer events still gets a way in
       micBtn.addEventListener('click', function () { if (!rec) startVoice(); });
     }
+    var recPlay = $('#rec-play');
+    if (recPlay) recPlay.addEventListener('click', togglePreview);
     var recSend = $('#rec-send');
     if (recSend) recSend.addEventListener('click', sendVoice);
     var recCancel = $('#rec-cancel');
