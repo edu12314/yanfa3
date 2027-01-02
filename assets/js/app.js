@@ -1368,7 +1368,8 @@
         sheetComments = rows.map(function (c) {
           var who = c.authorId || c.uid || '';
           var p = personFor(who, c.name, c.photo);
-          return { name: p.name, photo: p.photo, text: c.text || '', uid: who };
+          // the id and the parent travel with the row: a reply needs both to nest
+          return { id: c.id || '', name: p.name, photo: p.photo, text: c.text || '', uid: who, parentId: c.parentId || '' };
         });
         renderComments();
         var card = $('#feed').querySelector('[data-id="' + item.id + '"]');
