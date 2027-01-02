@@ -5689,7 +5689,9 @@
     var edit = $('#settings-edit');
     if (edit) edit.hidden = !signedIn;
     var sin = $('#settings-signin');
-    if (sin) sin.hidden = signedIn || !(fb && fb.ready);
+    // signed out means the button shows: it is the only way in from this screen, and the
+    // tap itself handles a client that is not ready yet
+    if (sin) sin.hidden = signedIn;
     var card = $('#settings-card') || (sin ? sin.closest('.setcard') : null);
     if (card) card.classList.toggle('is-guest', !signedIn);
     var out = $('#set-signout');
