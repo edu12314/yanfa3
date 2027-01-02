@@ -5690,6 +5690,8 @@
     if (edit) edit.hidden = !signedIn;
     var sin = $('#settings-signin');
     if (sin) sin.hidden = signedIn || !(fb && fb.ready);
+    var card = $('#settings-card') || (sin ? sin.closest('.setcard') : null);
+    if (card) card.classList.toggle('is-guest', !signedIn);
     var out = $('#set-signout');
     if (out) out.hidden = !signedIn;
 
@@ -5943,6 +5945,10 @@
     obStep = step;
     var box = $('#onboard');
     if (!box) return;
+    // the intro is drawn later in the page and would sit on top of this overlay, eating
+    // every tap on the consent links: close it first
+    var introEl = $('#intro');
+    if (introEl && !introEl.hidden) closeIntro();
     box.hidden = false;
     obActive = true;
     document.documentElement.classList.add('onboarding');
