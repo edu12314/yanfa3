@@ -27,6 +27,28 @@ function pemToPkcs8(pem) {
   return out.buffer;
 }
 
+
+// the public web API key (already in the site bundle); used only to ask Google
+// whether the caller's ID token is real, so a stranger cannot make the app push
+const API_KEY = 'AIzaSyCpVDYvfG3V0WIDzLrOLCtTf-BOz89yslA';
+
+async function callerUid(request) {
+  const h = request.headers.get('authorization') || '';
+  const idToken = h.replace(/^Bearer\s+/i, '');
+  if (!idToken) return '';
+  try {
+    const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + API_KEY, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ idToken })
+    });
+    if (!res.ok) return '';
+    const data = await res.json();
+    const u = data && data.users && data.users[0];
+    return (u && u.localId) || '';
+  } catch (e) { return ''; }
+}
+
 async function accessToken(sa) {
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(new TextEncoder().encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
@@ -107,6 +129,9 @@ export async function handlePush(request, env) {
   try { body = await request.json(); } catch (e) { return new Response('bad-json', { status: 400 }); }
   const to = String(body.to || '');
   if (!to) return new Response('no-target', { status: 400 });   // never a broadcast
+  const from = await callerUid(request);
+  if (!from) return new Response('not-signed-in', { status: 401 });
+  if (from === to) return Response.json({ sent: 0, reason: 'self' });
   const sa = JSON.parse(env.FCM_SA || '{}');
   if (!sa.client_email || !sa.private_key) return new Response('no-service-account', { status: 503 });
 
@@ -115,7 +140,7 @@ export async function handlePush(request, env) {
   if (!targets.length) return Response.json({ sent: 0, reason: 'no-tokens' });
   const results = [];
   for (const t of targets) {
-    results.push(Object.assign({ platform: t.platform }, await sendOne(token, t, String(body.title || 'ينفع'), String(body.body || ''), String(body.url || ''))));
+    results.push(Object.assign({ platform: t.platform }, await sendOne(token, t, String(body.title || 'ينفع').slice(0, 80), String(body.body || '').slice(0, 180), String(body.url || ''))));
   }
   return Response.json({ sent: results.filter((r) => r.ok).length, results });
 }

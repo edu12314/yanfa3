@@ -1072,6 +1072,11 @@
       }
     }
     if (on) toast('الإعجاب اتسجّل');
+    if (on && item.authorId && fb && fb.notifyUser) {
+      // the person whose video it is hears about it on their own devices, never anyone else's
+      fb.notifyUser(item.authorId, 'ينفع', (myName() || 'حد') + ' عمل لايك على الفيديو بتاعك', location.origin + '/yanfa3/')
+        .catch(function () { });
+    }
   }
 
   async function toggleRepost(card) {
@@ -2873,6 +2878,10 @@
         try { console.warn('[yanfa3] follow write failed', e && (e.code || e.message)); } catch (x) { }
         toast('المتابعة مش راضية تتسجّل — ' + ((e && (e.code || e.message)) || 'جرب تاني'));
         return !on;
+      }
+      if (on && target && fb.notifyUser) {
+        fb.notifyUser(target, 'ينفع', (myName() || 'حد') + ' بدأ يتابعك', location.origin + '/yanfa3/')
+          .catch(function () { });
       }
     }
     // say the person's name, not a placeholder: a person with no videos has no channel
@@ -7347,6 +7356,10 @@
           try { console.warn('[yanfa3] comment write failed', code, err); } catch (e) { }
           toast(code ? ('التعليق مش راضي ينزل — ' + code) : 'التعليق مش راضي ينزل دلوقتي');
           return;
+        }
+        if (item.authorId && fb.notifyUser) {
+          fb.notifyUser(item.authorId, 'ينفع', (mine.name || 'حد') + ' كتب تعليق: ' + text.slice(0, 60), location.origin + '/yanfa3/')
+            .catch(function () { });
         }
       } else {
         store.addComment(item.id, text);

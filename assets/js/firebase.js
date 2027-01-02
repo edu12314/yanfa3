@@ -289,8 +289,25 @@ async function disablePush() {
   } catch (e) { return { ok: false, why: 'failed' }; }
 }
 
-/* ---------------------------------------------------------------- blocks */
+// ask the upload worker to push one account's devices. the worker checks the caller's
+// own login token, looks the target's tokens up itself, and never broadcasts
+const PUSH_ENDPOINT = 'https://yanfa3-upload.elembe9945.workers.dev/push';
 
+async function notifyUser(to, title, body, url) {
+  try {
+    if (!to || !auth || !auth.currentUser) return false;
+    if (to === auth.currentUser.uid) return false;          // never notify yourself
+    const idToken = await auth.currentUser.getIdToken();
+    const res = await fetch(PUSH_ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + idToken },
+      body: JSON.stringify({ to, title, body, url: url || '/yanfa3/' })
+    });
+    return res.ok;
+  } catch (e) { return false; }
+}
+
+/* ---------------------------------------------------------------- blocks */
 // one document per pair, named by the two uids, so a block is one write to set
 // and one to undo, and the same pair can never exist twice
 async function setBlock(by, target, on) {
@@ -631,6 +648,7 @@ window.FB = {
   enablePush,
   disablePush,
   registerPushToken,
+  notifyUser,
   listFollowing,
   deleteStory,
   deleteReport,
