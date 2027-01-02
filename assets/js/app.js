@@ -5280,6 +5280,8 @@
       mic.analyser = an;
       var data = new Uint8Array(an.fftSize);
       var level = $('#mic-level');
+      mic.startedAt = Date.now();
+      mic.peak = 0;
       function tick() {
         if (!mic || !mic.analyser) return;
         mic.analyser.getByteTimeDomainData(data);
@@ -5288,7 +5290,15 @@
           var v = Math.abs(data[i] - 128) / 128;
           if (v > peak) peak = v;
         }
+        if (peak > mic.peak) mic.peak = peak;
         if (level) level.style.width = Math.min(100, Math.round(peak * 140)) + '%';
+        // four seconds of nothing means the device is not delivering sound at all
+        if (mic.peak < 0.02 && (Date.now() - mic.startedAt) > 4000 && !mic.warned) {
+          mic.warned = true;
+          var n2 = $('#mic-note');
+          var used = store.data.micLabel || (mic.stream.getAudioTracks()[0] && mic.stream.getAudioTracks()[0].label) || 'الميكروفون الافتراضي';
+          if (n2) n2.textContent = 'الميكروفون مش بيوصل صوت (' + used + '). جرّب ميكروفون تاني من القايمة تحت.';
+        }
         mic.raf = requestAnimationFrame(tick);
       }
       tick();
@@ -5564,6 +5574,15 @@
     if (e.mic) e.mic.classList.add('is-rec');
     var elapsed = (Date.now() - rec.startedAt) / 1000;
     e.time.textContent = durLabel(elapsed);
+    var fix = $('#rec-fix');
+    if (rec.blob && rec.silent) {
+      if (e.hint) e.hint.textContent = 'التسجيل طلع من غير صوت، المايك مقفول أو مش مختار صح';
+      if (e.send) e.send.hidden = true;
+      if (e.play) e.play.hidden = true;
+      if (fix) fix.hidden = false;
+      return;
+    }
+    if (fix) fix.hidden = true;
     if (rec.blob) {
       e.hint.textContent = 'اسمعها قبل ما تبعتها';
       if (e.send) e.send.hidden = false;
@@ -5605,18 +5624,43 @@
       toast('التسجيل مش متاح في المتصفح ده');
       return;
     }
-    rec = { media: mr, chunks: [], startedAt: Date.now(), tick: null, blob: null, dur: 0, stream: stream };
+    rec = { media: mr, chunks: [], startedAt: Date.now(), tick: null, blob: null, dur: 0, stream: stream, peak: 0 };
     mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
     mr.onstop = function () {
       var type = (rec.chunks[0] && rec.chunks[0].type) || mime || 'audio/webm';
       rec.blob = new Blob(rec.chunks, { type: type });
       rec.dur = (Date.now() - rec.startedAt) / 1000;
       try { rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+      rec.silent = !(rec.peak > 0.02);
       makePreview(rec.blob);
       recPaint();
     };
+    // watch the actual level: a take with no sound at all has to be caught here,
+    // not left for him to find out after sending
+    try {
+      var AC2 = window.AudioContext || window.webkitAudioContext;
+      var ctx2 = new AC2();
+      var src2 = ctx2.createMediaStreamSource(stream);
+      var an2 = ctx2.createAnalyser();
+      an2.fftSize = 1024;
+      src2.connect(an2);
+      var buf2 = new Uint8Array(an2.fftSize);
+      rec.analyser = an2;
+      rec.buf = buf2;
+      rec.ctx = ctx2;
+    } catch (e) { rec.analyser = null; }
+
     mr.start();
-    rec.tick = setInterval(recPaint, 250);
+    rec.tick = setInterval(function () {
+      if (rec && rec.analyser) {
+        rec.analyser.getByteTimeDomainData(rec.buf);
+        for (var i = 0; i < rec.buf.length; i++) {
+          var v = Math.abs(rec.buf[i] - 128) / 128;
+          if (v > rec.peak) rec.peak = v;
+        }
+      }
+      recPaint();
+    }, 200);
     recPaint();
   }
 
@@ -5641,6 +5685,7 @@
 
   async function sendVoice() {
     if (!rec || !rec.blob) return;
+    if (rec.silent) { toast('التسجيل من غير صوت — افتح إعدادات المايك وجرب تاني'); return; }
     if (!fb || !fb.ready) { toast('الرسائل محتاجة اتصال'); return; }
     var blob = rec.blob;
     var dur = Math.max(1, Math.round(rec.dur || 0));
@@ -8839,6 +8884,8 @@
       if (sheet) sheet.hidden = true;
       if (scrim && $('#edit-sheet') && $('#edit-sheet').hidden) scrim.hidden = true;
     });
+    var recFix = $('#rec-fix');
+    if (recFix) recFix.addEventListener('click', function () { cancelVoice(); openMicSheet(); });
     var micTest = $('#mic-test');
     if (micTest) micTest.addEventListener('click', micTestToggle);
     var micPlay = $('#mic-play');

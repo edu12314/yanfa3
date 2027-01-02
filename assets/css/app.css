@@ -3915,6 +3915,17 @@ select,
   cursor: pointer;
 }
 .rec__play .icon { width: 14px; height: 14px; }
+.rec__fix {
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(226, 177, 60, .18);
+  color: var(--gold, #e2b13c);
+  cursor: pointer;
+}
 .rec__cancel, .rec__send {
   border: 0;
   border-radius: 9px;
