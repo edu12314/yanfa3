@@ -2498,6 +2498,10 @@
     } catch (e) { /* rules or offline */ }
   }
 
+  function repostKey() {
+    return myReposts.length + ':' + myReposts.map(function (i) { return i.id; }).join(',');
+  }
+
   async function loadMyReposts() {
     if (!me || !fb || !fb.ready || !fb.listReposts) { myReposts = []; return; }
     try {
@@ -2669,8 +2673,11 @@
       items = allItems().filter(function (i) { return store.has('saves', i.id); });
     } else if (profileTab === 'reposts') {
       items = myReposts.slice();
+      // redraw only when the list actually changed: redrawing every time made this tab
+      // re-fetch and re-render for ever, and the whole app froze on it
+      var before = repostKey();
       loadMyReposts().then(function () {
-        if (profileTab === 'reposts' && currentView === 'profile') renderProfile();
+        if (repostKey() !== before && profileTab === 'reposts' && currentView === 'profile') renderProfile();
       });
     } else {
       items = uploadItems.concat(me ? remoteItems.filter(function (i) { return i.authorId === me.uid; }) : []);
