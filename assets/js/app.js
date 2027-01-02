@@ -3660,23 +3660,44 @@
   /* ------------------------------------------------------- hashtags */
 
   // a hashtag in a title or a comment is a way into everything carrying that tag
+  // who is @someone: the same book the search uses, so a mention resolves to a profile
+  function uidForHandle(handle) {
+    var want = norm(handle);
+    if (!want) return '';
+    var people = peopleIndex();
+    for (var i = 0; i < people.length; i++) {
+      var p = people[i];
+      if (norm(p.username) === want) return p.uid;
+    }
+    return '';
+  }
+
   function linkifyHashtags(el, text) {
     var str = String(text || '');
     el.textContent = '';
     if (!str) return;
-    var re = /#([^\s#]{1,40})/g;
+    var re = /([#@])([^\s#@]{1,40})/g;
     var last = 0;
     var m;
     while ((m = re.exec(str))) {
       if (m.index > last) el.appendChild(document.createTextNode(str.slice(last, m.index)));
-      (function (tag) {
+      (function (kind, word) {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'taglink';
-        b.textContent = '#' + tag;
-        b.addEventListener('click', function (e) { e.stopPropagation(); openHashtag(tag); });
+        b.className = kind === '@' ? 'taglink taglink--mention' : 'taglink';
+        b.textContent = kind + word;
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (kind === '@') {
+            var uid = uidForHandle(word);
+            if (uid) openProfileOf(uid);
+            else toast('مفيش حساب بالاسم ده');
+          } else {
+            openHashtag(word);
+          }
+        });
         el.appendChild(b);
-      })(m[1]);
+      })(m[1], m[2]);
       last = m.index + m[0].length;
     }
     if (last < str.length) el.appendChild(document.createTextNode(str.slice(last)));

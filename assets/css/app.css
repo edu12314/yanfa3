@@ -1180,6 +1180,7 @@ h1, h2, h3, p { margin: 0; }
   font: inherit;
   cursor: pointer;
 }
+.taglink--mention { color: #b9a7ff; font-weight: 600; }
 .cmt__like { margin-inline-end: 6px; }
 .cmt__like.is-on { color: #e2b13c; border-color: rgba(226, 177, 60, .5); }
 .cmt__reply {
