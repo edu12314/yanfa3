@@ -3659,3 +3659,49 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
 }
 .sprev__swatch.is-on { border-color: var(--ivory); }
 .sprev__bar { display: flex; flex-direction: column; gap: 10px; flex: 0 0 auto; }
+
+/* ---------------------------------------------------------------- adhan */
+.adhan {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  color: #f5f1e8;
+}
+.adhan__bg {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(45% 45% at 30% 30%, rgba(226, 177, 60, .30), transparent 70%),
+    radial-gradient(50% 50% at 75% 70%, rgba(22, 163, 74, .28), transparent 72%),
+    linear-gradient(160deg, #0b1d18, #060b0a 65%);
+  animation: adhanDrift 18s ease-in-out infinite alternate;
+}
+.adhan__inner {
+  position: relative;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.adhan__mark {
+  font-size: 20px;
+  letter-spacing: 2px;
+  color: rgba(245, 241, 232, .62);
+}
+.adhan__prayer {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.adhan__time {
+  font-size: 15px;
+  color: rgba(245, 241, 232, .72);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes adhanDrift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1.02); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.08); }
+}

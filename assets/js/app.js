@@ -2887,6 +2887,123 @@
     showView('profile');
   }
 
+  /* ---------------------------------------------------------------- adhan */
+
+  var PRAYERS = [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
+  var adhanTimer = null;
+  var adhanAudio = null;
+
+  // on unless he turned it off: the row in settings is the one switch
+  function adhanOn() {
+    return !(store.data.adhan && store.data.adhan.on === false);
+  }
+
+  function dayKey(d) {
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  // the times come from Aladhan for wherever the phone is, and from Cairo when the
+  // phone will not say. A day's answer is kept, so a prayer time survives being offline
+  async function prayerTimes() {
+    var key = dayKey(new Date());
+    var cache = store.data.adhanTimes;
+    if (cache && cache.key === key && cache.times) return cache;
+    var coords = null;
+    try {
+      coords = await new Promise(function (resolve) {
+        if (!navigator.geolocation) { resolve(null); return; }
+        var settled = false;
+        var timer = setTimeout(function () { if (!settled) { settled = true; resolve(null); } }, 6000);
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        }, function () {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(null);
+        }, { timeout: 6000, maximumAge: 3600000 });
+      });
+    } catch (e) { coords = null; }
+    var lat = coords ? coords.lat : 30.0444;      // Cairo
+    var lon = coords ? coords.lon : 31.2357;
+    var d = new Date();
+    var stamp = ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + d.getFullYear();
+    try {
+      var res = await fetch('https://api.aladhan.com/v1/timings/' + stamp +
+        '?latitude=' + lat + '&longitude=' + lon + '&method=5');   // 5 = Egyptian General Authority
+      var data = await res.json();
+      var timings = data && data.data && data.data.timings;
+      if (!timings) throw new Error('no-timings');
+      var times = {};
+      PRAYERS.forEach(function (p) { times[p[0]] = String(timings[p[0]] || '').slice(0, 5); });
+      var rec = { key: key, times: times, lat: lat, lon: lon, at: Date.now() };
+      store.data.adhanTimes = rec;
+      store.save();
+      return rec;
+    } catch (e) {
+      return (cache && cache.times) ? cache : null;
+    }
+  }
+
+  function nextPrayer(rec) {
+    if (!rec || !rec.times) return null;
+    var now = new Date();
+    for (var i = 0; i < PRAYERS.length; i++) {
+      var hm = rec.times[PRAYERS[i][0]];
+      if (!hm) continue;
+      var bits = hm.split(':');
+      var when = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(bits[0]), Number(bits[1]), 0, 0);
+      if (when.getTime() > now.getTime() + 1000) return { name: PRAYERS[i][1], at: when };
+    }
+    return null;
+  }
+
+  function scheduleAdhan() {
+    if (adhanTimer) { clearTimeout(adhanTimer); adhanTimer = null; }
+    if (!adhanOn()) return;
+    prayerTimes().then(function (rec) {
+      var next = nextPrayer(rec);
+      if (!next) return;
+      var ms = next.at.getTime() - Date.now();
+      if (ms <= 0 || ms > 6 * 3600000) return;   // longer than six hours: a reload will reschedule
+      adhanTimer = setTimeout(function () {
+        showAdhan(next.name);
+        scheduleAdhan();
+      }, ms);
+    }).catch(function () { });
+  }
+
+  function showAdhan(name) {
+    var box = $('#adhan');
+    if (!box) return;
+    var who = $('#adhan-prayer');
+    if (who) who.textContent = name;
+    var now = new Date();
+    var at = $('#adhan-time');
+    if (at) at.textContent = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    box.hidden = false;
+    try {
+      if (adhanAudio) { adhanAudio.pause(); adhanAudio = null; }
+      // the recordings arrive after he has approved one; until then the screen is silent
+      var src = (name === 'الفجر')
+        ? (window.YANFA3_ADHAN_FAJR || '')
+        : (window.YANFA3_ADHAN || '');
+      if (src) {
+        adhanAudio = new Audio(src);
+        adhanAudio.play().catch(function () { });
+      }
+    } catch (e) { }
+  }
+
+  function hideAdhan() {
+    var box = $('#adhan');
+    if (box) box.hidden = true;
+    try { if (adhanAudio) { adhanAudio.pause(); adhanAudio.currentTime = 0; adhanAudio = null; } } catch (e) { }
+  }
+
   /* ------------------------------------------------------------------ push token from the app */
 
   // the Android shell opens this page with ?fcm_token=<token> once it has one, which may
@@ -3456,6 +3573,7 @@
         }
         if (u) { loadMyProfile(); loadBlocks(); } else { myProfile = null; store.data.blocked = {}; store.save(); }
         if (u && !u.isAnonymous) claimUrlPushToken();
+        scheduleAdhan();
         // a different account sees different likes, comments and reposts
         social = {};
         sheetComments = null;
@@ -6449,6 +6567,8 @@
     if (thm) thm.textContent = T(themeById(store.data.theme).name);
     var admin = $('#set-admin');
     if (admin) admin.hidden = !isOwner();
+    var adhanVal = $('#set-adhan-value');
+    if (adhanVal) adhanVal.textContent = adhanOn() ? 'مفتوح' : 'مقفول';
     var pushVal = $('#set-push-value');
     if (pushVal) {
       var st = (fb && fb.ready && fb.pushPermission) ? fb.pushPermission() : 'unsupported';
@@ -7161,6 +7281,17 @@
         else { toast('مش قادر أفعّل الإشعارات دلوقتي'); }
       } catch (e) { toast('مش قادر أفعّل الإشعارات دلوقتي'); }
     });
+    var adhanRow = $('#set-adhan');
+    if (adhanRow) adhanRow.addEventListener('click', function () {
+      if (!store.data.adhan) store.data.adhan = {};
+      store.data.adhan.on = !adhanOn();
+      store.save();
+      renderSettings();
+      if (adhanOn()) { scheduleAdhan(); toast('الأذان اتفتح'); }
+      else { hideAdhan(); toast('الأذان اتقفل'); }
+    });
+    var adhanStop = $('#adhan-stop');
+    if (adhanStop) adhanStop.addEventListener('click', hideAdhan);
     var blkRow = $('#set-blocked');
     if (blkRow) blkRow.addEventListener('click', function () {
       var uids = Object.keys(blockedMap());
