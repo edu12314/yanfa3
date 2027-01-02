@@ -1524,25 +1524,35 @@
     }
   }
 
-  async function reportItem() {
+  // a report is not something a stray tap should file: ask for the reason first,
+  // with the same sheet the messages use
+  function openReportVideo(it) {
+    if (!me) { promptSignIn('عشان تبلّغ، سجّل دخولك الأول'); return; }
+    if (!it) return;
+    reportTarget = { kind: 'video', videoId: vkey(it), uid: it.authorId || '', text: it.title || '', conv: '' };
+    reportReason = '';
+    var head = document.querySelector('#report-sheet .sheet__head h2');
+    if (head) head.textContent = 'إبلاغ عن الفيديو';
+    var quote = $('#report-quote');
+    if (quote) quote.textContent = maskText(it.title || '');
+    $$('#report-reasons .chip').forEach(function (c) { c.classList.remove('is-active'); });
+    var sheet = $('#report-sheet');
+    var scrim = $('#report-scrim');
+    if (!sheet || !scrim) return;
+    scrim.hidden = false;
+    sheet.hidden = false;
+    requestAnimationFrame(function () {
+      scrim.classList.add('is-on');
+      sheet.classList.add('is-on');
+    });
+  }
+
+  function reportItem() {
     var it = shareSheetItem;
     if (!me) { closeShareSheet(); promptSignIn('عشان تبلّغ، سجّل دخولك الأول'); return; }
     if (!it) return;
-    try {
-      await fb.addReport({
-        byUid: me.uid,
-        kind: 'video',
-        reason: 'video',
-        videoId: vkey(it),
-        targetUid: it.authorId || '',
-        text: it.title || '',
-        flagged: false
-      });
-      closeShareSheet();
-      toast('وصلنا إبلاغك، شكرًا');
-    } catch (e) {
-      toast(msgFailLine('تسجيل الإبلاغ', msgFail('report video', e)));
-    }
+    closeShareSheet();
+    setTimeout(function () { openReportVideo(it); }, 180);
   }
 
   function hideItem() {
@@ -4341,8 +4351,10 @@
   function openReport(mid) {
     var msg = (threadRows || []).filter(function (m) { return m.id === mid; })[0];
     if (!msg || !me) return;
-    reportTarget = { id: mid, uid: msg.uid || '', text: msg.text || '', conv: threadId };
+    reportTarget = { kind: 'message', id: mid, uid: msg.uid || '', text: msg.text || '', conv: threadId };
     reportReason = '';
+    var head = document.querySelector('#report-sheet .sheet__head h2');
+    if (head) head.textContent = 'إبلاغ عن الرسالة';
     var quote = $('#report-quote');
     if (quote) quote.textContent = maskText(msg.text || '');
     $$('#report-reasons .chip').forEach(function (c) { c.classList.remove('is-active'); });
@@ -4374,6 +4386,17 @@
     var btn = $('#report-send');
     if (btn) btn.disabled = true;
     try {
+      if (reportTarget.kind === 'video') {
+        await fb.addReport({
+          byUid: me.uid,
+          kind: 'video',
+          reason: reportReason,
+          videoId: reportTarget.videoId,
+          targetUid: reportTarget.uid,
+          text: reportTarget.text,
+          flagged: false
+        });
+      } else {
       await fb.addReport({
         byUid: me.uid,
         kind: 'message',
@@ -4384,6 +4407,7 @@
         text: reportTarget.text,
         flagged: filterHas(reportTarget.text)
       });
+      }
       closeReport();
       toast('وصلنا إبلاغك، شكرًا');
     } catch (e) {
