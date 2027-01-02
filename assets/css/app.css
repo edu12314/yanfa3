@@ -3660,6 +3660,27 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
 .sprev__swatch.is-on { border-color: var(--ivory); }
 .sprev__bar { display: flex; flex-direction: column; gap: 10px; flex: 0 0 auto; }
 
+/* ------------------------------------------------------- no text selection */
+/* a long press on the app's own text should not open the browser's search bar;
+   only fields he is meant to type in or copy from keep selection */
+html, body {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable="true"],
+.selectable,
+.selectable * {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 /* ---------------------------------------------------------------- adhan */
 .adhan {
   position: fixed;
