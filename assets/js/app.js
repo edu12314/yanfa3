@@ -2764,7 +2764,7 @@
     }
     // say the person's name, not a placeholder: a person with no videos has no channel
     // name on the follow button, and "بقيت متابع مستخدم" reads like a bug
-    var shownName = name || '';
+    var shownName = (name && name !== 'مستخدم') ? name : '';
     if (!shownName && target) {
       var pc = profileCache[target];
       if (pc && pc.name) shownName = pc.name;
