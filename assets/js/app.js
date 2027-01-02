@@ -2892,6 +2892,11 @@
   var PRAYERS = [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
   var adhanTimer = null;
   var adhanAudio = null;
+  var adhanNeedsTap = false;
+  var ADHAN_AUDIO = {
+    regular: 'assets/audio/adhan-regular.mp3',   // Nasser al-Qatami, public domain
+    fajr: 'assets/audio/adhan-fajr.mp3'          // Mishary al-Afasy, Fajr with الصلاة خير من النوم
+  };
 
   // on unless he turned it off: the row in settings is the one switch
   function adhanOn() {
@@ -2976,32 +2981,49 @@
     }).catch(function () { });
   }
 
+  function adhanSource(name) {
+    var fajr = name === 'الفجر';
+    return fajr
+      ? (window.YANFA3_ADHAN_FAJR || ADHAN_AUDIO.fajr)
+      : (window.YANFA3_ADHAN || ADHAN_AUDIO.regular);
+  }
+
+  // browsers refuse sound until the page has been touched: when that happens the
+  // screen stays up and the first tap on it starts the recording
+  function playAdhanAudio(name) {
+    try {
+      if (adhanAudio) { adhanAudio.pause(); adhanAudio = null; }
+      adhanAudio = new Audio(adhanSource(name));
+      adhanAudio.preload = 'auto';
+      var p = adhanAudio.play();
+      if (p && p.catch) {
+        p.catch(function () { adhanNeedsTap = true; });
+      }
+    } catch (e) { adhanNeedsTap = true; }
+  }
+
   function showAdhan(name) {
     var box = $('#adhan');
     if (!box) return;
     var who = $('#adhan-prayer');
-    if (who) who.textContent = name;
+    if (who) who.textContent = 'صلاة ' + name;
     var now = new Date();
     var at = $('#adhan-time');
     if (at) at.textContent = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
     box.hidden = false;
     try { if (window.Yanfa3I18n && window.Yanfa3I18n.apply) window.Yanfa3I18n.apply(); } catch (e) { }
-    try {
-      if (adhanAudio) { adhanAudio.pause(); adhanAudio = null; }
-      // the recordings arrive after he has approved one; until then the screen is silent
-      var src = (name === 'الفجر')
-        ? (window.YANFA3_ADHAN_FAJR || '')
-        : (window.YANFA3_ADHAN || '');
-      if (src) {
-        adhanAudio = new Audio(src);
-        adhanAudio.play().catch(function () { });
-      }
-    } catch (e) { }
+    var vid = $('#adhan-video');
+    if (vid) { try { vid.currentTime = 0; var vp = vid.play(); if (vp && vp.catch) vp.catch(function () { }); } catch (e) { } }
+    adhanNeedsTap = false;
+    playAdhanAudio(name);
   }
 
   function hideAdhan() {
     var box = $('#adhan');
     if (box) box.hidden = true;
+    var vid = $('#adhan-video');
+    if (vid) { try { vid.pause(); } catch (e) { } }
+    adhanNeedsTap = false;
     try { if (adhanAudio) { adhanAudio.pause(); adhanAudio.currentTime = 0; adhanAudio = null; } } catch (e) { }
   }
 
@@ -7297,6 +7319,11 @@
     });
     var adhanStop = $('#adhan-stop');
     if (adhanStop) adhanStop.addEventListener('click', hideAdhan);
+    var adhanBox = $('#adhan');
+    if (adhanBox) adhanBox.addEventListener('click', function (ev) {
+      if (ev.target === adhanStop) return;
+      if (adhanNeedsTap) { adhanNeedsTap = false; playAdhanAudio($('#adhan-prayer') ? $('#adhan-prayer').textContent.replace('صلاة ', '') : 'الفجر'); }
+    });
     var blkRow = $('#set-blocked');
     if (blkRow) blkRow.addEventListener('click', function () {
       var uids = Object.keys(blockedMap());

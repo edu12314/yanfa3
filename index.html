@@ -876,10 +876,11 @@
 
   <!-- ============ ADHAN ============ -->
   <div class="adhan" id="adhan" hidden role="dialog" aria-modal="true" aria-label="الأذان">
+    <video class="adhan__video" id="adhan-video" src="assets/media/adhan-bg.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
     <div class="adhan__bg" aria-hidden="true"></div>
     <div class="adhan__inner">
       <div class="adhan__mark">ينفع</div>
-      <div class="adhan__prayer" id="adhan-prayer">الفجر</div>
+      <div class="adhan__prayer" id="adhan-prayer">صلاة الفجر</div>
       <div class="adhan__time" id="adhan-time"></div>
       <button class="btn btn--primary" id="adhan-stop" type="button">إيقاف الأذان</button>
     </div>
@@ -905,6 +906,6 @@
 <script src="assets/js/profanity.js?v=137"></script>
 <script type="module" src="assets/js/firebase.js?v=137"></script>
 <script src="assets/js/i18n.js?v=137"></script>
-<script src="assets/js/app.js?v=143"></script>
+<script src="assets/js/app.js?v=144"></script>
 </body>
 </html>

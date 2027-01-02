@@ -507,6 +507,11 @@
     'العام بيظهر لكل الناس في الفيد.': 'Public shows to everyone in the feed.',
     'الاسم والصورة والنبذة بيظهروا على حسابك، ولو غيّرت الاسم أو الصورة بيتغيّروا على فيديوهاتك القديمة كمان.': 'Your name, picture and bio show on your profile. If you change the name or picture, they change on your older videos too.',
     'QR الفيديو': 'Video QR',
+    'صلاة الفجر': 'Fajr prayer',
+    'صلاة الظهر': 'Dhuhr prayer',
+    'صلاة العصر': 'Asr prayer',
+    'صلاة المغرب': 'Maghrib prayer',
+    'صلاة العشاء': 'Isha prayer',
 });
 
   // English back to the Arabic source. Some text is written by the app while English is
