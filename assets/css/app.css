@@ -373,7 +373,7 @@ h1, h2, h3, p { margin: 0; }
 .rail {
   position: absolute;
   inset-inline-end: 6px;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 26px);
   z-index: 5;
   display: flex;
   flex-direction: column;
