@@ -1533,6 +1533,8 @@
     reportReason = '';
     var head = document.querySelector('#report-sheet .sheet__head h2');
     if (head) head.textContent = 'إبلاغ عن الفيديو';
+    var box = $('#report-sheet');
+    if (box) box.setAttribute('aria-label', 'إبلاغ عن الفيديو');
     var quote = $('#report-quote');
     if (quote) quote.textContent = maskText(it.title || '');
     $$('#report-reasons .chip').forEach(function (c) { c.classList.remove('is-active'); });
@@ -3196,7 +3198,18 @@
       var remote = null;
       try { remote = await fb.getProfile(uid); } catch (e) { remote = null; }
       if (remote) {
-        myProfile = { name: remote.name || meName(), photo: remote.photo || '', verified: !!remote.verified };
+        // every field the rest of the app reads has to come through: dropping the owner
+        // flag here is what hides the reports inbox from an account that owns the app
+        myProfile = {
+          name: remote.name || meName(),
+          photo: remote.photo || '',
+          verified: !!remote.verified,
+          admin: remote.admin === true,
+          username: remote.username || '',
+          bio: remote.bio || '',
+          details: remote.details || '',
+          link: remote.link || ''
+        };
         cacheProfile(uid, myProfile);
         profileCache[uid] = myProfile;
       } else if (!cached) {
@@ -3207,6 +3220,7 @@
     renderProfileId();
     refreshAuthors();
     ensureVideoDocs();
+    if (currentView === 'settings') renderSettings();
   }
 
   async function saveMyProfile(name, photo, extra) {
@@ -4355,6 +4369,8 @@
     reportReason = '';
     var head = document.querySelector('#report-sheet .sheet__head h2');
     if (head) head.textContent = 'إبلاغ عن الرسالة';
+    var box = $('#report-sheet');
+    if (box) box.setAttribute('aria-label', 'إبلاغ عن رسالة');
     var quote = $('#report-quote');
     if (quote) quote.textContent = maskText(msg.text || '');
     $$('#report-reasons .chip').forEach(function (c) { c.classList.remove('is-active'); });
