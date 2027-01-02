@@ -6128,6 +6128,11 @@
     if (thm) thm.textContent = T(themeById(store.data.theme).name);
     var admin = $('#set-admin');
     if (admin) admin.hidden = !isOwner();
+    var blkGroup = $('#set-blocked-group');
+    var blkCount = $('#set-blocked-count');
+    var blockedN = Object.keys(blockedMap()).length;
+    if (blkGroup) blkGroup.hidden = !blockedN;
+    if (blkCount) blkCount.textContent = blockedN ? fmt(blockedN) : '';
     var repCount = $('#set-reports-count');
     if (repCount) repCount.textContent = reportRows.length ? fmt(reportRows.length) : '';
   }
@@ -6814,6 +6819,18 @@
     if (pages) pages.addEventListener('click', function (e) {
       var row = e.target.closest('[data-page]');
       if (row) openPage(row.dataset.page);
+    });
+    var blkRow = $('#set-blocked');
+    if (blkRow) blkRow.addEventListener('click', function () {
+      var uids = Object.keys(blockedMap());
+      if (!uids.length) { toast('مفيش حسابات محظورة'); return; }
+      openPicker('الحسابات المحظورة', uids.map(function (u) {
+        var p = personOf(u);
+        return { id: u, label: (p.name || 'حساب') + (p.handle ? '  @' + p.handle : '') + ' — دوس تشيل الحظر' };
+      }), '', function (uid) {
+        if (uid) toggleBlock(uid, personOf(uid).handle || '');
+        setTimeout(function () { renderSettings(); }, 100);
+      });
     });
     var rep = $('#set-reports');
     if (rep) rep.addEventListener('click', openReports);
