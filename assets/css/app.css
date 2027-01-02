@@ -3016,7 +3016,9 @@ html.theming .plainpage {
    ========================================================================== */
 
 .onboard {
-  position: fixed;
+  /* absolute inside the app column, not fixed to the window: on a wide screen the card
+     must sit centred in the column, not centred in the browser window */
+  position: absolute;
   inset: 0;
   z-index: 96;   /* above the intro, so nothing covers the consent step */
   display: grid;
