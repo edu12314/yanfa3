@@ -1447,11 +1447,13 @@
       row.className = isReply ? 'cmt cmt--reply' : 'cmt';
       var av = document.createElement('span');
       av.className = 'cmt__av';
-      if (c.photo) {
+      var liveAv = c.uid ? personOf(c.uid) : null;
+      var avPhoto = (liveAv && liveAv.photo) ? liveAv.photo : (c.photo || '');
+      if (avPhoto) {
         var avImg = document.createElement('img');
         avImg.alt = '';
         avImg.referrerPolicy = 'no-referrer';
-        avImg.src = c.photo;
+        avImg.src = avPhoto;
         av.style.overflow = 'hidden';
         av.appendChild(avImg);
       } else {
@@ -2150,13 +2152,15 @@
       }
       store.data.uploads.unshift({
         id: id, title: title, channel: channel, category: cat,
-        duration: rec.duration, ts: rec.ts, src: src
+        duration: rec.duration, ts: rec.ts, src: src,
+        uid: me ? me.uid : '', displayName: myName() || '', authorPhoto: myPhoto() || ''
       });
       store.data.channel = channel;
       store.save();
       uploadItems.unshift({
         id: id, type: 'file', src: src, poster: rec.poster || '',
         title: title, channel: channel, avatar: initial(channel),
+        authorId: me ? me.uid : '', displayName: myName() || '', authorPhoto: myPhoto() || '',
         category: cat, audio: 'الصوت الأصلي — ' + channel,
         tags: [], comments: [], origin: 'shared'
       });
@@ -2201,13 +2205,19 @@
       if (!rec || !rec.blob) return;
       var priv = (meta.visibility || rec.visibility) === 'private';
       var owner = meta.uid || rec.uid || '';
+      // uploads saved before this fix carry only the username; the username is enough to know it is his
+      if (!owner && me && (meta.channel === store.data.channel || meta.channel === meHandle())) owner = me.uid;
       // a private video belongs to the account that saved it: signed out, or another account, it stays hidden
       if (priv && (!me || !owner || owner !== me.uid)) return;
+      var mine = !!(me && owner && owner === me.uid);
       uploadItems.push({
         id: meta.id,
         type: 'upload',
         title: meta.title,
         channel: meta.channel || store.data.channel,
+        authorId: owner,
+        displayName: meta.displayName || (mine ? myName() : ''),
+        authorPhoto: meta.authorPhoto || (mine ? myPhoto() : ''),
         category: meta.category || 'religion',
         duration: meta.duration || 0,
         ts: meta.ts,
@@ -2976,6 +2986,7 @@
       if (ms <= 0 || ms > 6 * 3600000) return;   // longer than six hours: a reload will reschedule
       adhanTimer = setTimeout(function () {
         showAdhan(next.name);
+        adhanFromUrl();
         scheduleAdhan();
       }, ms);
     }).catch(function () { });
@@ -3016,6 +3027,33 @@
     if (vid) { try { vid.currentTime = 0; var vp = vid.play(); if (vp && vp.catch) vp.catch(function () { }); } catch (e) { } }
     adhanNeedsTap = false;
     playAdhanAudio(name);
+  }
+
+  // the Android build keeps its own alarms, so the switch has to reach it: an intent,
+  // not a page read. Only a real change sends one.
+  function tellAppAdhan(on) {
+    try {
+      var frame = document.createElement('iframe');
+      frame.style.cssText = 'display:none;width:0;height:0;border:0';
+      frame.src = 'yanfa3://adhan?adhan=' + (on ? 'on' : 'off');
+      document.body.appendChild(frame);
+      setTimeout(function () { try { frame.remove(); } catch (e) { } }, 1500);
+    } catch (e) { }
+  }
+
+  // a launch URL carrying ?adhan=on|off sets the switch, and does not bounce back
+  function adhanFromUrl() {
+    try {
+      var m = /[?&]adhan=(on|off)\b/.exec(location.search || '');
+      if (!m) return;
+      var want = m[1] === 'on';
+      if (!store.data.adhan) store.data.adhan = {};
+      if (adhanOn() !== want) {
+        store.data.adhan.on = want;
+        store.save();
+        renderSettings();
+      }
+    } catch (e) { }
   }
 
   function hideAdhan() {
@@ -3721,6 +3759,19 @@
 
   // videos read the uploader's current name and photo, falling back to the snapshot on the video
   function refreshAuthors() {
+    var touched = false;
+    store.data.uploads.forEach(function (u) {
+      var uid = u.uid || '';
+      if (!uid) return;
+      var p = profileCache[uid];
+      if (!p) return;
+      if (p.name && u.displayName !== p.name) { u.displayName = p.name; touched = true; }
+      if ((p.photo || '') !== (u.authorPhoto || '')) { u.authorPhoto = p.photo || ''; touched = true; }
+    });
+    if (touched) {
+      store.save();
+      hydrateUploads().then(function () { if (currentView === 'feed') renderFeed(); }).catch(function () { });
+    }
     remoteItems.forEach(function (i) {
       var p = i.authorId ? profileCache[i.authorId] : null;
       if (!p) return;
@@ -7310,12 +7361,14 @@
     });
     var adhanRow = $('#set-adhan');
     if (adhanRow) adhanRow.addEventListener('click', function () {
+      var was = adhanOn();
       if (!store.data.adhan) store.data.adhan = {};
-      store.data.adhan.on = !adhanOn();
+      store.data.adhan.on = !was;
       store.save();
       renderSettings();
       if (adhanOn()) { scheduleAdhan(); toast('الأذان اتفتح'); }
       else { hideAdhan(); toast('الأذان اتقفل'); }
+      if (adhanOn() !== was) tellAppAdhan(adhanOn());
     });
     var adhanStop = $('#adhan-stop');
     if (adhanStop) adhanStop.addEventListener('click', hideAdhan);
