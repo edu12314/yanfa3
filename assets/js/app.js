@@ -3857,6 +3857,16 @@
     if (!fb || !fb.ready) return;
     try {
       var rows = await fb.listVideos(60);
+      if (me && fb.listMyVideos) {
+        // the feed only carries public videos; the owner's own ones are loaded
+        // separately so a private video still shows on their profile
+        try {
+          var mineRows = await fb.listMyVideos(me.uid, 60);
+          var seen = {};
+          rows.forEach(function (r) { seen[r.id] = 1; });
+          mineRows.forEach(function (r) { if (!seen[r.id]) { seen[r.id] = 1; rows.push(r); } });
+        } catch (e2) { /* ignore */ }
+      }
       remoteItems = rows
         .filter(function (r) { return r && r.src; })
         .map(function (r) {
@@ -3958,11 +3968,11 @@
   // videos read the uploader's current name and photo, falling back to the snapshot on the video
   var privacyPassDone = {};
   async function privacyBackfill() {
-    if (!me || !fb || !fb.ready || !fb.listVideos || !fb.updateVideo) return;
+    if (!me || !fb || !fb.ready || !fb.listMyVideos || !fb.updateVideo) return;
     if (privacyPassDone[me.uid]) return;
     privacyPassDone[me.uid] = true;
     var rows = [];
-    try { rows = await fb.listVideos(200); } catch (e) { return; }
+    try { rows = await fb.listMyVideos(me.uid, 200); } catch (e) { return; }
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       if (!r || r.authorId !== me.uid) continue;

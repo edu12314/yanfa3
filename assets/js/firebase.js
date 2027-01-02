@@ -72,19 +72,34 @@ async function signOutUser() {
   try { await signOut(auth); } catch (e) { /* ignore */ }
 }
 
+function newestFirst(rows) {
+  rows.sort((a, b) => {
+    const at = a.createdAt && typeof a.createdAt.seconds === 'number' ? a.createdAt.seconds : 0;
+    const bt = b.createdAt && typeof b.createdAt.seconds === 'number' ? b.createdAt.seconds : 0;
+    return bt - at;
+  });
+  return rows;
+}
+
 async function listVideos(max) {
   if (!db) return [];
-  const col = collection(db, 'videos');
   try {
-    const snap = await getDocs(query(col, orderBy('createdAt', 'desc'), limit(max || 60)));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    // the feed only ever asks for public videos; a private one belongs to its owner
+    const snap = await getDocs(query(collection(db, 'videos'), where('privacy', '==', 'public'), limit(max || 60)));
+    return newestFirst(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
   } catch (e) {
-    try {
-      const snap = await getDocs(query(col, limit(max || 60)));
-      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    } catch (e2) {
-      return [];
-    }
+    return [];
+  }
+}
+
+async function listMyVideos(uid, max) {
+  if (!db || !uid) return [];
+  try {
+    // the owner's own videos, private ones included
+    const snap = await getDocs(query(collection(db, 'videos'), where('authorId', '==', uid), limit(max || 60)));
+    return newestFirst(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  } catch (e) {
+    return [];
   }
 }
 
@@ -674,6 +689,7 @@ window.FB = {
   signOutUser,
   onUser,
   listVideos,
+  listMyVideos,
   addVideo,
   getProfile,
   saveProfile,
