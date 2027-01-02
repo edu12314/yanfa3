@@ -184,6 +184,10 @@
 
   function meHandle() {
     if (!me) return '';
+    // the username chosen at sign-up is the account's handle: the profile link, the QR
+    // and the search all go by it, so it has to be this one and not a made-up one
+    if (myUsername) return myUsername;
+    if (myProfile && myProfile.username) return myProfile.username;
     if (me.email && me.email.indexOf('@') > 0) return me.email.split('@')[0];
     return meName().toLowerCase().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '');
   }
@@ -431,9 +435,10 @@
 
     var err = document.createElement('div');
     err.className = 'card__error';
+    var fallback = item.url || (item.youtubeId ? ('https://www.youtube.com/watch?v=' + item.youtubeId) : '');
     err.innerHTML =
       '<span>مش متاح يتشغّل جوه التطبيق</span>' +
-      '<a target="_blank" rel="noopener" href="' + (item.url || ('https://www.youtube.com/watch?v=' + item.youtubeId)) + '">افتح على يوتيوب</a>';
+      (fallback ? '<a target="_blank" rel="noopener" href="' + fallback + '">' + (item.youtubeId ? 'افتح على يوتيوب' : 'افتح الفيديو') + '</a>' : '');
     el.appendChild(err);
 
     var play = document.createElement('div');
