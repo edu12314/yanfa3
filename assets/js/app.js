@@ -478,7 +478,7 @@
     var snd = soundOf(item);
     var audio = document.createElement('button');
     audio.type = 'button';
-    audio.className = 'card__sound';
+    audio.className = 'card__track';
     var discEl = document.createElement('span');
     discEl.className = 'disc';
     if (snd.authorPhoto) {

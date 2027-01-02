@@ -3755,7 +3755,7 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
 @keyframes discSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .disc { animation: none; } }
 
-.card__sound {
+.card__track {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -3770,7 +3770,7 @@ html[data-theme="rose"] .vbadge__seal { fill: #1272c4; }
   text-align: start;
   cursor: pointer;
 }
-.card__sound span {
+.card__track > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
